@@ -7,7 +7,7 @@ import { CustomerFixedFooter, CustomerPageShell, CustomerStickyHeader } from "@/
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatWalletBalance } from "@/lib/customer-wallet";
+import { CUSTOMER_WALLET_ENABLED, formatWalletBalance } from "@/lib/customer-wallet";
 import { ERRAND_CATEGORIES } from "@/lib/errand-categories";
 import { getUserPhone } from "@/lib/auth-users";
 import { validateBooking } from "@/lib/booking-validation";
@@ -455,7 +455,9 @@ function CustomerReviewSchedulePage() {
             </div>
             <div>
               <p className="text-sm font-semibold text-foreground">Wallet</p>
-              <p className="text-xs text-muted-foreground">Balance: {formatWalletBalance()}</p>
+              {CUSTOMER_WALLET_ENABLED ? (
+                <p className="text-xs text-muted-foreground">Balance: {formatWalletBalance()}</p>
+              ) : null}
             </div>
           </div>
           <Button variant="outline" size="sm" className="shrink-0 rounded-xl" onClick={() => navigate({ to: "/customer/payment-methods" })}>

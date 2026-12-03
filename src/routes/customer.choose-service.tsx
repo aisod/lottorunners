@@ -6,7 +6,7 @@ import { CustomerFixedFooter, CustomerPageShell } from "@/components/customer-pa
 import { CustomerFlowHeader } from "@/components/customer-flow-header";
 import { Button } from "@/components/ui/button";
 import { goBackOrFallback } from "@/lib/customer-navigation";
-import { formatWalletBalance } from "@/lib/customer-wallet";
+import { CUSTOMER_WALLET_ENABLED, formatWalletBalance } from "@/lib/customer-wallet";
 import type { RouteStop } from "@/lib/geocode-address";
 import { isValidRouteStop, resolveRouteStop } from "@/lib/geocode-address";
 import { useCustomerApp } from "@/lib/customer-store";
@@ -152,7 +152,7 @@ function CustomerChooseServicePage() {
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3">
             <div className="flex min-w-0 items-center gap-2 text-sm">
               <Wallet className="h-4 w-4 shrink-0 text-primary" />
-              <span className="truncate">Wallet ({formatWalletBalance()})</span>
+              <span className="truncate">{CUSTOMER_WALLET_ENABLED ? `Wallet (${formatWalletBalance()})` : "Wallet"}</span>
             </div>
             <span className="shrink-0 text-sm text-muted-foreground">Est. N$ {selectedFare.toFixed(2)}</span>
           </div>

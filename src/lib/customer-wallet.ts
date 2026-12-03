@@ -1,3 +1,5 @@
+export const CUSTOMER_WALLET_ENABLED = false;
+
 /** Prototype wallet balance shown across customer screens. */
 export const CUSTOMER_WALLET_BALANCE_NAD = 450;
 

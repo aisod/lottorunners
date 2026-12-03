@@ -13,7 +13,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getRoleHomePath } from "@/lib/store";
 
 export const Route = createFileRoute("/customer/signin")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { reason?: string; role?: string } => ({
     reason: typeof search.reason === "string" ? search.reason : undefined,
     role: typeof search.role === "string" ? search.role : undefined,
   }),

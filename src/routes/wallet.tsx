@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { BottomTabBar } from "@/components/bottom-tab-bar";
 import { CustomerPageShell } from "@/components/customer-page-shell";
-import { formatWalletBalance } from "@/lib/customer-wallet";
+import { CUSTOMER_WALLET_ENABLED, formatWalletBalance } from "@/lib/customer-wallet";
 import { notifyUnavailable, UNAVAILABLE } from "@/lib/user-feedback";
 
 export const Route = createFileRoute("/wallet")({
@@ -24,7 +24,7 @@ export function CustomerWalletPage() {
       <div className="p-4">
         <div className="rounded-3xl bg-primary p-6 text-primary-foreground shadow-[0_10px_30px_-10px_oklch(0.546_0.15_258/0.45)]">
           <div className="text-xs font-medium uppercase tracking-wider opacity-80">Balance</div>
-          <div className="mt-1 text-4xl font-black">{formatWalletBalance()}</div>
+          <div className="mt-1 text-4xl font-black">{CUSTOMER_WALLET_ENABLED ? formatWalletBalance() : "Coming soon"}</div>
           <div className="mt-4 flex gap-2">
             <button
               type="button"
