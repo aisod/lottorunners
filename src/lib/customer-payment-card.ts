@@ -16,12 +16,18 @@ export function loadSavedPaymentCard(): SavedPaymentCard | null {
   try {
     const parsed = JSON.parse(raw) as Partial<SavedPaymentCard>;
     if (!parsed.cardholder || !parsed.cardNumber) return null;
-    return {
+
+    const last4 = parsed.cardNumber.replace(/\D/g, "").slice(-4);
+    const card: SavedPaymentCard = {
       cardholder: parsed.cardholder,
-      cardNumber: parsed.cardNumber,
+      cardNumber: last4,
       expiry: parsed.expiry ?? "",
       saveForNextTime: parsed.saveForNextTime ?? true,
     };
+
+    if (parsed.cardNumber !== last4) savePaymentCard(card);
+
+    return card;
   } catch {
     return null;
   }
@@ -29,8 +35,13 @@ export function loadSavedPaymentCard(): SavedPaymentCard | null {
 
 export function savePaymentCard(card: SavedPaymentCard): void {
   if (typeof window === "undefined") return;
-  const last4 = card.cardNumber.replace(/\D/g, "").slice(-4);
-  const safeCard = { ...card, cardNumber: last4, cvv: undefined };
+
+  const safeCard: SavedPaymentCard = {
+    cardholder: card.cardholder,
+    cardNumber: card.cardNumber.replace(/\D/g, "").slice(-4),
+    expiry: card.expiry,
+    saveForNextTime: card.saveForNextTime,
+  };
   window.localStorage.setItem(PAYMENT_CARD_KEY, JSON.stringify(safeCard));
 }
 
