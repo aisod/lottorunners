@@ -29,7 +29,9 @@ export function loadSavedPaymentCard(): SavedPaymentCard | null {
 
 export function savePaymentCard(card: SavedPaymentCard): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(PAYMENT_CARD_KEY, JSON.stringify(card));
+  const last4 = card.cardNumber.replace(/\D/g, "").slice(-4);
+  const safeCard = { ...card, cardNumber: last4, cvv: undefined };
+  window.localStorage.setItem(PAYMENT_CARD_KEY, JSON.stringify(safeCard));
 }
 
 export function formatCardNumber(value: string): string {
