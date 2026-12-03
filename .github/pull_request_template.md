@@ -1,6 +1,8 @@
 ## Ticket
 
-Nexus: `LR-___` · Closes #___
+Nexus ticket: LR-
+
+<!-- e.g. LR-004. The ticket description in Nexus Planning has the "Done when" list this PR must meet. -->
 
 ## What changed and why
 
@@ -23,15 +25,15 @@ Nexus: `LR-___` · Closes #___
 - [ ] Codex
 - [ ] None
 
-I have read every line of this diff myself and can explain it.
-
 ## Checklist
 
 - [ ] One ticket per PR, branch named `type/LR-###-short-name`
-- [ ] `npm run lint`, `npx tsc --noEmit` and `npm run test` pass locally
+- [ ] `bun run test`, `bun x tsc --noEmit` and `bun run lint` add no new errors
 - [ ] Tests added or updated for changed logic in `src/lib/`
 - [ ] No secrets, no service-role key, nothing from `lottorunnersdocs/` committed
 - [ ] Touches auth, RLS, `supabase/migrations`, pricing or payments? Flagged it below for the lead
+- [ ] I have read every line of this diff myself and can explain it
+- [ ] I ran a second-opinion review (`codex review --base main` or `/code-review`) and handled the findings
 
 ## Notes for the reviewer
 
