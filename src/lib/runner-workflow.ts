@@ -29,47 +29,47 @@ export function clearRunnerOnline(): void {
   window.localStorage.removeItem(RUNNER_ONLINE_KEY);
 }
 
+const EMPTY_BANK_DETAILS: RunnerBankDetails = {
+  bankName: "",
+  accountHolder: "",
+  accountNumber: "",
+  branchCode: "",
+};
+
+/** Only the last 4 digits of the account number may be kept in the browser. */
+function lastFourDigits(accountNumber: string): string {
+  return accountNumber.replace(/\D/g, "").slice(-4);
+}
+
 export function getRunnerBankDetails(): RunnerBankDetails {
-  if (typeof window === "undefined") {
-    return {
-      bankName: "Bank Windhoek",
-      accountHolder: "Lukas Shilongo",
-      accountNumber: "0145589021",
-      branchCode: "482172",
-    };
-  }
+  if (typeof window === "undefined") return { ...EMPTY_BANK_DETAILS };
 
   const rawValue = window.localStorage.getItem(RUNNER_BANK_DETAILS_KEY);
-  if (!rawValue) {
-    return {
-      bankName: "Bank Windhoek",
-      accountHolder: "Lukas Shilongo",
-      accountNumber: "0145589021",
-      branchCode: "482172",
-    };
-  }
+  if (!rawValue) return { ...EMPTY_BANK_DETAILS };
 
   try {
     const parsed = JSON.parse(rawValue) as Partial<RunnerBankDetails>;
-    return {
-      bankName: parsed.bankName ?? "Bank Windhoek",
-      accountHolder: parsed.accountHolder ?? "Lukas Shilongo",
-      accountNumber: parsed.accountNumber ?? "0145589021",
-      branchCode: parsed.branchCode ?? "482172",
+    const details: RunnerBankDetails = {
+      bankName: parsed.bankName ?? "",
+      accountHolder: parsed.accountHolder ?? "",
+      accountNumber: lastFourDigits(parsed.accountNumber ?? ""),
+      branchCode: parsed.branchCode ?? "",
     };
+    // Older versions saved the full account number; trim it on first read.
+    if (parsed.accountNumber !== details.accountNumber) saveRunnerBankDetails(details);
+    return details;
   } catch {
-    return {
-      bankName: "Bank Windhoek",
-      accountHolder: "Lukas Shilongo",
-      accountNumber: "0145589021",
-      branchCode: "482172",
-    };
+    return { ...EMPTY_BANK_DETAILS };
   }
 }
 
 export function saveRunnerBankDetails(details: RunnerBankDetails): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(RUNNER_BANK_DETAILS_KEY, JSON.stringify(details));
+  const safeDetails: RunnerBankDetails = {
+    ...details,
+    accountNumber: lastFourDigits(details.accountNumber),
+  };
+  window.localStorage.setItem(RUNNER_BANK_DETAILS_KEY, JSON.stringify(safeDetails));
 }
 
 export function maskAccountNumber(accountNumber: string): string {

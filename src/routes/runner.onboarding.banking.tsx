@@ -13,10 +13,10 @@ export const Route = createFileRoute("/runner/onboarding/banking")({
 
 function RunnerOnboardingBankingPage() {
   const navigate = useNavigate();
-  const [bankName, setBankName] = useState("Bank Windhoek");
-  const [accountHolder, setAccountHolder] = useState("Lukas Shilongo");
-  const [accountNumber, setAccountNumber] = useState("0145589021");
-  const [branchCode, setBranchCode] = useState("482172");
+  const [bankName, setBankName] = useState("");
+  const [accountHolder, setAccountHolder] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [branchCode, setBranchCode] = useState("");
 
   const canContinue = Boolean(
     bankName.trim() &&
@@ -67,6 +67,9 @@ function RunnerOnboardingBankingPage() {
                 onChange={(event) => setBankName(event.target.value)}
                 className="h-12 w-full rounded-xl border bg-background px-3 text-sm outline-none ring-primary/30 focus:ring"
               >
+                <option value="" disabled>
+                  Select a bank
+                </option>
                 <option>Bank Windhoek</option>
                 <option>FNB Namibia</option>
                 <option>Standard Bank Namibia</option>
@@ -130,7 +133,7 @@ function RunnerOnboardingBankingPage() {
         </section>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 border-t bg-background/95 px-5 py-4 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 border-t bg-background/95 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] backdrop-blur">
         <div className="mx-auto w-full max-w-2xl">
           <Button
             className="h-12 w-full gap-2 text-base"
