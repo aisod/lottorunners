@@ -252,13 +252,13 @@ function RunnerOnboardingDocumentsPage() {
           />
         </section>
 
-        <button type="button" className="mx-auto flex items-center gap-2 text-sm font-semibold text-primary">
+        <p className="mx-auto flex items-center gap-2 text-sm text-muted-foreground">
           <HelpCircle className="h-4 w-4" />
-          Need help with document verification?
-        </button>
+          Need help with document verification? Support contact details are not available in the app yet.
+        </p>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-5 py-4 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))] backdrop-blur">
         <div className="mx-auto w-full max-w-4xl">
           <Button
             className="h-12 w-full text-base"

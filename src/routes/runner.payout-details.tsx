@@ -27,9 +27,9 @@ function RunnerPayoutDetailsPage() {
 
   useEffect(() => {
     const details = getRunnerBankDetails();
-    setBankName(details.bankName);
+    // Only the last 4 digits are stored, so the runner re-enters the full number to change it.
+    if (details.bankName) setBankName(details.bankName);
     setAccountHolder(details.accountHolder);
-    setAccountNumber(details.accountNumber);
     setBranchCode(details.branchCode);
   }, []);
 
