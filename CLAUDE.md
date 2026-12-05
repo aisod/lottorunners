@@ -11,8 +11,10 @@
 - **Images.** Screenshots, mock-ups and design files can be pasted or dropped straight into the prompt. Brand
   icons and store art are in `lottorunnersdocs/react assets/`; copy only the file you need into `public/` or
   `src/assets/`.
-- **Checking UI.** Use the dev server on port 8080 and check at 390px wide. Don't sign up new accounts against
+- **Checking UI.** Use the dev server on port 8082 (`bun run dev -- --port 8082`) and check at 390px wide. Don't sign up new accounts against
   the production database unless the ticket needs it; reuse your test account.
+- **Local database.** To test against a local Supabase with seeded test accounts instead of production, follow
+  `docs/LOCAL-DATABASE-SETUP.md` (rules for agents, setup steps, troubleshooting, sharing an instance).
 - **Before opening a PR,** run `/code-review` on the branch and fix what it finds, then run the three checks from
   AGENTS.md.
 - Put personal preferences in `CLAUDE.local.md` (git-ignored), not here.
