@@ -285,6 +285,8 @@ export const useCustomerApp = create<CustomerAppState>((set, get) => ({
       const customerId = getCurrentCustomerId();
       if (customerId) {
         const job = completeJobWithRating(activeJobId, customerId, rating ?? 5) ?? getJob(activeJobId);
+        // The runner has not finished yet: keep tracking the job instead of dropping it.
+        if (job && job.status !== "completed" && job.status !== "cancelled") return;
         if (job && job.status === "completed") {
           const trip = jobToTripRequest(job);
           set((s) => {
