@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, CheckCircle2, Phone, MessageCircle, ShieldCheck, Timer } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Phone, MessageCircle, ShieldCheck, Timer } from "lucide-react";
+import { useEffect, useMemo } from "react";
 import { CustomerHeaderLogo } from "@/components/customer-header-logo";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { LiveMapClient } from "@/components/live-map-client";
@@ -24,7 +24,6 @@ function CustomerTrackingRunnerPage() {
   const { userLocation, setUserLocation, pickup, destination } = useCustomerApp();
   const { job } = useCustomerMarketplaceJob(activeJobId);
   const { runner: assignedRunner, freshnessLabel, waitingForGps } = useAssignedRunnerLocation(job);
-  const [completionReady, setCompletionReady] = useState(false);
 
   const mapPickup = pickup?.coord ?? job?.pickup ?? null;
   const mapDestination = destination?.coord ?? job?.dropoff ?? null;
@@ -52,14 +51,7 @@ function CustomerTrackingRunnerPage() {
       navigate({ to: "/customer/rate-runner", replace: true });
       return;
     }
-    setCompletionReady(job.status === "in_progress" || job.status === "arrived");
   }, [job, navigate]);
-
-  const markComplete = () => {
-    if (job?.status === "completed" || job?.status === "in_progress") {
-      navigate({ to: "/customer/rate-runner" });
-    }
-  };
 
   const serviceLabel = job ? SERVICES[job.serviceType].label : "Service";
   const statusText = job ? jobStatusLabel(job.status) : "Runner en route";
@@ -91,9 +83,7 @@ function CustomerTrackingRunnerPage() {
         />
       </div>
 
-      {!userLocation && !geo.location && geo.loading ? (
-        <MapLoadingOverlay geoError={null} />
-      ) : null}
+      {!userLocation && !geo.location && geo.loading ? <MapLoadingOverlay geoError={null} /> : null}
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-[800] flex items-center justify-between bg-card/95 px-4 py-3 shadow-sm backdrop-blur">
         <div className="pointer-events-auto flex items-center gap-3">
@@ -105,7 +95,9 @@ function CustomerTrackingRunnerPage() {
           </h1>
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
-          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">LIVE</span>
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            LIVE
+          </span>
           <CustomerHeaderLogo size="sm" />
         </div>
       </header>
@@ -134,9 +126,7 @@ function CustomerTrackingRunnerPage() {
                 Waiting for your runner&apos;s live GPS signal…
               </p>
             ) : null}
-            {freshnessLabel ? (
-              <p className="mt-1 text-xs text-primary">{freshnessLabel}</p>
-            ) : null}
+            {freshnessLabel ? <p className="mt-1 text-xs text-primary">{freshnessLabel}</p> : null}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -176,28 +166,22 @@ function CustomerTrackingRunnerPage() {
             </div>
             <div className="rounded-xl border bg-secondary/40 p-3">
               <p className="text-xs uppercase tracking-wide text-muted-foreground">Pickup</p>
-              <p className="line-clamp-2 text-sm font-semibold">{job?.pickupAddress ?? "Pickup set"}</p>
+              <p className="line-clamp-2 text-sm font-semibold">
+                {job?.pickupAddress ?? "Pickup set"}
+              </p>
             </div>
           </div>
 
-          <section
-            className={`rounded-2xl border bg-card p-4 shadow-sm transition-all ${
-              completionReady ? "border-primary ring-2 ring-primary/20" : "border-border"
-            }`}
-          >
-            {completionReady ? (
-              <p className="mb-3 flex items-center gap-2 text-sm font-medium text-primary">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                Your service should be complete — finish when you are ready.
-              </p>
-            ) : null}
-            <p className="text-center text-sm text-muted-foreground">Tap when your service is completed</p>
-            <Button
-              className="mt-3 h-12 w-full text-base font-semibold"
-              onClick={markComplete}
-              disabled={!completionReady}
-            >
-              Mark job complete
+          <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
+              <Timer className="h-4 w-4 shrink-0" />
+              Waiting for the runner to complete the job
+            </p>
+            <p className="text-sm text-muted-foreground">
+              You can rate your runner after they mark the service complete.
+            </p>
+            <Button className="mt-3 h-12 w-full text-base font-semibold" disabled>
+              Job in progress
             </Button>
           </section>
 
@@ -271,12 +255,18 @@ function EtaSummaryCard({
           </div>
         </div>
         <div className="text-right">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Distance</p>
-          <p className="text-xl font-bold">{distanceKm != null ? `${distanceKm.toFixed(1)} km` : "—"}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Distance
+          </p>
+          <p className="text-xl font-bold">
+            {distanceKm != null ? `${distanceKm.toFixed(1)} km` : "—"}
+          </p>
         </div>
       </div>
       {waitingForGps ? (
-        <p className="mt-3 text-xs text-muted-foreground">Runner GPS not available yet — showing route only.</p>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Runner GPS not available yet — showing route only.
+        </p>
       ) : freshnessLabel ? (
         <p className="mt-3 text-xs text-primary">{freshnessLabel}</p>
       ) : null}

@@ -830,12 +830,14 @@ export function setJobStatus(
 
 export function completeJobWithRating(jobId: string, customerId: string, rating: number): MarketplaceJob | null {
   const job = getJob(jobId);
-  if (!job || (job.customerId !== customerId && job.customerEmail !== customerId)) return null;
-  return patchJob(jobId, {
-    status: "completed",
-    rating,
-    completedAt: Date.now(),
-  });
+  if (
+    !job ||
+    (job.customerId !== customerId && job.customerEmail !== customerId) ||
+    job.status !== "completed"
+  ) {
+    return null;
+  }
+  return patchJob(jobId, { rating });
 }
 
 export function jobToTripRequest(job: MarketplaceJob): TripRequest {
