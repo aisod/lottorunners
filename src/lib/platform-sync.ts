@@ -1,4 +1,4 @@
-import { getDataSyncMode, isSupabaseConfigured } from "./supabase/config";
+import { getDataSyncMode, isLocalDevAuthAllowed, isSupabaseConfigured } from "./supabase/config";
 import { subscribeRemoteJobs } from "./supabase/jobs-remote";
 import { isSupabaseAuthRateLimited, waitForSupabaseSession } from "./auth/ensure-session";
 import { refreshAuthSessionFromProfile } from "./auth-users";
@@ -40,6 +40,11 @@ export async function initPlatformSync(): Promise<void> {
 
   // Local-only: same-browser tabs sync via BroadcastChannel in jobs-service.
   void getDataSyncMode();
+
+  if (import.meta.env.DEV && isLocalDevAuthAllowed()) {
+    const { seedLocalDevUsers } = await import("./dev-seed");
+    seedLocalDevUsers(window.localStorage);
+  }
 }
 
 export function teardownPlatformSync(): void {

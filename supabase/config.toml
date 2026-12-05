@@ -1,1 +1,21 @@
 project_id = "tmiarbdhhbvqlgawbita"
+[db]
+port = 55432
+shadow_port = 54400
+
+# Local-only ports. Windows reserves 54247-54346 on this machine, which covers the
+# Supabase defaults (54321-54329), so local services use 54401-54409 instead.
+[api]
+port = 54401
+
+[studio]
+port = 54403
+
+[local_smtp]
+port = 54404
+
+[analytics]
+port = 54407
+
+[db.pooler]
+port = 54409
