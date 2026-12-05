@@ -133,12 +133,14 @@ function amountsMatch(a: number | undefined, b: number): boolean {
   return a !== undefined && Number.isFinite(a) && toCents(a) === toCents(b);
 }
 
-function callerOwnsJob(job: PaymentJob, callerEmail: string): boolean {
-  if (!callerEmail) return false;
+/** True when `callerEmail` is the job's customer or business owner (case-insensitive). */
+export function callerOwnsJob(job: PaymentJob, callerEmail: string): boolean {
+  const caller = normalizeEmail(callerEmail);
+  if (!caller) return false;
   const owners = [job.customerEmail, job.customerId, job.businessEmail, job.businessId].map(
     normalizeEmail,
   );
-  return owners.includes(callerEmail);
+  return owners.includes(caller);
 }
 
 /** Checks the job state and earlier payments allow this payment type. Throws if not. */
@@ -182,12 +184,32 @@ function assertPaymentAllowed(
   }
 }
 
+const PAYMENT_TYPES: PaymentType[] = ["full", "first_half", "second_half"];
+
+/**
+ * Payment types the job can take right now, using the same rules as createPaymentForJob.
+ * An invalid fare allows nothing.
+ */
+export function allowedPaymentTypes(job: PaymentJob, payments: PaymentRecord[]): PaymentType[] {
+  return PAYMENT_TYPES.filter((type) => {
+    try {
+      assertPaymentAllowed(job, type, payments);
+      computeAmount(job.estimatedFare, type);
+      return true;
+    } catch (error) {
+      if (error instanceof PaymentError) return false;
+      throw error;
+    }
+  });
+}
+
 export interface CreatePaymentForJobInput {
   jobId: string;
   paymentType: PaymentType;
   /** From the verified server session. `email` must be the signed-in user's email. */
   caller: PaymentCustomer;
-  returnUrl: string;
+  /** Fixed URL, or built from the new payment's ref (so the return page knows which one). */
+  returnUrl: string | ((ref: string) => string);
   now?: Date;
 }
 
@@ -257,7 +279,7 @@ export function createPaymentService(deps: {
         ref,
         amountNad,
         customer: { ...input.caller, email: callerEmail },
-        returnUrl: input.returnUrl,
+        returnUrl: typeof input.returnUrl === "function" ? input.returnUrl(ref) : input.returnUrl,
       });
       await repository.setProviderToken(payment.id, created.providerToken);
       return {

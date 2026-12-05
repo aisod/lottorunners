@@ -36,6 +36,8 @@ import { Route as RunnerDashboardRouteImport } from './routes/runner.dashboard'
 import { Route as RunnerActivityHistoryRouteImport } from './routes/runner.activity-history'
 import { Route as RunnerActiveJobRouteImport } from './routes/runner.active-job'
 import { Route as RunnerAccessRouteImport } from './routes/runner.access'
+import { Route as PaymentsReturnRouteImport } from './routes/payments.return'
+import { Route as PaymentsMockCheckoutRouteImport } from './routes/payments.mock-checkout'
 import { Route as CustomerWelcomeRouteImport } from './routes/customer.welcome'
 import { Route as CustomerWalletRouteImport } from './routes/customer.wallet'
 import { Route as CustomerVerifyRouteImport } from './routes/customer.verify'
@@ -51,6 +53,7 @@ import { Route as CustomerRateRunnerRouteImport } from './routes/customer.rate-r
 import { Route as CustomerProfileSetupRouteImport } from './routes/customer.profile-setup'
 import { Route as CustomerProfileRouteImport } from './routes/customer.profile'
 import { Route as CustomerPensionerRouteImport } from './routes/customer.pensioner'
+import { Route as CustomerPaymentsRouteImport } from './routes/customer.payments'
 import { Route as CustomerPaymentMethodsRouteImport } from './routes/customer.payment-methods'
 import { Route as CustomerOnboardingLoginRouteImport } from './routes/customer.onboarding-login'
 import { Route as CustomerMovingDetailsRouteImport } from './routes/customer.moving-details'
@@ -224,6 +227,16 @@ const RunnerAccessRoute = RunnerAccessRouteImport.update({
   path: '/access',
   getParentRoute: () => RunnerRoute,
 } as any)
+const PaymentsReturnRoute = PaymentsReturnRouteImport.update({
+  id: '/payments/return',
+  path: '/payments/return',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaymentsMockCheckoutRoute = PaymentsMockCheckoutRouteImport.update({
+  id: '/payments/mock-checkout',
+  path: '/payments/mock-checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CustomerWelcomeRoute = CustomerWelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
@@ -299,6 +312,11 @@ const CustomerProfileRoute = CustomerProfileRouteImport.update({
 const CustomerPensionerRoute = CustomerPensionerRouteImport.update({
   id: '/pensioner',
   path: '/pensioner',
+  getParentRoute: () => CustomerRoute,
+} as any)
+const CustomerPaymentsRoute = CustomerPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
   getParentRoute: () => CustomerRoute,
 } as any)
 const CustomerPaymentMethodsRoute = CustomerPaymentMethodsRouteImport.update({
@@ -541,6 +559,7 @@ export interface FileRoutesByFullPath {
   '/customer/moving-details': typeof CustomerMovingDetailsRoute
   '/customer/onboarding-login': typeof CustomerOnboardingLoginRoute
   '/customer/payment-methods': typeof CustomerPaymentMethodsRoute
+  '/customer/payments': typeof CustomerPaymentsRoute
   '/customer/pensioner': typeof CustomerPensionerRoute
   '/customer/profile': typeof CustomerProfileRoute
   '/customer/profile-setup': typeof CustomerProfileSetupRoute
@@ -556,6 +575,8 @@ export interface FileRoutesByFullPath {
   '/customer/verify': typeof CustomerVerifyRoute
   '/customer/wallet': typeof CustomerWalletRoute
   '/customer/welcome': typeof CustomerWelcomeRoute
+  '/payments/mock-checkout': typeof PaymentsMockCheckoutRoute
+  '/payments/return': typeof PaymentsReturnRoute
   '/runner/access': typeof RunnerAccessRoute
   '/runner/active-job': typeof RunnerActiveJobRoute
   '/runner/activity-history': typeof RunnerActivityHistoryRoute
@@ -622,6 +643,7 @@ export interface FileRoutesByTo {
   '/customer/moving-details': typeof CustomerMovingDetailsRoute
   '/customer/onboarding-login': typeof CustomerOnboardingLoginRoute
   '/customer/payment-methods': typeof CustomerPaymentMethodsRoute
+  '/customer/payments': typeof CustomerPaymentsRoute
   '/customer/pensioner': typeof CustomerPensionerRoute
   '/customer/profile': typeof CustomerProfileRoute
   '/customer/profile-setup': typeof CustomerProfileSetupRoute
@@ -637,6 +659,8 @@ export interface FileRoutesByTo {
   '/customer/verify': typeof CustomerVerifyRoute
   '/customer/wallet': typeof CustomerWalletRoute
   '/customer/welcome': typeof CustomerWelcomeRoute
+  '/payments/mock-checkout': typeof PaymentsMockCheckoutRoute
+  '/payments/return': typeof PaymentsReturnRoute
   '/runner/access': typeof RunnerAccessRoute
   '/runner/active-job': typeof RunnerActiveJobRoute
   '/runner/activity-history': typeof RunnerActivityHistoryRoute
@@ -704,6 +728,7 @@ export interface FileRoutesById {
   '/customer/moving-details': typeof CustomerMovingDetailsRoute
   '/customer/onboarding-login': typeof CustomerOnboardingLoginRoute
   '/customer/payment-methods': typeof CustomerPaymentMethodsRoute
+  '/customer/payments': typeof CustomerPaymentsRoute
   '/customer/pensioner': typeof CustomerPensionerRoute
   '/customer/profile': typeof CustomerProfileRoute
   '/customer/profile-setup': typeof CustomerProfileSetupRoute
@@ -719,6 +744,8 @@ export interface FileRoutesById {
   '/customer/verify': typeof CustomerVerifyRoute
   '/customer/wallet': typeof CustomerWalletRoute
   '/customer/welcome': typeof CustomerWelcomeRoute
+  '/payments/mock-checkout': typeof PaymentsMockCheckoutRoute
+  '/payments/return': typeof PaymentsReturnRoute
   '/runner/access': typeof RunnerAccessRoute
   '/runner/active-job': typeof RunnerActiveJobRoute
   '/runner/activity-history': typeof RunnerActivityHistoryRoute
@@ -787,6 +814,7 @@ export interface FileRouteTypes {
     | '/customer/moving-details'
     | '/customer/onboarding-login'
     | '/customer/payment-methods'
+    | '/customer/payments'
     | '/customer/pensioner'
     | '/customer/profile'
     | '/customer/profile-setup'
@@ -802,6 +830,8 @@ export interface FileRouteTypes {
     | '/customer/verify'
     | '/customer/wallet'
     | '/customer/welcome'
+    | '/payments/mock-checkout'
+    | '/payments/return'
     | '/runner/access'
     | '/runner/active-job'
     | '/runner/activity-history'
@@ -868,6 +898,7 @@ export interface FileRouteTypes {
     | '/customer/moving-details'
     | '/customer/onboarding-login'
     | '/customer/payment-methods'
+    | '/customer/payments'
     | '/customer/pensioner'
     | '/customer/profile'
     | '/customer/profile-setup'
@@ -883,6 +914,8 @@ export interface FileRouteTypes {
     | '/customer/verify'
     | '/customer/wallet'
     | '/customer/welcome'
+    | '/payments/mock-checkout'
+    | '/payments/return'
     | '/runner/access'
     | '/runner/active-job'
     | '/runner/activity-history'
@@ -949,6 +982,7 @@ export interface FileRouteTypes {
     | '/customer/moving-details'
     | '/customer/onboarding-login'
     | '/customer/payment-methods'
+    | '/customer/payments'
     | '/customer/pensioner'
     | '/customer/profile'
     | '/customer/profile-setup'
@@ -964,6 +998,8 @@ export interface FileRouteTypes {
     | '/customer/verify'
     | '/customer/wallet'
     | '/customer/welcome'
+    | '/payments/mock-checkout'
+    | '/payments/return'
     | '/runner/access'
     | '/runner/active-job'
     | '/runner/activity-history'
@@ -1001,6 +1037,8 @@ export interface RootRouteChildren {
   WalletRoute: typeof WalletRoute
   AuthVerifyRoute: typeof AuthVerifyRoute
   AuthVerifyPhoneRoute: typeof AuthVerifyPhoneRoute
+  PaymentsMockCheckoutRoute: typeof PaymentsMockCheckoutRoute
+  PaymentsReturnRoute: typeof PaymentsReturnRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1194,6 +1232,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RunnerAccessRouteImport
       parentRoute: typeof RunnerRoute
     }
+    '/payments/return': {
+      id: '/payments/return'
+      path: '/payments/return'
+      fullPath: '/payments/return'
+      preLoaderRoute: typeof PaymentsReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payments/mock-checkout': {
+      id: '/payments/mock-checkout'
+      path: '/payments/mock-checkout'
+      fullPath: '/payments/mock-checkout'
+      preLoaderRoute: typeof PaymentsMockCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/customer/welcome': {
       id: '/customer/welcome'
       path: '/welcome'
@@ -1297,6 +1349,13 @@ declare module '@tanstack/react-router' {
       path: '/pensioner'
       fullPath: '/customer/pensioner'
       preLoaderRoute: typeof CustomerPensionerRouteImport
+      parentRoute: typeof CustomerRoute
+    }
+    '/customer/payments': {
+      id: '/customer/payments'
+      path: '/payments'
+      fullPath: '/customer/payments'
+      preLoaderRoute: typeof CustomerPaymentsRouteImport
       parentRoute: typeof CustomerRoute
     }
     '/customer/payment-methods': {
@@ -1627,6 +1686,7 @@ interface CustomerRouteChildren {
   CustomerMovingDetailsRoute: typeof CustomerMovingDetailsRoute
   CustomerOnboardingLoginRoute: typeof CustomerOnboardingLoginRoute
   CustomerPaymentMethodsRoute: typeof CustomerPaymentMethodsRoute
+  CustomerPaymentsRoute: typeof CustomerPaymentsRoute
   CustomerPensionerRoute: typeof CustomerPensionerRoute
   CustomerProfileRoute: typeof CustomerProfileRoute
   CustomerProfileSetupRoute: typeof CustomerProfileSetupRoute
@@ -1658,6 +1718,7 @@ const CustomerRouteChildren: CustomerRouteChildren = {
   CustomerMovingDetailsRoute: CustomerMovingDetailsRoute,
   CustomerOnboardingLoginRoute: CustomerOnboardingLoginRoute,
   CustomerPaymentMethodsRoute: CustomerPaymentMethodsRoute,
+  CustomerPaymentsRoute: CustomerPaymentsRoute,
   CustomerPensionerRoute: CustomerPensionerRoute,
   CustomerProfileRoute: CustomerProfileRoute,
   CustomerProfileSetupRoute: CustomerProfileSetupRoute,
@@ -1740,6 +1801,8 @@ const rootRouteChildren: RootRouteChildren = {
   WalletRoute: WalletRoute,
   AuthVerifyRoute: AuthVerifyRoute,
   AuthVerifyPhoneRoute: AuthVerifyPhoneRoute,
+  PaymentsMockCheckoutRoute: PaymentsMockCheckoutRoute,
+  PaymentsReturnRoute: PaymentsReturnRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

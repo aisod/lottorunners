@@ -45,6 +45,14 @@ export function CustomerWalletPage() {
           </div>
         </div>
 
+        <Link
+          to="/customer/payments"
+          className="mt-4 flex items-center justify-between rounded-2xl border border-border bg-card p-4 font-semibold text-primary hover:bg-secondary"
+        >
+          Pay for a job and see your payments
+          <span aria-hidden="true">›</span>
+        </Link>
+
         <h2 className="mt-6 mb-2 text-sm font-bold">Recent transactions</h2>
         <ul className="space-y-2">
           {[
