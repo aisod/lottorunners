@@ -1,0 +1,15 @@
+# Keep LF line endings in the repo and in every checkout (Prettier and ESLint expect LF).
+# Without this, Windows checkouts get CRLF and `bun run lint` reports ~28,000 "Delete ␍" errors.
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.lockb binary
