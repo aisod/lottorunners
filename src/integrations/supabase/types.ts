@@ -159,6 +159,10 @@ export type Database = {
         }
         Returns: string
       }
+      update_my_runner_status: {
+        Args: { p_runner_status: string }
+        Returns: undefined
+      }
       fetch_marketplace_jobs_feed: {
         Args: never
         Returns: {

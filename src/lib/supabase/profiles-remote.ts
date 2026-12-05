@@ -222,6 +222,10 @@ export async function updateRemoteRunnerStatus(
   const { data: sessionData } = await supabase.auth.getSession();
   const sessionUserId = sessionData.session?.user.id;
 
+  if (!sessionUserId) {
+    return { ok: false, error: "You must be signed in to update runner status." };
+  }
+
   if (sessionUserId && sessionUserId !== userId) {
     await ensureBootstrapAdmin();
 
@@ -243,26 +247,18 @@ export async function updateRemoteRunnerStatus(
     return { ok: true };
   }
 
-  const runnerStage =
-    runnerStatus === "approved"
-      ? "dashboard"
-      : runnerStatus === "pending_verification" || runnerStatus === "rejected"
-        ? "verification"
-        : null;
+  if (runnerStatus !== "in_progress" && runnerStatus !== "pending_verification") {
+    return {
+      ok: false,
+      error: "Only runner onboarding progress can be changed by the account owner.",
+    };
+  }
 
-  const { data, error } = await supabase
-    .from("profiles")
-    .update({
-      runner_status: runnerStatus,
-      runner_stage: runnerStage,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", userId)
-    .select("id")
-    .maybeSingle();
+  const { error } = await supabase.rpc("update_my_runner_status", {
+    p_runner_status: runnerStatus,
+  });
 
   if (error) return { ok: false, error: error.message };
-  if (!data) return { ok: false, error: "Could not update runner status in Supabase." };
   return { ok: true };
 }
 
@@ -349,29 +345,11 @@ export async function upsertRemoteProfile(
   if (!supabase) return { ok: false, error: "Could not connect to Supabase." };
 
   const { data: sessionData } = await supabase.auth.getSession();
-  if (sessionData.session?.user.id === userId) {
-    const viaRpc = await ensureRemoteProfileViaRpc(input);
-    if (viaRpc.ok) return viaRpc;
+  if (sessionData.session?.user.id !== userId) {
+    return { ok: false, error: "You must be signed in as this account to save its profile." };
   }
 
-  const { error } = await supabase.from("profiles").upsert(
-    {
-      id: userId,
-      email: input.email,
-      display_name: input.displayName ?? null,
-      phone: input.phone ?? null,
-      roles: input.roles,
-      primary_role: input.primaryRole ?? null,
-      runner_status: input.runnerStatus ?? null,
-      runner_stage: input.runnerStage ?? null,
-      documents: {},
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "id" },
-  );
-
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
+  return ensureRemoteProfileViaRpc(input);
 }
 
 export async function signUpRemote(
