@@ -2,7 +2,32 @@
 
 export function getSupabaseUrl(): string | undefined {
   const url = import.meta.env.VITE_SUPABASE_URL;
-  return url && typeof url === "string" ? url : undefined;
+  if (!url || typeof url !== "string") return undefined;
+  if (import.meta.env.DEV && typeof window !== "undefined") {
+    return adaptLocalSupabaseUrl(url, window.location.hostname);
+  }
+  return url;
+}
+
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
+/**
+ * Dev only: a local Supabase URL (http://localhost:PORT) only works on the laptop running it.
+ * When the page is opened from another device (a phone on the same Wi-Fi), reach Supabase on
+ * the same host the page came from, so it follows the laptop's current network address.
+ */
+export function adaptLocalSupabaseUrl(url: string, pageHostname: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (!LOOPBACK_HOSTS.has(parsed.hostname)) return url;
+  if (!pageHostname || LOOPBACK_HOSTS.has(pageHostname)) return url;
+
+  parsed.hostname = pageHostname;
+  return parsed.toString().replace(/\/$/, "");
 }
 
 /** Accepts Lovable's `VITE_SUPABASE_PUBLISHABLE_KEY` or legacy `VITE_SUPABASE_ANON_KEY`. */
