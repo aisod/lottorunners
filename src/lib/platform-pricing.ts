@@ -70,7 +70,7 @@ function buildDefaultConfig(): PlatformPricingConfig {
     truckSizeBase: { small: 250, medium: 850, large: 1950 },
     truckLabourFee: 150,
     truckExtraHelperFee: 80,
-    platformFeePercent: 15,
+    platformFeePercent: 33.33,
   };
 }
 

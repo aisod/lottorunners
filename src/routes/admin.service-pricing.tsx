@@ -74,6 +74,7 @@ function AdminServicePricingPage() {
       >
         <PricingField
           label="Platform fee (%)"
+          step={0.01}
           value={config.platformFeePercent}
           onChange={(v) => setConfig((c) => ({ ...c, platformFeePercent: v }))}
         />
@@ -171,10 +172,12 @@ function PricingField({
   label,
   value,
   onChange,
+  step = 1,
 }: {
   label: string;
   value: number;
   onChange: (value: number) => void;
+  step?: number;
 }) {
   return (
     <div>
@@ -182,7 +185,7 @@ function PricingField({
       <Input
         type="number"
         min={0}
-        step={1}
+        step={step}
         className="mt-2"
         value={Number.isFinite(value) ? value : 0}
         onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
