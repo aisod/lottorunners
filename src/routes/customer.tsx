@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { RoutePendingScreen } from "@/components/route-pending-screen";
 import { canRunClientAuthGuard } from "@/lib/auth/client-only-guard";
 import { guardCloudSessionForRole } from "@/lib/auth/require-cloud-session";
 import { getAuthSession } from "@/lib/auth-session";
@@ -16,6 +17,9 @@ const PUBLIC_CUSTOMER_AUTH_PATHS = new Set([
 ]);
 
 export const Route = createFileRoute("/customer")({
+  // Auth lives in browser storage: render client-only so the guard runs before paint.
+  ssr: false,
+  pendingComponent: RoutePendingScreen,
   beforeLoad: async ({ location }) => {
     if (!canRunClientAuthGuard()) return;
 

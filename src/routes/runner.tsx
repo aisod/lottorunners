@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { RoutePendingScreen } from "@/components/route-pending-screen";
 import { RunnerLocationSync } from "@/components/runner-location-sync";
 import { canRunClientAuthGuard } from "@/lib/auth/client-only-guard";
 import { getAuthSession } from "@/lib/auth-session";
@@ -39,6 +40,9 @@ const RUNNER_ONBOARDING_PATHS = new Set([
 ]);
 
 export const Route = createFileRoute("/runner")({
+  // Auth lives in browser storage: render client-only so the guard runs before paint.
+  ssr: false,
+  pendingComponent: RoutePendingScreen,
   beforeLoad: async ({ location }) => {
     if (!canRunClientAuthGuard()) return;
 
