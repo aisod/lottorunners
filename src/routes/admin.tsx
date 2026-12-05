@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AdminConsoleShell } from "@/components/console-shell";
+import { RoutePendingScreen } from "@/components/route-pending-screen";
 import { canRunClientAuthGuard } from "@/lib/auth/client-only-guard";
 import { guardCloudSessionForRole } from "@/lib/auth/require-cloud-session";
 import { getAuthSession, sessionHasAdminAccess, setActiveRole } from "@/lib/auth-session";
@@ -8,6 +9,9 @@ import { ensureBootstrapAdmin } from "@/lib/supabase/profiles-remote";
 import { getRoleHomePath } from "@/lib/store";
 
 export const Route = createFileRoute("/admin")({
+  // Auth lives in browser storage: render client-only so the guard runs before paint.
+  ssr: false,
+  pendingComponent: RoutePendingScreen,
   beforeLoad: async ({ location }) => {
     if (!canRunClientAuthGuard()) return;
 
