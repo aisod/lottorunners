@@ -54,6 +54,7 @@ describe("customer runner rating", () => {
     expect(job?.status).toBe("in_progress");
     expect(job?.completedAt).toBeUndefined();
     expect(job?.rating).toBeUndefined();
+    expect(job).not.toHaveProperty("rating");
   });
 
   it("saves the rating for a job the runner already completed", () => {
