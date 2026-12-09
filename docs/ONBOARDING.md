@@ -26,7 +26,9 @@ Install these first:
 - **Node.js 22 or newer** — https://nodejs.org
 - **Bun** — https://bun.sh (we use Bun to install packages and run scripts)
 - **VS Code** or your preferred editor
-- **Claude Code** and **Codex CLI** (see section 5). Your lead will tell you which accounts to sign in with.
+- **Claude Code** and **Codex CLI** (optional, see section 5). Your lead will tell you which accounts to sign in with.
+
+You can work on a ticket without an AI coding tool. Select "None" in the PR template if you worked without one.
 
 Then, in a terminal:
 
@@ -76,6 +78,9 @@ The technical PDF contains real API keys. Never copy them into code, chat, ticke
 
 `AGENTS.md` in the repo root is the rulebook for the AI tools — it is short and worth reading yourself.
 
+Finding your way around: in VS Code, `Ctrl+P` opens a file by name and `Ctrl+Shift+F` searches all files. Search
+for text you can see on the screen (a button label, a heading) to find the route file that draws it.
+
 ## 4. Your daily workflow
 
 **Tickets live in Nexus** (https://nexus.aisod.tech).
@@ -113,6 +118,21 @@ The technical PDF contains real API keys. Never copy them into code, chat, ticke
 
 **One ticket = one branch = one pull request.** Keep PRs small. If you notice another bug, write it in the PR
 notes instead of fixing it in the same PR.
+
+### From ticket to pull request
+
+1. **Understand it first.** Read the ticket's "Done when" list. Open the files it names and the screen in the
+   browser. Write down, in a sentence or two, how it works today and what you will change. If you can't, ask
+   before you start coding.
+2. **Make the smallest change that meets the "Done when" list.** Reuse existing components from
+   `src/components/` and helpers from `src/lib/` instead of writing new ones. Copy the style of the code around
+   you.
+3. **Add or update a test** in `tests/unit/` if you changed logic in `src/lib/`. Look at the existing tests there
+   for the pattern.
+4. **Check it.** Run the three checks and try the screen in the browser at 390px wide, including the unhappy
+   path (empty input, no internet, wrong value).
+5. **Review your own diff** before you open the PR: run `git diff main` (or use the Changes view in VS Code /
+   GitHub Desktop) and read every line. Remove leftover `console.log`s, commented-out code and unrelated edits.
 
 ## 5. Working with the AI tools
 

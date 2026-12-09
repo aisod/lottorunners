@@ -34,6 +34,7 @@ Nexus ticket: LR-
 - [ ] Touches auth, RLS, `supabase/migrations`, pricing or payments? Flagged it below for the lead
 - [ ] I have read every line of this diff myself and can explain it
 - [ ] I ran a second-opinion review (`codex review --base main` or `/code-review`) and handled the findings
+- [ ] I checked the change against every item in the ticket's "Done when" list
 
 ## Notes for the reviewer
 
