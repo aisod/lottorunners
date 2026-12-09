@@ -14,7 +14,9 @@
     "test": "vitest run tests/unit",
     "test:watch": "vitest tests/unit",
     "test:integration": "vitest run tests/integration",
-    "test:all": "vitest run"
+    "test:all": "vitest run",
+    "mobile": "bun scripts/mobile/start.ts",
+    "mobile:usb": "bun scripts/mobile/usb.ts"
   },
   "dependencies": {
     "@cloudflare/vite-plugin": "^1.25.5",
