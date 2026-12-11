@@ -1,0 +1,55 @@
+import { router } from "expo-router";
+import { useStore } from "../../src/store";
+import { Page, Choice } from "../../src/ui/Forms";
+import { Button, Title, Body, Card } from "../../src/ui";
+import { useBusinessReport } from "../../src/business";
+import { Map } from "../../src/components/Map";
+export default function BusinessDashboard() {
+  const s = useStore();
+  const r = useBusinessReport();
+  const active = r.active.find((j) => j.runner);
+  return (
+    <Page title="Business dashboard">
+      <Button label="New dispatch" onPress={() => router.push("/business/bulk-request")} />
+      <Card>
+        <Body>Monthly spend (est.) · N$ {r.mtdSpend.toFixed(2)}</Body>
+        <Body>Active jobs · {r.active.length}</Body>
+        <Body>Total dispatches · {r.dispatches.length}</Body>
+      </Card>
+      <Title>Live runner tracking</Title>
+      {active ? (
+        <>
+          <Map
+            center={active.stops?.pickup?.point ?? s.home.point}
+            runners={[s.nearbyRunners[0]]}
+          />
+          <Body>GPS placeholder · {active.batch}</Body>
+        </>
+      ) : (
+        <Body>No runner assigned to an active dispatch.</Body>
+      )}
+      <Title>Corporate dispatches</Title>
+      {!r.dispatches.length && <Body>No business jobs yet.</Body>}
+      {r.dispatches.slice(0, 12).map((j) => (
+        <Card key={j.id}>
+          <Title>{j.batch}</Title>
+          <Body>
+            {j.from} → {j.to}
+          </Body>
+          <Body>
+            {s.statusLabels[j.status]} · N$ {j.fareNad.toFixed(2)}
+          </Body>
+        </Card>
+      ))}
+      {[
+        ["Invoicing & payments", "invoicing"],
+        ["Runner partners", "team"],
+        ["Permissions", "permissions"],
+        ["Business profile", "settings"],
+        ["Spending analytics", "spending-analytics"],
+      ].map(([label, path]) => (
+        <Choice key={path} label={label} onPress={() => router.push(`/business/${path}`)} />
+      ))}
+    </Page>
+  );
+}
