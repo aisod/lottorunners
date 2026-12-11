@@ -19,6 +19,7 @@ function git(args: string): string {
 const config: ExpoConfig = {
   name: "Lotto Runners (dev)",
   slug: "lottorunners-mobile",
+  owner: "tommykampolo",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
@@ -38,6 +39,9 @@ const config: ExpoConfig = {
   extra: {
     gitBranch: git("rev-parse --abbrev-ref HEAD"),
     gitSha: git("rev-parse --short HEAD"),
+    eas: {
+      projectId: "50a73791-5249-47fc-ba2f-37a3a5f27e60",
+    },
   },
 };
 
