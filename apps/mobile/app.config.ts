@@ -19,6 +19,8 @@ function git(args: string): string {
 const config: ExpoConfig = {
   name: "Lotto Runners (dev)",
   slug: "lottorunners-mobile",
+  scheme: "lottorunners",
+  plugins: ["expo-router"],
   owner: "tommykampolo",
   version: "1.0.0",
   orientation: "portrait",

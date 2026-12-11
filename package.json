@@ -15,7 +15,7 @@
     "test:watch": "vitest tests/unit",
     "test:integration": "vitest run tests/integration",
     "test:all": "vitest run",
-    "mobile": "bun scripts/mobile/start.ts",
+    "mobile": "bun run --cwd apps/mobile start",
     "mobile:usb": "bun scripts/mobile/usb.ts"
   },
   "dependencies": {
