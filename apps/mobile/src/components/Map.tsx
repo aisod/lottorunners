@@ -7,6 +7,7 @@ import { Body } from "../ui";
 
 type MapProps = {
   center: MapPoint;
+  destination?: MapPoint;
   runners: { point: MapPoint }[];
 };
 
@@ -20,7 +21,7 @@ function tilePosition(point: MapPoint) {
   };
 }
 
-function mapDocument({ center, runners }: MapProps) {
+function mapDocument({ center, runners, destination }: MapProps) {
   const origin = tilePosition(center);
   const left = Math.floor(origin.x) - 2;
   const top = Math.floor(origin.y) - 2;
@@ -38,13 +39,16 @@ function mapDocument({ center, runners }: MapProps) {
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4">
     <style>body{margin:0;background:#e5ecf0}svg{display:block}small{position:fixed;bottom:0;right:0;background:white;padding:3px;font:12px sans-serif}</style>
     </head><body><svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1280">
-    ${tiles.join("")}${runners.map((r) => marker(r.point, "#bf6b00")).join("")}${marker(center, "#005d98")}
+    ${tiles.join("")}${runners.map((r) => marker(r.point, "#bf6b00")).join("")}${marker(center, "#005d98")}${destination ? marker(destination, "#a92519") : ""}
     </svg><small>© OpenStreetMap contributors</small>
     <script>window.scrollTo(${(origin.x - left) * 256} - innerWidth/2, ${(origin.y - top) * 256} - innerHeight/2)</script></body></html>`;
 }
 
-export function Map({ center, runners }: MapProps) {
-  const source = useMemo(() => ({ html: mapDocument({ center, runners }) }), [center, runners]);
+export function Map({ center, runners, destination }: MapProps) {
+  const source = useMemo(
+    () => ({ html: mapDocument({ center, runners, destination }) }),
+    [center, runners, destination],
+  );
   return (
     <View style={{ height: 320, overflow: "hidden", borderRadius: 12 }}>
       <WebView

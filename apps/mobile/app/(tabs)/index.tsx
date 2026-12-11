@@ -1,10 +1,11 @@
-import { JobCard } from "../../src/components/JobCard";
+import RunnerDashboard from "../runner/dashboard";
+import BusinessDashboard from "../business/dashboard";
 import { CustomerHome } from "../../src/components/CustomerHome";
 import { useStore } from "../../src/store";
 import { Body, Card, Screen, Title } from "../../src/ui";
 
 export default function Home() {
-  const { role, jobs, advanceJob } = useStore();
+  const { role, jobs } = useStore();
   const open = jobs.filter((j) => j.status !== "completed");
 
   if (role === "customer") {
@@ -12,21 +13,13 @@ export default function Home() {
   }
 
   if (role === "runner") {
-    return (
-      <Screen>
-        <Title>Jobs</Title>
-        {open.length === 0 ? <Body muted>No open jobs.</Body> : null}
-        {open.map((job) => (
-          <JobCard key={job.id} job={job} onAdvance={() => advanceJob(job.id)} />
-        ))}
-      </Screen>
-    );
+    return <RunnerDashboard />;
   }
 
-  // Business and admin: placeholder dashboard for the backlog tickets.
+  if (role === "business") return <BusinessDashboard />;
   return (
     <Screen>
-      <Title>{role === "business" ? "Business dashboard" : "Admin dashboard"}</Title>
+      <Title>Admin dashboard</Title>
       <Card>
         <Body>Open jobs: {open.length}</Body>
         <Body>Completed jobs: {jobs.length - open.length}</Body>

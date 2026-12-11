@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ROLES } from "../data";
@@ -10,7 +11,9 @@ export function Screen({ children }: { children: ReactNode }) {
   return (
     <View style={styles.screen}>
       <RoleSwitcher />
-      <ScrollView contentContainerStyle={styles.body}>{children}</ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
+        {children}
+      </ScrollView>
     </View>
   );
 }
@@ -23,7 +26,12 @@ function RoleSwitcher() {
       {ROLES.map((r) => (
         <Pressable
           key={r}
-          onPress={() => setRole(r)}
+          onPress={() => {
+            if (r !== role) {
+              setRole(r);
+              router.replace("/");
+            }
+          }}
           accessibilityRole="button"
           accessibilityState={{ selected: r === role }}
           style={[styles.chip, r === role && styles.chipActive]}
