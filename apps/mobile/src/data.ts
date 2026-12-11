@@ -44,6 +44,19 @@ export const SERVICES: Record<ServiceType, { label: string; fareNad: number }> =
 
 export const DEFAULT_ROUTE = { from: "123 Independence Ave", to: "Maerua Mall" };
 
+export type MapPoint = { lat: number; lng: number };
+export const HOME_LOCATION = {
+  label: "Home",
+  address: "123 Independence Ave, Windhoek",
+  point: { lat: -22.5609, lng: 17.0658 },
+};
+
+export const NEARBY_RUNNERS = [
+  { name: "Tangeni", point: { lat: -22.558, lng: 17.064 } },
+  { name: "Selma", point: { lat: -22.564, lng: 17.07 } },
+  { name: "Petrus", point: { lat: -22.556, lng: 17.071 } },
+];
+
 export type JobDraft = { service: ServiceType; from: string; to: string };
 
 export const SAMPLE_JOBS: Job[] = [

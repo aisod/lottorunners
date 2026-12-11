@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
 import {
+  HOME_LOCATION,
+  NEARBY_RUNNERS,
   NEXT_STATUS,
   SAMPLE_JOBS,
   SERVICES,
@@ -8,10 +10,16 @@ import {
   type Job,
   type JobDraft,
   type Role,
+  type ServiceType,
   type User,
 } from "./data";
 
 type Store = {
+  home: typeof HOME_LOCATION;
+  nearbyRunners: typeof NEARBY_RUNNERS;
+  services: typeof SERVICES;
+  selectedService: ServiceType | null;
+  selectService: (service: ServiceType) => void;
   role: Role;
   user: User;
   setRole: (role: Role) => void;
@@ -25,6 +33,7 @@ const StoreContext = createContext<Store | null>(null);
 /** In memory only: everything resets when the app reloads. */
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role>("customer");
+  const [selectedService, selectService] = useState<ServiceType | null>(null);
   const [jobs, setJobs] = useState<Job[]>(SAMPLE_JOBS);
 
   const bookJob = (draft: JobDraft) =>
@@ -47,7 +56,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     );
 
   return (
-    <StoreContext.Provider value={{ role, user: USERS[role], setRole, jobs, bookJob, advanceJob }}>
+    <StoreContext.Provider
+      value={{
+        home: HOME_LOCATION,
+        nearbyRunners: NEARBY_RUNNERS,
+        services: SERVICES,
+        selectedService,
+        selectService,
+        role,
+        user: USERS[role],
+        setRole,
+        jobs,
+        bookJob,
+        advanceJob,
+      }}
+    >
       {children}
     </StoreContext.Provider>
   );
