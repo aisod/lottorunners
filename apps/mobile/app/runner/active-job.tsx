@@ -2,6 +2,7 @@ import { LoadState } from "../../src/ui/LoadState";
 import { StatusPill } from "../../src/ui";
 import { useState } from "react";
 import { JobCall } from "../../src/components/JobCall";
+import { PhotoPreview } from "../../src/components/PrivatePhoto";
 import { router, useLocalSearchParams } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice, ErrorText, useAction } from "../../src/ui/Forms";
@@ -78,6 +79,13 @@ export default function ActiveJob() {
         </Body>
         {!!job.stopNotes?.[stop - 1] && <Body>{job.stopNotes[stop - 1]}</Body>}
       </Card>
+      {s.role === "runner" &&
+        s.account.profile?.runner_status === "approved" &&
+        job.service === "truck" &&
+        job.status !== "pending" &&
+        job.details?.cargoPhotos.map((path, index) => (
+          <PhotoPreview key={path} path={path} label={"Cargo photo " + (index + 1)} assignedCargo />
+        ))}
       <JobCall job={job} />
       <ErrorText message={actionState.error} />
       <Button

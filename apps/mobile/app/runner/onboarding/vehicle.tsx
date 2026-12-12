@@ -1,6 +1,6 @@
 import { LoadState } from "../../../src/ui/LoadState";
 import { PrivatePhoto } from "../../../src/components/PrivatePhoto";
-import { evidencePath } from "../../../src/private-images";
+import { evidencePath, runnerPhotoLockMessage } from "../../../src/private-images";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../../src/store";
@@ -12,6 +12,7 @@ export default function Vehicle() {
   const v = s.vehicle;
   const path = s.account.profile && evidencePath(s.account.profile.id, "vehicle");
   const photo = path && s.evidence.paths.includes(path) ? path : undefined;
+  const lockMessage = runnerPhotoLockMessage(s.account.profile?.runner_status);
   const [attempted, setAttempted] = useState(false);
   const errors = {
     type: v.type ? "" : "Choose a vehicle type.",
@@ -71,12 +72,14 @@ export default function Vehicle() {
         onChangeText={(registration) => s.updateVehicle({ registration })}
       />
       {attempted && <ErrorText message={errors.plate} />}
+      {!!lockMessage && <Body>{lockMessage}</Body>}
       <LoadState state={s.evidence}>
         <PrivatePhoto
           slot="vehicle"
           label="Vehicle photo"
           path={photo}
           onSave={s.evidence.record}
+          readOnly={!!lockMessage}
         />
       </LoadState>
       {attempted && <ErrorText message={errors.photo} />}

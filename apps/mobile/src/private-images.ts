@@ -17,8 +17,28 @@ function bucket() {
 export function evidencePath(uid: string, slot: Exclude<Slot, "cargo">) {
   return uid + "/runner/" + slot + ".jpg";
 }
-export async function signedPhoto(uid: string, path: string) {
-  if (!path.startsWith(uid + "/")) throw Error("This photo belongs to another account.");
+export function runnerPhotoLockMessage(status?: string | null) {
+  switch (status) {
+    case "pending_verification":
+      return "Photos are locked while your application is under review.";
+    case "approved":
+      return "Photos are locked because your application is approved.";
+    case "suspended":
+      return "Photos are locked while your runner account is suspended.";
+    default:
+      return "";
+  }
+}
+
+export function canPreviewPhoto(uid: string, path: string, assignedCargo: boolean) {
+  const parts = path.split("/");
+  if (parts.some((part) => !part || part === "." || part === ".." || /[\\%?#]/.test(part)))
+    return false;
+  return assignedCargo ? parts.length === 3 && parts[1] === "cargo" : parts[0] === uid;
+}
+
+export async function signedPhoto(uid: string, path: string, assignedCargo = false) {
+  if (!canPreviewPhoto(uid, path, assignedCargo)) throw Error("Cannot open this photo.");
   const result = await bucket().createSignedUrl(path, 300);
   if (result.error) throw Error("Could not open private photo.");
   return result.data.signedUrl;

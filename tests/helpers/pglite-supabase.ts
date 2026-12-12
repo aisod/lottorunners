@@ -11,6 +11,7 @@ const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
 const SKIPPED_MIGRATIONS = new Set([
   "20260519160000_storage_uploads_bucket.sql",
   "20261212010000_mobile_private_images.sql",
+  "20261212020000_mobile_private_image_rules.sql",
 ]);
 
 // The parts of Supabase that the migrations expect to exist already.
