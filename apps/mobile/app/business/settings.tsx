@@ -2,16 +2,18 @@ import { SavedPlaces } from "../../src/components/SavedPlaces";
 import { LoadState } from "../../src/ui/LoadState";
 import { useState } from "react";
 import { useStore } from "../../src/store";
-import { Page, Field, useAction } from "../../src/ui/Forms";
+import { Page, Field, ErrorText, useAction } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
 import { AccountActions } from "../../src/components/AccountActions";
 
 export default function BusinessSettings() {
   const { organization } = useStore();
   return (
-    <LoadState state={organization}>
-      <BusinessForm />
-    </LoadState>
+    <Page title="Business profile">
+      <LoadState state={organization}>
+        <BusinessForm />
+      </LoadState>
+    </Page>
   );
 }
 function BusinessForm() {
@@ -41,7 +43,7 @@ function BusinessForm() {
     setFields((f) => ({ ...f, [key]: value }));
   }
   return (
-    <Page title="Business profile">
+    <>
       <Card>
         <Body>Workspace identity</Body>
         <Title>{s.company.company}</Title>
@@ -51,19 +53,24 @@ function BusinessForm() {
       <Title>Official business info</Title>
       <Field
         label="Registered name"
+        editable={!busy}
         value={fields.company}
         onChangeText={(v) => edit("company", v)}
       />
-      <Field label="VAT / tax ID" editable={false} placeholder="Unavailable" />
+      <ErrorText message={error.includes("registered name") ? error : ""} />
+      <Body muted>VAT registration · Not available yet</Body>
       <Title>Billing &amp; contact</Title>
       <Field
         label="Billing email"
         keyboardType="email-address"
+        editable={!busy}
         value={fields.billingEmail}
         onChangeText={(v) => edit("billingEmail", v)}
       />
+      <ErrorText message={error.includes("billing email") ? error : ""} />
       <Field
         label="Default cost center code"
+        editable={!busy}
         value={fields.costCenter}
         onChangeText={(v) => edit("costCenter", v)}
       />
@@ -71,14 +78,15 @@ function BusinessForm() {
       <Field
         label="Spend & approval policy notes"
         multiline
+        editable={!busy}
         value={fields.policy}
         onChangeText={(v) => edit("policy", v)}
       />
-      <Body>{error}</Body>
+      <ErrorText message={!error.startsWith("Enter") ? error : ""} />
       <Button label={saved ? "Saved" : "Save changes"} onPress={save} disabled={busy} />
       <Title>Dispatch addresses</Title>
       <SavedPlaces />
       <AccountActions />
-    </Page>
+    </>
   );
 }

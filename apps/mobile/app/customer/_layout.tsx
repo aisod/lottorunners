@@ -1,3 +1,4 @@
+import { ScreenData } from "../../src/components/ScreenData";
 import { Redirect, Stack, useGlobalSearchParams, useSegments } from "expo-router";
 import { useStore } from "../../src/store";
 
@@ -28,5 +29,13 @@ export default function CustomerLayout() {
     !(screen === "verify" && account.phoneChallenge)
   )
     return <Redirect href="/" />;
-  return <Stack initialRouteName="landing" screenOptions={{ headerShown: false }} />;
+  return (
+    <Stack
+      initialRouteName="landing"
+      screenLayout={({ route, children }) => (
+        <ScreenData screen={route.name}>{children}</ScreenData>
+      )}
+      screenOptions={{ headerShown: false }}
+    />
+  );
 }

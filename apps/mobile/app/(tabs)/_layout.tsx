@@ -1,3 +1,4 @@
+import { ScreenData } from "../../src/components/ScreenData";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
@@ -16,6 +17,9 @@ export default function TabsLayout() {
   const { role } = useStore();
   return (
     <Tabs
+      screenLayout={({ route, children }) => (
+        <ScreenData screen={route.name}>{children}</ScreenData>
+      )}
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.body,

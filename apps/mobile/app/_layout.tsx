@@ -12,7 +12,7 @@ import {
 } from "@expo-google-fonts/plus-jakarta-sans";
 import { Stack, SplashScreen, useGlobalSearchParams, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Screen, Body, Button, Skeleton, ListRow } from "../src/ui";
+import { Screen, Body, Button, ListRow } from "../src/ui";
 import { AccountActions } from "../src/components/AccountActions";
 import { StoreProvider, useStore } from "../src/store";
 
@@ -33,49 +33,10 @@ function LaunchScreen() {
   );
 }
 function Navigator() {
-  const { account, role, loadingJobs, jobsError, retryJobs, pricingState } = useStore();
+  const { account, role } = useStore();
   const segments: string[] = useSegments();
   const { code } = useGlobalSearchParams();
   const screen = segments[segments.length - 1];
-  const pricingScreens = [
-    "choose-service",
-    "choose-errand-type",
-    "errand-details",
-    "delivery-request",
-    "truck-size",
-    "moving-details",
-    "review-schedule",
-    "bulk-request",
-    "bulk-review",
-    "earnings",
-  ];
-  const needsPricing =
-    pricingScreens.includes(screen) ||
-    (role === "runner" && ["dashboard", "(tabs)", "index", "wallet"].includes(screen));
-  const jobScreens = [
-    "activity",
-    "matching-runner",
-    "tracking-runner",
-    "live-job-tracking",
-    "rate-runner",
-    "review-schedule",
-    "scheduled-booking",
-    "active-job",
-    "dashboard",
-    "payments",
-    "incoming-job-alert",
-    "performance",
-    "activity-history",
-    "earnings",
-    "team",
-    "invoicing",
-    "spending-analytics",
-    "bulk-review",
-  ];
-  const needsJobs =
-    jobScreens.includes(screen) ||
-    ((role === "business" || role === "runner") && ["(tabs)", "index", "wallet"].includes(screen));
-
   if (account.failure)
     return (
       <Screen>
@@ -106,20 +67,6 @@ function Navigator() {
         ))}
         <AccountActions signOutOnly />
       </AccountEntry>
-    );
-  if (account.signedIn && ((needsJobs && loadingJobs) || (needsPricing && pricingState.loading)))
-    return (
-      <Screen>
-        <Skeleton />
-      </Screen>
-    );
-  if (account.signedIn && ((needsJobs && jobsError) || (needsPricing && pricingState.error)))
-    return (
-      <Screen>
-        <Body>{(needsJobs && jobsError) || pricingState.error}</Body>
-        <Button label="Retry" onPress={needsJobs && jobsError ? retryJobs : pricingState.retry} />
-        <AccountActions signOutOnly />
-      </Screen>
     );
   const signedIn = account.signedIn && !account.recovering;
   return (

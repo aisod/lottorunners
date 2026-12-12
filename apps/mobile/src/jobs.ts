@@ -39,6 +39,10 @@ type Payload = {
   dropoffAddress: string;
   dropoff: MapPoint;
   description?: string;
+  cargoPhotos?: string[];
+  helpers?: number;
+  basketValue?: number;
+  durationMin?: number;
   distanceKm: number;
   etaMin: number;
   createdAt: number;
@@ -104,6 +108,12 @@ export function fromPayload({ id, payload: p }: JobRow): Job | undefined {
     variant: SUBTYPES[p.serviceType].find((r) => r.id === p.subType)?.label ?? p.subType,
     details: {
       ...EMPTY_DETAILS,
+      cargoPhotos: Array.isArray(p.cargoPhotos)
+        ? p.cargoPhotos.filter((x) => typeof x === "string")
+        : [],
+      helpers: p.helpers ?? 0,
+      budget: p.basketValue == null ? "" : String(p.basketValue),
+      duration: p.durationMin == null ? "" : String(p.durationMin),
       task: p.description ?? "",
       instructions: p.description ?? "",
       movingNotes: p.description ?? "",
@@ -131,6 +141,8 @@ export function newPayload(job: Job, user: User, role: Role) {
           : job.service === "delivery"
             ? job.details?.instructions
             : undefined,
+    cargoPhotos: job.service === "truck" ? job.details?.cargoPhotos : undefined,
+    helpers: job.service === "truck" ? job.details?.helpers : undefined,
     estimatedFare: job.fareNad,
     pickupAddress: job.from,
     pickup: job.stops?.pickup?.point,

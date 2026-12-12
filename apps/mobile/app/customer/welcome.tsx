@@ -55,6 +55,7 @@ export default function Welcome() {
         editable={s.account.configured && !busy}
         onChangeText={setEmail}
       />
+      <ErrorText message={error.startsWith("Enter a valid email") ? error : ""} />
       <Field
         label="Mobile number"
         autoComplete="tel"
@@ -63,6 +64,7 @@ export default function Welcome() {
         editable={s.account.configured && !busy}
         onChangeText={setPhone}
       />
+      <ErrorText message={error.startsWith("Enter a valid Namibia") ? error : ""} />
       <Field
         label="Password"
         secureTextEntry
@@ -79,10 +81,11 @@ export default function Welcome() {
         onChangeText={setConfirm}
         autoComplete="new-password"
       />
+      <ErrorText message={error.startsWith("Enter matching") ? error : ""} />
       {!s.account.configured && (
         <Body muted>Account creation requires a local server connection.</Body>
       )}
-      <ErrorText message={error} />
+      <ErrorText message={error.startsWith("Enter ") ? "" : error} />
       {!!message && <Body>{message}</Body>}
       <Button
         forward

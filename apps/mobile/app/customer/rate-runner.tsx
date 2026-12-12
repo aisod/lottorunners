@@ -18,7 +18,7 @@ export default function RateRunner() {
       throw new Error("Could not save your rating. Try again.");
     router.replace("/activity");
   }, "Could not save your rating.");
-  if (!job || job.status !== "completed") return <Redirect href="/" />;
+  if (!job || job.status !== "completed" || job.rating) return <Redirect href="/activity" />;
   return (
     <Page title="Rate your runner">
       <Map

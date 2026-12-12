@@ -2,7 +2,16 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { STATUS_LABEL, type JobStatus } from "../data";
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { RoleSwitcher } from "../components/RoleSwitcher";
 import { devAutoLogin } from "../dev-session";
@@ -12,7 +21,10 @@ import { colors, fonts, shadow } from "./theme";
 export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const { account, role } = useStore();
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={styles.screen}
+    >
       {devAutoLogin && !account.configured && account.signedIn && role !== "customer" && (
         <RoleSwitcher />
       )}
@@ -20,7 +32,7 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
         {children}
       </ScrollView>
       {footer && <View style={styles.footer}>{footer}</View>}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

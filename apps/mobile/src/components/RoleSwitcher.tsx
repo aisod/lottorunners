@@ -32,6 +32,8 @@ const styles = StyleSheet.create({
   switcher: { flexDirection: "row", gap: 6, paddingHorizontal: 16, paddingVertical: 8 },
   chip: {
     flex: 1,
+    minHeight: 44,
+    justifyContent: "center",
     alignItems: "center",
     paddingVertical: 8,
     borderRadius: 16,

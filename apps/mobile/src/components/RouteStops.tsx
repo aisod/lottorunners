@@ -1,3 +1,4 @@
+import { ErrorText, useAction } from "../ui/Forms";
 import { LoadState } from "../ui/LoadState";
 import { useState } from "react";
 import { Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
@@ -19,13 +20,22 @@ export function RouteStops({
   pickupLabel?: string;
   destinationLabel?: string;
 }) {
-  const { saved, home } = useStore();
+  const { saved, home, currentPickup, setStops } = useStore();
   const [active, setActive] = useState<keyof Stops | null>(null);
   const [query, setQuery] = useState("");
   const [showMap, setShowMap] = useState(false);
+  const gps = useAction(async () => {
+    const pickup = await currentPickup();
+    setStops((previous) => ({ ...previous, pickup }));
+    onFocusStop?.("destination");
+    setActive(null);
+    setShowMap(false);
+    Keyboard.dismiss();
+  }, "Could not find your location. Choose your pickup on the map.");
   function choose(stop: Stop) {
     if (!active) return;
     onChange({ ...stops, [active]: stop });
+    if (active === "pickup") onFocusStop?.("destination");
     setActive(null);
     setShowMap(false);
     Keyboard.dismiss();
@@ -70,6 +80,13 @@ export function RouteStops({
           ))}
         </View>
       </View>
+      <Button
+        variant="subtle"
+        disabled={gps.busy}
+        label={gps.busy ? "Finding pickup…" : "Use current location for pickup"}
+        onPress={gps.run}
+      />
+      <ErrorText message={gps.error} />
       {active && (
         <View style={styles.group}>
           <LoadState

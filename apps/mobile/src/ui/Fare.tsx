@@ -5,17 +5,20 @@ import { useBookingQuote } from "../quote";
 export function BookingFareBar({
   service,
   stops,
+  disabled,
   label,
   onPress,
 }: {
   service: ServiceType;
   stops?: Stops;
+  disabled?: boolean;
   label: string;
   onPress: () => void;
 }) {
   const quote = useBookingQuote(service, stops);
   return (
     <FareBar
+      disabled={disabled}
       caption={quote.hasRoute ? "Estimated fare" : "Starting fare"}
       amount={quote.hasRoute ? quote.total : quote.base}
       label={label}

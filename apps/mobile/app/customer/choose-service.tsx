@@ -24,6 +24,7 @@ export default function ChooseService() {
       footer={<BookingFareBar service="ride" stops={stops} label="Review ride" onPress={confirm} />}
     >
       <RouteStops stops={stops} onChange={setStops} />
+      <ErrorText message={error} />
       <SectionTitle>Ride options</SectionTitle>
       {store.rides.map((option) => (
         <Choice
@@ -35,7 +36,6 @@ export default function ChooseService() {
           <Body>Base fare · N$ {store.rates.ride[0].toFixed(2)}</Body>
         </Choice>
       ))}
-      <ErrorText message={error} />
     </Page>
   );
 }

@@ -2,7 +2,7 @@ import { toNamibiaE164 } from "../../src/format";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
-import { Page, Field } from "../../src/ui/Forms";
+import { Page, Field, ErrorText, useAction } from "../../src/ui/Forms";
 import { Avatar, Button, Title, Body, Card, ListRow } from "../../src/ui";
 import { devAutoLogin } from "../../src/dev-session";
 import { RoleSwitcher } from "../../src/components/RoleSwitcher";
@@ -12,14 +12,17 @@ export default function CustomerProfile() {
   const s = useStore();
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState(s.user.phone);
-  const [message, setMessage] = useState("");
-  async function save() {
+  const {
+    run: save,
+    busy,
+    error,
+    clearError,
+  } = useAction(async () => {
     const mobile = toNamibiaE164(phone);
-    if (!mobile) return setMessage("Enter a valid Namibia mobile number (e.g. 081 123 4567).");
-    if (!(await s.setPhone(mobile))) return;
+    if (!mobile) throw new Error("Enter a valid Namibia mobile number (e.g. 081 123 4567).");
+    if (!(await s.setPhone(mobile))) throw new Error("Could not save phone number.");
     setEditing(false);
-    setMessage("");
-  }
+  }, "Could not save phone number.");
   return (
     <Page title="Profile">
       <Card variant="tinted">
@@ -36,7 +39,7 @@ export default function CustomerProfile() {
         onPress={() => {
           setPhone(s.user.phone);
           setEditing(true);
-          setMessage("");
+          clearError();
         }}
       />
       {editing && (
@@ -48,12 +51,14 @@ export default function CustomerProfile() {
             value={phone}
             onChangeText={setPhone}
           />
-          <Button label="Save" onPress={save} />
+          <ErrorText message={error} />
+          <Button disabled={busy} label="Save" onPress={save} />
           <Button
+            disabled={busy}
             label="Cancel"
             onPress={() => {
               setEditing(false);
-              setMessage("");
+              clearError();
             }}
           />
         </Card>
@@ -70,7 +75,6 @@ export default function CustomerProfile() {
       />
       <ListRow icon="help-circle-outline" title="Help" onPress={() => router.push("/help")} />
       <AccountActions />
-      {!!message && <Body>{message}</Body>}
       {devAutoLogin && !s.account.configured && s.account.signedIn && <RoleSwitcher />}
     </Page>
   );

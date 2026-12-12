@@ -1,5 +1,5 @@
 import { Page, ErrorText, useAction } from "../src/ui/Forms";
-import { ListRow } from "../src/ui";
+import { ListRow, Body } from "../src/ui";
 import { LoadState } from "../src/ui/LoadState";
 import { useStore } from "../src/store";
 export default function Notifications() {
@@ -20,6 +20,7 @@ export default function Notifications() {
           />
         ))}
       </LoadState>
+      <Body muted>Push notifications · Not available yet</Body>
       <ErrorText message={error} />
     </Page>
   );

@@ -14,7 +14,7 @@ export default function Wallet() {
         subtitle="View fares and payment history"
         onPress={() => router.push("/customer/payments")}
       />
-      <Body muted>Top-ups and transfers are unavailable.</Body>
+      <Body muted>Card payments, PayToday and wallet top-ups · Not available yet</Body>
     </Page>
   );
 }

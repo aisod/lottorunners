@@ -17,7 +17,19 @@ export function localEndpoint(value: string) {
     return false;
   }
 }
-export const blocked = Boolean(url && (!anonKey || !localEndpoint(url)));
+function releaseEndpoint(value: string) {
+  try {
+    const address = new URL(value);
+    return (
+      address.protocol === "https:" && !!address.hostname && !address.username && !address.password
+    );
+  } catch {
+    return false;
+  }
+}
+export const blocked = __DEV__
+  ? Boolean(url && (!anonKey || !localEndpoint(url)))
+  : !url || !anonKey || !releaseEndpoint(url);
 export const storageKey =
   url && anonKey && !blocked
     ? "lr-supabase-" + new URL(url).host.replace(/[^a-zA-Z0-9.-]/g, "_")

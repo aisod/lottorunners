@@ -1,8 +1,10 @@
 import { LoadState } from "../../src/ui/LoadState";
 import { StatusPill, Sheet, Avatar } from "../../src/ui";
 import { useState } from "react";
-import { Linking, Share } from "react-native";
-import * as ExpoLinking from "expo-linking";
+import { CancelBooking } from "../../src/components/CancelBooking";
+import { JobCall } from "../../src/components/JobCall";
+import { Alert, Share } from "react-native";
+
 import { Redirect } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page } from "../../src/ui/Forms";
@@ -18,20 +20,31 @@ export default function TrackingRunner() {
     return <Redirect href={{ pathname: "/customer/rate-runner", params: { id: job.id } }} />;
   if (job.status === "pending")
     return <Redirect href={{ pathname: "/customer/matching-runner", params: { id: job.id } }} />;
+  const markers = s.locationFor(job.runner, job.acceptedAt ?? job.createdAt);
+  const shareTrip = () =>
+    Share.share({
+      message: [
+        s.services[job.service].label,
+        job.from + " → " + job.to,
+        s.statusLabels[job.status],
+        "Booking " + job.id,
+      ].join("\n"),
+    }).catch(() => setNotice("Could not open sharing."));
   return (
     <Page title="Track your booking">
       <StatusPill status={job.status} />
       <Body muted>Booking {job.id}</Body>
       <Map
         center={job.stops?.pickup?.point ?? s.home.point}
-        runners={s.locationFor(job.runner)}
+        focus={markers[0]?.point}
+        runners={markers}
         destination={job.stops?.destination?.point}
       />
       <Sheet>
         <LoadState state={s.locationState} />
         <Body muted>
           {s.account.configured
-            ? s.locationFor(job.runner).length
+            ? markers.length
               ? "Last reported runner location"
               : "Runner location unavailable."
             : "Demo runner location."}
@@ -41,23 +54,22 @@ export default function TrackingRunner() {
         <Body>Distance · {job.distanceKm == null ? "—" : job.distanceKm.toFixed(1) + " km"}</Body>
         <Title>{job.runnerName ?? job.runner ?? "Assigned runner"}</Title>
         <Body>Plate · {job.vehiclePlate || "Unavailable"}</Body>
-        {["Message runner", "Call runner"].map((label) => (
-          <Button
-            key={label}
-            label={label}
-            disabled={!job.runnerPhone}
-            onPress={() =>
-              Linking.openURL((label === "Call runner" ? "tel:" : "sms:") + job.runnerPhone).catch(
-                () => setNotice("Contact app unavailable."),
-              )
-            }
-          />
-        ))}
+        <JobCall job={job} />
+        {job.status === "accepted" && <CancelBooking id={job.id} destination={job.to} />}
         <Button
-          label="SOS · open dialer"
+          label="SOS · emergency help"
           variant="danger"
           onPress={() =>
-            Linking.openURL("tel:").catch(() => setNotice("Open your phone’s emergency dialer."))
+            Alert.alert(
+              "Emergency help",
+              "Use your phone’s emergency dialer. Your pickup is " +
+                job.from +
+                ". Emergency dispatch from Lotto Runners is not available yet.",
+              [
+                { text: "Close", style: "cancel" },
+                { text: "Share trip details", onPress: shareTrip },
+              ],
+            )
           }
         />
       </Sheet>
@@ -67,16 +79,7 @@ export default function TrackingRunner() {
         <Body>Destination · {job.to}</Body>
       </Card>
       <Body>You can rate your runner after they mark the service complete.</Body>
-      <Button
-        label="Share tracking link"
-        onPress={() =>
-          Share.share({
-            message: ExpoLinking.createURL("/customer/live-job-tracking", {
-              queryParams: { id: job.id },
-            }),
-          }).catch(() => setNotice("Sharing unavailable."))
-        }
-      />
+      <Button label="Share trip details" onPress={shareTrip} />
       <Body>{notice}</Body>
     </Page>
   );

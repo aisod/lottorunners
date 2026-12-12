@@ -18,9 +18,7 @@ export default function Packages() {
           </Card>
         ))}
       </LoadState>
-      {!!s.packages.length && (
-        <Body muted>Plans are available to browse. Purchases are unavailable.</Body>
-      )}
+      {!!s.packages.length && <Body muted>Package purchases · Not available yet</Body>}
     </Page>
   );
 }

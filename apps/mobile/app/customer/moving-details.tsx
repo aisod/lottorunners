@@ -1,3 +1,4 @@
+import { PrivatePhoto, PhotoPreview } from "../../src/components/PrivatePhoto";
 import { BookingFareBar } from "../../src/ui/Fare";
 import { useState } from "react";
 import { router } from "expo-router";
@@ -7,6 +8,7 @@ import { SectionTitle, Body } from "../../src/ui";
 import { RouteStops } from "../../src/components/RouteStops";
 export default function MovingDetails() {
   const s = useStore();
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   function submit() {
     if (!s.stops.pickup) return setError("Set a pickup location.");
@@ -19,10 +21,13 @@ export default function MovingDetails() {
     <Page
       title="Moving details"
       step="Step 2 of 3"
-      footer={<BookingFareBar service="truck" label="Review move" onPress={submit} />}
+      footer={
+        <BookingFareBar service="truck" disabled={uploading} label="Review move" onPress={submit} />
+      }
     >
       <SectionTitle>Pickup and drop-off</SectionTitle>
       <RouteStops stops={s.stops} onChange={s.setStops} />
+      <ErrorText message={error.startsWith("Set") ? error : ""} />
       <Field
         multiline
         maxLength={500}
@@ -31,7 +36,17 @@ export default function MovingDetails() {
         value={s.details.movingNotes}
         onChangeText={(movingNotes) => s.updateDetails({ movingNotes })}
       />
+      <ErrorText message={error.startsWith("Describe") ? error : ""} />
       <Body muted>{s.details.movingNotes.length}/500 characters</Body>
+      {s.details.cargoPhotos.map((path, i) => (
+        <PhotoPreview key={path} path={path} label={"Cargo photo " + (i + 1)} />
+      ))}
+      <PrivatePhoto
+        label="Cargo photo (optional)"
+        slot="cargo"
+        onBusy={setUploading}
+        onSave={(path) => s.updateDetails({ cargoPhotos: [...s.details.cargoPhotos, path] })}
+      />
       <SectionTitle>Need extra helpers?</SectionTitle>
       <Body>Request up to 2 additional loaders</Body>
       {[0, 1, 2].map((helpers) => (
@@ -42,7 +57,6 @@ export default function MovingDetails() {
           onPress={() => s.updateDetails({ helpers })}
         />
       ))}
-      <ErrorText message={error} />
     </Page>
   );
 }

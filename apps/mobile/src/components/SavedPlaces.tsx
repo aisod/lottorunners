@@ -1,3 +1,5 @@
+import { Alert } from "react-native";
+import { Map } from "./Map";
 import { useState } from "react";
 import { Page, Field, ErrorText, useAction } from "../ui/Forms";
 import { Button, Card, ListRow } from "../ui";
@@ -5,7 +7,7 @@ import { LoadState } from "../ui/LoadState";
 import { useStore } from "../store";
 import type { SavedPlace } from "../workspace-data";
 export function SavedPlaces() {
-  const { saved, savePlace, deletePlace, stops } = useStore();
+  const { saved, savePlace, deletePlace, stops, home } = useStore();
   const [form, setForm] = useState<{
     id?: string;
     name: string;
@@ -13,7 +15,11 @@ export function SavedPlaces() {
     lat: string;
     lng: string;
   } | null>(null);
+  const [showMap, setShowMap] = useState(false);
   function edit(p?: SavedPlace) {
+    if (busy) return;
+    clearError();
+    setShowMap(false);
     const stop = p ?? stops.destination ?? stops.pickup;
     setForm({
       id: p?.id,
@@ -23,7 +29,7 @@ export function SavedPlaces() {
       lng: stop ? String(stop.point.lng) : "",
     });
   }
-  const { run, busy, error } = useAction(async (remove?: string) => {
+  const { run, busy, error, clearError } = useAction(async (remove?: string) => {
     if (remove) {
       await deletePlace(remove);
       setForm(null);
@@ -64,23 +70,46 @@ export function SavedPlaces() {
             <Field
               key={field}
               label={["Label", "Address", "Latitude", "Longitude"][i]}
+              editable={!busy}
+              keyboardType={i > 1 ? "numbers-and-punctuation" : "default"}
               value={form[field]}
               onChangeText={(v) => setForm({ ...form, [field]: v })}
             />
           ))}
+          <Button
+            variant="subtle"
+            label={showMap ? "Hide map" : "Choose coordinates on map"}
+            disabled={busy}
+            onPress={() => setShowMap(!showMap)}
+          />
+          {showMap && (
+            <Map
+              center={home.point}
+              runners={[]}
+              onPick={(point) => {
+                setForm({ ...form, lat: String(point.lat), lng: String(point.lng) });
+                setShowMap(false);
+              }}
+            />
+          )}
+          <ErrorText message={error} />
           <Button label="Save place" disabled={busy} onPress={() => run()} />
           {form.id && (
             <Button
               variant="danger"
               label="Remove place"
               disabled={busy}
-              onPress={() => run(form.id)}
+              onPress={() =>
+                Alert.alert("Remove saved place?", form.name, [
+                  { text: "Keep place", style: "cancel" },
+                  { text: "Remove", style: "destructive", onPress: () => run(form.id) },
+                ])
+              }
             />
           )}
           <Button variant="subtle" label="Cancel" disabled={busy} onPress={() => setForm(null)} />
         </Card>
       )}
-      <ErrorText message={error} />
     </>
   );
 }

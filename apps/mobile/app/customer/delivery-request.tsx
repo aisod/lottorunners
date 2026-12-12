@@ -7,14 +7,18 @@ import { SectionTitle } from "../../src/ui";
 import { RouteStops } from "../../src/components/RouteStops";
 export default function DeliveryRequest() {
   const s = useStore();
-  const [error, setError] = useState("");
+  const [attempted, setAttempted] = useState(false);
+  const stopsError = !s.stops.pickup
+    ? "Choose your pickup."
+    : !s.stops.destination
+      ? "Choose a drop-off."
+      : "";
+  const instructionsError = s.details.instructions.trim()
+    ? ""
+    : "Describe the parcel or add delivery instructions.";
   function submit() {
-    const errors = [];
-    if (!s.stops.pickup) errors.push("Choose a pickup from search (or set a pin on the home map).");
-    if (!s.stops.destination)
-      errors.push("Choose a drop-off from search (or set a pin on the home map).");
-    if (!s.details.instructions.trim()) errors.push("Add delivery instructions or parcel details.");
-    if (errors.length) return setError(errors.join("\n"));
+    setAttempted(true);
+    if (stopsError || instructionsError) return;
     s.selectService("delivery");
     router.push("/customer/review-schedule");
   }
@@ -25,6 +29,7 @@ export default function DeliveryRequest() {
       footer={<BookingFareBar service="delivery" label="Review delivery" onPress={submit} />}
     >
       <RouteStops stops={s.stops} onChange={s.setStops} />
+      {attempted && <ErrorText message={stopsError} />}
       <SectionTitle>Package size</SectionTitle>
       {["Document", "Small Box", "Medium Box"].map((size) => (
         <Choice
@@ -41,7 +46,7 @@ export default function DeliveryRequest() {
         value={s.details.instructions}
         onChangeText={(instructions) => s.updateDetails({ instructions })}
       />
-      <ErrorText message={error} />
+      <ErrorText message={attempted ? instructionsError : ""} />
     </Page>
   );
 }

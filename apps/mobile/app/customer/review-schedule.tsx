@@ -1,6 +1,9 @@
+import type { NavigationProp } from "@react-navigation/native";
+import { PhotoPreview } from "../../src/components/PrivatePhoto";
+import { EMPTY_DETAILS } from "../../src/data";
 import { FareBar, FareCard } from "../../src/ui/Fare";
 import { useState, useRef } from "react";
-import { Redirect, router } from "expo-router";
+import { Redirect, router, useNavigation } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice, Field, ErrorText } from "../../src/ui/Forms";
 import { Button, SectionTitle, Body, Card } from "../../src/ui";
@@ -8,6 +11,10 @@ import { RouteStops } from "../../src/components/RouteStops";
 import { useBookingQuote } from "../../src/quote";
 export default function ReviewSchedule() {
   const s = useStore();
+  const navigation =
+    useNavigation<
+      NavigationProp<{ "scheduled-booking": { id: string }; "matching-runner": { id: string } }>
+    >();
   const [later, setLater] = useState(false);
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -92,9 +99,10 @@ export default function ReviewSchedule() {
         scheduledAt: later ? at.getTime() : undefined,
       });
       if (!(await s.waitForBooking(id))) throw new Error("Booking could not be saved");
-      router.replace({
-        pathname: later ? "/customer/scheduled-booking" : "/customer/matching-runner",
-        params: { id },
+      s.updateDetails(EMPTY_DETAILS);
+      navigation.reset({
+        index: 0,
+        routes: [{ name: later ? "scheduled-booking" : "matching-runner", params: { id } }],
       });
     } catch {
       setError("Could not save your booking. Try again.");
@@ -118,7 +126,7 @@ export default function ReviewSchedule() {
       step={service === "errand" || service === "truck" ? "Step 3 of 3" : "Step 2 of 2"}
       footer={
         <>
-          <ErrorText message={error} />
+          <ErrorText message={error.startsWith("Choose a future") ? "" : error} />
           <FareBar
             amount={q.hasRoute ? q.total : q.base}
             disabled={saving || !q.hasRoute}
@@ -131,6 +139,10 @@ export default function ReviewSchedule() {
     >
       <Card>
         <SectionTitle>{variant}</SectionTitle>
+        {service === "truck" &&
+          d.cargoPhotos.map((path, i) => (
+            <PhotoPreview key={path} path={path} label={"Cargo photo " + (i + 1)} />
+          ))}
         {!!instructions && <Body>{instructions}</Body>}
         {editingRoute ? (
           <RouteStops stops={s.stops} onChange={s.setStops} />
@@ -165,6 +177,7 @@ export default function ReviewSchedule() {
         <Card>
           <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} />
           <Field label="Time (HH:mm)" value={time} onChangeText={setTime} />
+          <ErrorText message={error.startsWith("Choose a future") ? error : ""} />
         </Card>
       )}
       {q.hasRoute && (

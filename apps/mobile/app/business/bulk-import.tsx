@@ -1,3 +1,4 @@
+import { parseDispatchCsv } from "../../src/business";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
@@ -9,44 +10,26 @@ export default function BulkImport() {
   const [csv, setCsv] = useState("");
   const [error, setError] = useState("");
   function parse() {
-    if (!csv.trim()) return setError("Choose a CSV file with an address column before continuing.");
-    const rows = csv.trim().split(/\r?\n/).filter(Boolean);
-    const header = rows[0]
-      ?.replace(/^\uFEFF/, "")
-      .split(",")
-      .map((cell) => cell.trim().replace(/^"|"$/g, "").toLowerCase());
-    const addressColumn = header?.indexOf("address") ?? -1;
-    const notesColumn = addressColumn < 0 ? 1 : header.indexOf("notes");
-    if (addressColumn >= 0) rows.shift();
-    if (rows.length > 500) return setError("Import up to 500 stops at a time.");
-    const stops = rows
-      .map((line) => {
-        const cells = Array.from((line + ",").matchAll(/("(?:[^"]|"")*"|[^,]*),/g), (match) =>
-          match[1].trim().replace(/^"|"$/g, "").replace(/""/g, '"'),
-        );
-        return {
-          address: cells[Math.max(0, addressColumn)] ?? "",
-          notes: cells[notesColumn] ?? "",
-        };
-      })
-      .filter((r) => r.address.length >= 3)
-      .slice(0, 500);
-    if (!stops.length)
-      return setError("No valid addresses found. Use columns: address, notes (optional).");
-    s.updateBatch({
-      name: "Imported batch",
-      pickup: "",
-      service: "delivery",
-      stops,
-      imported: true,
-    });
+    try {
+      const stops = parseDispatchCsv(csv);
+      s.updateBatch({ name: s.batch.name.trim() || "Imported batch", stops, imported: true });
+    } catch (cause) {
+      return setError(cause instanceof Error ? cause.message : "Could not read CSV.");
+    }
     router.push("/business/bulk-review");
   }
   return (
     <Page step="Bulk dispatch · 2 of 3" title="Bulk import">
-      <Title>Spreadsheet upload</Title>
+      <Title>Paste dispatch stops</Title>
       <Body>Expected columns: address, notes (optional). CSV · max 500 rows</Body>
-      <Field label="CSV preview" multiline value={csv} onChangeText={setCsv} />
+      <Field
+        label="CSV text"
+        autoCapitalize="none"
+        autoCorrect={false}
+        multiline
+        value={csv}
+        onChangeText={setCsv}
+      />
       <ErrorText message={error} />
       <Button label="Parse & review" onPress={parse} />
       <Choice
