@@ -9,7 +9,10 @@ type TestUser = { id: string; email: string };
 const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
 
 // Storage needs Supabase's storage schema, which has nothing to do with profiles.
-const SKIPPED_MIGRATIONS = new Set(["20260519160000_storage_uploads_bucket.sql"]);
+const SKIPPED_MIGRATIONS = new Set([
+  "20260519160000_storage_uploads_bucket.sql",
+  "20261212010000_mobile_private_images.sql",
+]);
 
 // The parts of Supabase that the migrations expect to exist already.
 const SUPABASE_STUBS = `
