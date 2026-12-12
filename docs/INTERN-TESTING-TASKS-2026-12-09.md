@@ -25,8 +25,8 @@ and test either:
 
 - **On desktop (390 × 844):** `bun run dev -- --port 8082`, then open Chrome DevTools → device toolbar.
 - **On a real Android phone over USB (recommended, live GPS works):** plug in your phone with USB
-  debugging enabled and run `bun run mobile:usb` — see `apps/mobile/README.md` for full handover steps
-  (including the Wi-Fi Chrome fallback and the Expo Go wrapper status).
+  debugging enabled and run `bun run mobile:usb` — see `docs/PHONE-WEB-TESTING.md` for full handover steps
+  (including the Wi-Fi Chrome fallback).
 
 Test accounts (all share the password `DEV_SEED_PASSWORD` from `src/lib/dev-seed.ts`; ask Tommy if unsure):
 

@@ -1,0 +1,683 @@
+import { WINDHOEK } from "./data";
+import * as mock from "./mock";
+import { useWorkspaceData } from "./workspace-data";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+
+import {
+  NEW_BATCH,
+  type BatchDraft,
+  RIDES,
+  ERRANDS,
+  type Stops,
+  type Ride,
+  type Errand,
+  NEXT_STATUS,
+  STATUS_LABEL,
+  SERVICES,
+  type Job,
+  type JobDraft,
+  type Role,
+  type ServiceType,
+  type User,
+} from "./data";
+
+import { TRUCKS, EMPTY_DETAILS, type BookingDetails } from "./data";
+import { Alert, AppState } from "react-native";
+import { useGlobalSearchParams } from "expo-router";
+import { db } from "./supabase";
+import { usePricing } from "./pricing";
+import { useAccount, type Account } from "./account";
+import { fromPayload, jobOwnerFilter, newPayload, type JobRow } from "./jobs";
+import { devAutoLogin } from "./dev-session";
+type Approval = "approved" | "pending_verification" | "in_progress";
+function useBookingDetails() {
+  const [truckPrices, setTruckPrices] = useState<Record<string, number>>({});
+  const trucks = useMemo(
+    () =>
+      TRUCKS.map((t) => ({ ...t, base: truckPrices[t.id] ?? (db ? 0 : mock.TRUCK_BASE[t.id]) })),
+    [truckPrices],
+  );
+  const [details, setDetails] = useState(EMPTY_DETAILS);
+  const [truckId, setTruckId] = useState<string>(TRUCKS[0].id);
+  const truck = trucks.find((t) => t.id === truckId) ?? trucks[0];
+  const setTruck = (selected: typeof truck) => setTruckId(selected.id);
+  const updateDetails = (patch: Partial<BookingDetails>) =>
+    setDetails((previous) => ({ ...previous, ...patch }));
+  return { details, updateDetails, truck, setTruck, trucks, setTruckPrices };
+}
+
+function useRunnerSetup() {
+  const [documents, setDocuments] = useState<string[]>([]);
+  const [vehicle, setVehicle] = useState({
+    type: "",
+    model: "",
+    year: "",
+    registration: "",
+    photo: false,
+  });
+  const [bankSuffix, setBankSuffix] = useState("");
+  const [bankPreview, setBankPreview] = useState(false);
+  const [standards, setStandards] = useState(false);
+  const [consent, setConsent] = useState(false);
+  return {
+    documents,
+    markDocument: (name: string) =>
+      setDocuments((previous) => (previous.includes(name) ? previous : [...previous, name])),
+    vehicle,
+    updateVehicle: (fields: Partial<typeof vehicle>) => setVehicle((v) => ({ ...v, ...fields })),
+    bankPreview,
+    setBankPreview,
+    bankSuffix,
+    setBankSuffix,
+    standards,
+    setStandards,
+    consent,
+    setConsent,
+  };
+}
+function useBusinessWorkspace() {
+  const [batch, setBatch] = useState<BatchDraft>(NEW_BATCH);
+  return {
+    batch,
+    updateBatch: (fields: Partial<BatchDraft>) => setBatch((d) => ({ ...d, ...fields })),
+    resetBatch: () => setBatch(NEW_BATCH),
+  };
+}
+type Store = ReturnType<typeof useWorkspace>;
+const StoreContext = createContext<Store | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const account = useAccount();
+  return (
+    <Workspace
+      key={
+        account.profile
+          ? account.profile.id + ":" + account.profile.activeRole
+          : account.session
+            ? "loading-profile"
+            : account.mockSignedIn
+              ? "demo"
+              : "signed-out"
+      }
+      account={account}
+    >
+      {children}
+    </Workspace>
+  );
+}
+function Workspace({ account, children }: { account: Account; children: ReactNode }) {
+  const value = useWorkspace(account);
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+function useWorkspace(account: Account) {
+  const profile = account.profile;
+  const { id } = useGlobalSearchParams<{ id?: string }>();
+  const openJobId = useRef<string | undefined>(undefined);
+  openJobId.current = typeof id === "string" ? id : undefined;
+  const businessWorkspace = useBusinessWorkspace();
+  const remote = useWorkspaceData(profile);
+  const runnerSetup = useRunnerSetup();
+  const bookingDetails = useBookingDetails();
+  const [mockRole, setMockRole] = useState<Role>("customer");
+  const [online, setOnline] = useState(false);
+  const [offered, setOffered] = useState<ServiceType[]>(["ride", "errand", "truck", "delivery"]);
+  const [rideCategories, setRideCategories] = useState<string[]>(RIDES.map((r) => r.label));
+  const [passed, setPassed] = useState<string[]>([]);
+  const [approval, setLocalApproval] = useState<Approval>(db ? "in_progress" : "approved");
+  const [mockUsers, setMockUsers] = useState(() => (db ? null : mock.USERS));
+  const [savedPhone, setSavedPhone] = useState<string | null>(null);
+  const [stops, setStops] = useState<Stops>({
+    pickup: db ? null : mock.PLACES[0],
+    destination: null,
+  });
+  const [ride, setRide] = useState<Ride>(RIDES[0]);
+  const [errand, setErrand] = useState<Errand>(ERRANDS[0]);
+  const [selectedService, selectService] = useState<ServiceType | null>(null);
+  const [jobs, setJobs] = useState<Job[]>(db ? [] : mock.SAMPLE_JOBS);
+
+  const role = profile?.activeRole ?? mockRole;
+  const user = profile
+    ? {
+        email: profile.email.trim().toLowerCase(),
+        name: profile.display_name || profile.email,
+        phone: savedPhone ?? profile.phone ?? "",
+      }
+    : (mockUsers?.[role] ?? { email: "", name: "", phone: "" });
+  const [locationState, setLocationState] = useState({ loading: !!db, error: "" });
+  const [locationAttempt, retryLocations] = useState(0);
+  const [locations, setLocations] = useState<typeof mock.NEARBY_RUNNERS>([]);
+  const { rates, platformFeePercent, helperFee, pricingState, eta } = usePricing(
+    profile?.id,
+    bookingDetails.setTruckPrices,
+  );
+  const [jobsError, setJobsError] = useState("");
+  const [loadingJobs, setLoadingJobs] = useState(!!db);
+  const rows = useRef(new Map<string, JobRow>());
+  const pending = useRef(new Map<string, Job>());
+  const writes = useRef(new Map<string, Promise<boolean>>());
+  const busy = useRef(new Set<string>());
+  const revision = useRef(0);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      revision.current++;
+    };
+  }, []);
+  function report(error: unknown) {
+    if (mounted.current)
+      Alert.alert(
+        "Lotto Runners",
+        error && typeof error === "object" && "message" in error
+          ? String(error.message)
+          : "Could not sync changes.",
+      );
+  }
+  const loadJobs = useCallback(async () => {
+    if (!db || !profile) return;
+    const ticket = ++revision.current;
+    try {
+      const email = profile.email.trim().toLowerCase();
+      const owners = jobOwnerFilter(profile.activeRole, email);
+      const query = db.from("marketplace_jobs").select("id,payload,updated_at");
+      let result = await (owners ? query.or(owners) : query).order("updated_at", {
+        ascending: false,
+      });
+      if (
+        result.error &&
+        (["42P17", "42501", "PGRST117", "PGRST105", "PGRST301"].includes(result.error.code) ||
+          result.status === 405 ||
+          /permission denied|method not allowed/i.test(result.error.message))
+      ) {
+        const feed = db.rpc("fetch_marketplace_jobs_feed");
+        result = await (owners ? feed.or(owners) : feed);
+      }
+      if (result.error) throw result.error;
+      if (!mounted.current || ticket !== revision.current) return;
+      setJobsError("");
+      const fresh = (result.data ?? []) as JobRow[];
+      const visible = fresh.flatMap((row) => {
+        const job = fromPayload(row);
+        if (!job) return [];
+        if (profile.activeRole === "customer" || profile.activeRole === "business") {
+          if (job.customer !== email || Boolean(job.batch) !== (profile.activeRole === "business"))
+            return [];
+        }
+        return [{ row, job }];
+      });
+      rows.current = new Map(visible.map(({ row }) => [row.id, row]));
+      setJobs([
+        ...pending.current.values(),
+        ...visible.filter(({ job }) => !pending.current.has(job.id)).map(({ job }) => job),
+      ]);
+    } catch (error) {
+      if (mounted.current && ticket === revision.current) setJobsError("Could not load jobs.");
+    } finally {
+      if (mounted.current && ticket === revision.current) setLoadingJobs(false);
+    }
+  }, [profile]);
+  useEffect(() => {
+    if (!db || !profile) return;
+    let active = true;
+    const client = db;
+    async function refresh() {
+      if (active) await loadJobs();
+    }
+    let subscribed = false;
+    const channel = client
+      .channel("mobile-jobs-" + profile.id)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "marketplace_jobs" },
+        (event) => {
+          // Refresh the feed too: offers and assignments can change while another job is open.
+          if (
+            openJobId.current &&
+            event.eventType === "DELETE" &&
+            event.old.id === openJobId.current
+          )
+            setJobs((list) => list.filter((job) => job.id !== event.old.id));
+          void refresh();
+        },
+      )
+      .subscribe((status) => {
+        subscribed = status === "SUBSCRIBED";
+        if (subscribed) void refresh();
+      });
+    void refresh();
+    const timer = setInterval(() => {
+      if (!subscribed && AppState.currentState === "active") void refresh();
+    }, 30000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      if (channel) void client.removeChannel(channel);
+    };
+  }, [profile, loadJobs]);
+  useEffect(() => {
+    if (!db || !profile) return;
+    let active = true;
+    const client = db;
+    let version = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const applyLocations = async () => {
+      const snapshot = version;
+      const { data, error } = await client.from("runner_locations").select("runner_id,lat,lng");
+      if (!active || version !== snapshot) return;
+      setLocationState({ loading: false, error: error ? "Could not load runner locations." : "" });
+      if (data && !error)
+        setLocations(
+          data
+            .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng))
+            .map((r) => ({
+              name: String(r.runner_id).toLowerCase(),
+              point: { lat: r.lat, lng: r.lng },
+            })),
+        );
+    };
+    setLocationState({ loading: true, error: "" });
+    void applyLocations();
+    const subscription = client
+      .channel("mobile-locations-" + profile.email)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "runner_locations" },
+        (event) => {
+          if (!active) return;
+          version++;
+          const row = event.new;
+          if ("runner_id" in row && Number.isFinite(row.lat) && Number.isFinite(row.lng)) {
+            const name = String(row.runner_id).toLowerCase();
+            setLocations((list) => [
+              ...list.filter((l) => l.name !== name),
+              { name, point: { lat: row.lat, lng: row.lng } },
+            ]);
+          }
+          if (!timer)
+            timer = setTimeout(() => {
+              timer = undefined;
+              void applyLocations();
+            }, 3000);
+        },
+      )
+      .subscribe();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      void client.removeChannel(subscription);
+    };
+  }, [profile, locationAttempt]);
+  useEffect(() => {
+    if (!profile) return;
+    setLocalApproval(
+      profile.runner_status === "approved"
+        ? "approved"
+        : profile.runner_status === "pending_verification"
+          ? "pending_verification"
+          : "in_progress",
+    );
+    if (profile.ride_categories?.length)
+      setRideCategories(
+        RIDES.filter((r) => profile.ride_categories!.includes(r.id)).map((r) => r.label),
+      );
+  }, [profile]);
+  function setRole(next: Role) {
+    if (devAutoLogin && !db && account.mockSignedIn) setMockRole(next);
+  }
+  const nextJob = useRef(db ? 0 : mock.SAMPLE_JOBS.length + 1);
+  function bookJob(draft: JobDraft) {
+    if (!account.signedIn || (role !== "business" && role !== "customer"))
+      throw new Error("Sign in to book.");
+    const id = db
+      ? "job-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2)
+      : "job-" + nextJob.current++;
+    const job: Job = {
+      ...draft,
+      id,
+      customer: user.email,
+      customerPhone: user.phone,
+      createdAt: Date.now(),
+      fareNad: draft.fareNad ?? rates[draft.service][0],
+      status: "pending",
+    };
+    setJobs((list) => [job, ...list]);
+    if (db) {
+      pending.current.set(id, job);
+      const payload = newPayload(job, user, role);
+      const write = (async () => {
+        try {
+          const { error } = await db.from("marketplace_jobs").insert({ id, payload });
+          if (error) throw error;
+          return true;
+        } catch (error) {
+          report(error);
+          setJobs((list) => list.filter((j) => j.id !== id));
+          return false;
+        } finally {
+          pending.current.delete(id);
+          if (mounted.current) await loadJobs();
+        }
+      })();
+      writes.current.set(id, write);
+      void write.finally(() => writes.current.delete(id));
+    }
+    return id;
+  }
+  async function change(job: Job, patch: Partial<Job>, accept = false) {
+    if (!db) {
+      setJobs((list) =>
+        list.map((j) => (j.id === job.id && j.status === job.status ? { ...j, ...patch } : j)),
+      );
+      return true;
+    }
+    if (busy.current.has(job.id)) return false;
+    busy.current.add(job.id);
+    try {
+      if (accept) {
+        const result = await db.rpc("accept_marketplace_job", {
+          p_job_id: job.id,
+          p_runner_name: user.name,
+          p_runner_phone: user.phone || null,
+        });
+        if (result.error || !result.data)
+          throw result.error ?? new Error("Job is no longer available.");
+      } else {
+        const row = rows.current.get(job.id);
+        if (!row || row.payload.status !== job.status)
+          throw new Error("Job changed. Refresh and try again.");
+        const payload = { ...row.payload };
+        if (patch.status) payload.status = patch.status;
+        if (patch.arrivedAt) payload.arrivedAt = patch.arrivedAt;
+        if (patch.completedAt) payload.completedAt = patch.completedAt;
+        if (patch.rating) payload.rating = patch.rating;
+        if (job.status === "in_progress" && payload.batchStops) {
+          const i = job.stopIndex ?? 0;
+          payload.batchStops = payload.batchStops.map((s, n) =>
+            n === i ? { ...s, completedAt: Date.now() } : s,
+          );
+          if (patch.stopIndex != null) {
+            payload.currentStopIndex = patch.stopIndex;
+            const next = payload.batchStops[patch.stopIndex];
+            payload.dropoffAddress = next.address;
+            payload.dropoff = next.coord;
+          }
+        }
+        const { error, data } = await db
+          .from("marketplace_jobs")
+          .update({ payload, updated_at: new Date().toISOString() })
+          .eq("id", job.id)
+          .eq("updated_at", row.updated_at)
+          .select("id")
+          .maybeSingle();
+        if (error || !data) throw error ?? new Error("Job changed. Refresh and try again.");
+      }
+      return true;
+    } catch (error) {
+      report(error);
+      return false;
+    } finally {
+      if (mounted.current) await loadJobs();
+      busy.current.delete(job.id);
+    }
+  }
+  async function advanceJob(id: string, expected: Job["status"]) {
+    const job = jobs.find((j) => j.id === id);
+    if (!job || job.status !== expected || role !== "runner" || approval !== "approved") return;
+    if (expected === "pending") {
+      if (
+        !online ||
+        job.runner ||
+        jobs.some(
+          (j) => j.runner === user.email && !["completed", "cancelled"].includes(j.status),
+        ) ||
+        busy.current.size
+      )
+        return;
+      return change(
+        job,
+        { status: "accepted", runner: user.email, runnerName: user.name, runnerPhone: user.phone },
+        true,
+      );
+    }
+    const next = NEXT_STATUS[expected];
+    if (!next || job.runner !== user.email) return;
+    const index = (job.stopIndex ?? 0) + 1;
+    if (next === "completed" && job.dropoffs && index < job.dropoffs.length) {
+      return change(job, { status: "en_route", stopIndex: index, to: job.dropoffs[index] });
+    }
+    return change(job, {
+      status: next,
+      arrivedAt: next === "arrived" ? Date.now() : job.arrivedAt,
+      completedAt: next === "completed" ? Date.now() : undefined,
+    });
+  }
+  function cancelJob(id: string) {
+    const job = jobs.find((j) => j.id === id);
+    if (
+      job?.customer === user.email &&
+      job.status === "pending" &&
+      (role === "customer" || role === "business")
+    )
+      return change(job, { status: "cancelled" });
+  }
+  async function rateJob(id: string, stars: number) {
+    const job = jobs.find((j) => j.id === id);
+    if (
+      job?.customer === user.email &&
+      role === "customer" &&
+      job.status === "completed" &&
+      Number.isInteger(stars) &&
+      stars >= 1 &&
+      stars <= 5
+    )
+      return change(job, { rating: stars });
+  }
+  async function setPhone(phone: string) {
+    if (!db) {
+      setMockUsers((old) => (old ? { ...old, [role]: { ...old[role], phone } } : null));
+      return true;
+    }
+    const { error } = await db
+      .from("profiles")
+      .update({ phone })
+      .eq("id", account.session?.user.id)
+      .select("id")
+      .single();
+    if (error) {
+      report(error);
+      return false;
+    }
+    setSavedPhone(phone);
+    return true;
+  }
+  function setApproval(value: Exclude<Approval, "in_progress">) {
+    // Connected approval comes from the profile while private uploads are pending.
+    if (!db && role === "runner") setLocalApproval(value);
+  }
+  const markers = db ? locations : mock.NEARBY_RUNNERS;
+  // A scheduled request becomes available as time passes, even on a quiet channel.
+  const [scheduleTime, setScheduleTime] = useState(Date.now);
+  useEffect(() => {
+    const now = Date.now();
+    const next = jobs.reduce(
+      (soonest, job) =>
+        job.status === "pending" && job.scheduledAt && job.scheduledAt > scheduleTime
+          ? Math.min(soonest, job.scheduledAt)
+          : soonest,
+      Infinity,
+    );
+    if (!Number.isFinite(next)) return;
+    const timer = setTimeout(
+      () => setScheduleTime(Date.now()),
+      Math.max(0, Math.min(2_147_483_647, next - now)),
+    );
+    return () => clearTimeout(timer);
+  }, [jobs, scheduleTime]);
+  const pendingJobs = useMemo(
+    () =>
+      jobs.filter(
+        (j) =>
+          !j.runner &&
+          !passed.includes(j.id) &&
+          offered.includes(j.service) &&
+          (j.service !== "ride" || !j.variant || rideCategories.includes(j.variant)) &&
+          j.status === "pending" &&
+          (!j.scheduledAt || j.scheduledAt <= scheduleTime),
+      ),
+    [jobs, passed, offered, rideCategories, scheduleTime],
+  );
+  const runnerCompleted = useMemo(
+    () => jobs.filter((j) => j.runner === user.email && j.status === "completed"),
+    [jobs, user.email],
+  );
+  return useMemo(
+    () => ({
+      ...businessWorkspace,
+      ...remote,
+      account,
+      loadingJobs,
+      jobsError,
+      retryJobs: loadJobs,
+      pricingState,
+      eta,
+      platformFeePercent,
+      helperFee,
+      waitForBooking: (id: string) => writes.current.get(id) ?? Promise.resolve(true),
+      rates,
+      locationFor: (id?: string) =>
+        db ? locations.filter((l) => l.name === id) : mock.NEARBY_RUNNERS.slice(0, 1),
+      ...runnerSetup,
+      ...bookingDetails,
+      places: remote.saved.data,
+      rides: RIDES,
+      errands: ERRANDS,
+      stops,
+      setStops,
+      ride,
+      setRide,
+      errand,
+      setErrand,
+      home: { point: WINDHOEK },
+      locationState: { ...locationState, retry: () => retryLocations((n) => n + 1) },
+      nearbyRunners: markers,
+      services: SERVICES,
+      selectedService,
+      selectService,
+      role,
+      user,
+      packages: remote.plans.data,
+      transactions: remote.wallet.data,
+      setPhone,
+      setRole,
+      jobs,
+      bookJob,
+      advanceJob,
+      passJob: (id: string) => setPassed((list) => [...list, id]),
+      cancelJob,
+      statusLabels: STATUS_LABEL,
+      performance: db ? [] : mock.PERFORMANCE,
+      online,
+      history: db ? [] : mock.HISTORY,
+      offered,
+      rideCategories,
+      toggleOffered: (id: ServiceType) =>
+        setOffered((list) =>
+          list.includes(id)
+            ? list.length === 1
+              ? list
+              : list.filter((x) => x !== id)
+            : [...list, id],
+        ),
+      toggleRide: async (id: string) => {
+        const next = rideCategories.includes(id)
+          ? rideCategories.filter((label) => label !== id)
+          : [...rideCategories, id];
+        if (!next.length || role !== "runner") return;
+        if (db) {
+          if (busy.current.has("ride-categories")) return;
+          busy.current.add("ride-categories");
+          try {
+            const result = await db
+              .from("profiles")
+              .update({
+                ride_categories: RIDES.filter((ride) => next.includes(ride.label)).map(
+                  (ride) => ride.id,
+                ),
+              })
+              .eq("id", account.session?.user.id)
+              .select("id")
+              .single();
+            if (result.error) throw result.error;
+          } catch (error) {
+            report(error);
+            return;
+          } finally {
+            busy.current.delete("ride-categories");
+          }
+        }
+        setRideCategories(next);
+      },
+      setOnline,
+      approval,
+      setApproval,
+      pendingJobs,
+      runnerCompleted,
+      rateJob,
+    }),
+    [
+      account,
+      businessWorkspace.batch,
+      remote,
+      runnerSetup.documents,
+      runnerSetup.vehicle,
+      runnerSetup.bankSuffix,
+      runnerSetup.bankPreview,
+      runnerSetup.standards,
+      runnerSetup.consent,
+      bookingDetails.details,
+      bookingDetails.truck,
+      bookingDetails.trucks,
+      role,
+      user.email,
+      user.phone,
+      user.name,
+      rates,
+      locations,
+      locationState,
+      approval,
+      loadingJobs,
+      jobsError,
+      loadJobs,
+      pricingState,
+      eta,
+      helperFee,
+      platformFeePercent,
+      stops,
+      ride,
+      errand,
+      selectedService,
+      jobs,
+      online,
+      offered,
+      rideCategories,
+      pendingJobs,
+      runnerCompleted,
+    ],
+  );
+}
+
+export function useStore() {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error("useStore must be used inside StoreProvider");
+  return store;
+}

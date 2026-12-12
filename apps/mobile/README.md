@@ -1,136 +1,89 @@
-# Lotto Runners on your Android phone (Intern Handover)
+# Lotto Runners mobile app
 
-This guide shows how to run and test the Lotto Runners web app from your checked-out git branch on
-a real Android phone against your **local** Supabase database (never production).
+A standalone React Native app (Expo SDK 54, Expo Router) for customers, runners and businesses. The only
+WebView is the OpenStreetMap map. It runs against a **local** Supabase, or on mock data with no database.
 
-There are two ways to run it on your phone:
+You need [bun](https://bun.sh) and Expo Go for **SDK 54** on your phone.
 
-1. **Phone Chrome over USB (`bun run mobile:usb`) — verified and recommended today.** Works with
-   live GPS, normal Chrome camera/file uploads, no Wi-Fi firewall issues, and no Expo Go install.
-2. **Expo Go wrapper (`bun run mobile`) — kept in this folder for the future native app**, not yet
-   verified on a phone (Play Store Expo Go SDK 58 check is still pending).
+## Quickest start (no database)
 
----
+From this folder:
 
-## Before you start (one-time setup)
+```powershell
+bun install
+```
 
-1. **Set up the repo and local database** by following `docs/LOCAL-DATABASE-SETUP.md`.
-   Both `bun run mobile:usb` and `bun run mobile` refuse to start if your `.env` files point at
-   production.
-2. **Install Docker Desktop** and start local Supabase whenever you test:
-   ```powershell
-   supabase start -x logflare,vector
-   ```
-   (Never run `supabase db reset`, `supabase link`, or `supabase db push`.)
+```powershell
+bun x expo start --offline
+```
 
----
+Scan the QR code with Expo Go, with the phone on the same Wi-Fi. Without a `.env.local` file the app uses mock
+data that resets on reload.
 
-## Path 1 (Recommended today): Phone Chrome over USB (`bun run mobile:usb`)
+## With the local database
 
-Verified on Android (`Hisense E71`, Chrome) on 2026-12-09 across all 5 seed accounts, live GPS, and
-customer → runner delivery booking.
+1. Set up local Supabase from the repo root: [docs/LOCAL-DATABASE-SETUP.md](../../docs/LOCAL-DATABASE-SETUP.md)
+   (steps 1 to 3).
+2. **Already had a local database?** Apply the new tables and add the sample rows. Neither command deletes data:
 
-### One-time phone + laptop setup
+```powershell
+supabase migration up
+```
 
-1. **Install Android Platform Tools (`adb`)** (~10 MB — you do **not** need full Android Studio):
-   Download from https://developer.android.com/tools/releases/platform-tools, unzip it, and add the
-   `platform-tools` folder to your `PATH` (or if you already have Android Studio, `bun run mobile:usb`
-   finds `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe` automatically).
-2. **Enable USB debugging on your Android phone:**
-   - Settings → About phone → tap **Build number** 7 times to enable Developer options.
-   - Settings → System → Developer options → turn on **USB debugging**.
-3. **Plug your phone into your laptop with a USB data cable** and tap **Allow** on the phone's
-   "Allow USB debugging?" prompt.
+```powershell
+Get-Content supabase/seed.sql | docker exec -i supabase_db_tmiarbdhhbvqlgawbita psql -U postgres -d postgres
+```
 
-### Every time you test
+3. In this folder, copy the env example, then fill in the anon key that `supabase status` prints:
 
-1. Make sure **Docker Desktop** is open and local Supabase is running (`supabase start -x logflare,vector`).
-2. From the repo root, run:
-   ```powershell
-   bun run mobile:usb
-   ```
-   This:
-   - checks your database settings are local (never prints `.env` values),
-   - forwards ports `8082` (web app) and `54401` (local Supabase) over USB via `adb reverse`,
-   - starts Vite on port `8082`, and
-   - opens **`http://localhost:8082`** in Chrome on your phone.
-3. Because the phone loads `http://localhost:8082`, Android treats it as a secure origin — **live
-   GPS works**, and you do not need to touch Windows Firewall or Wi-Fi settings.
-4. Stop with `Ctrl+C`.
+```powershell
+Copy-Item .env.example .env.local
+```
 
-_(No USB cable? Run `bun run dev -- --port 8082 --host` after local DB setup, put your phone on the
-same Wi-Fi, and open `http://<your-laptop-ip>:8082` in Chrome. Allow Node on Private networks if
-Windows Firewall prompts. Note: live GPS is blocked over plain `http://` LAN IPs — enter addresses
-by hand.)_
+4. Connect the phone. Pick one:
 
----
+- **Android over USB** (keep the `localhost` URL). Forward both ports, then open the app:
 
-## Safety check before testing (required)
+```powershell
+adb reverse tcp:54401 tcp:54401
+```
 
-Sign in with the test accounts from `docs/LOCAL-DATABASE-SETUP.md` (shared test password is
-`DEV_SEED_PASSWORD` in `src/lib/dev-seed.ts`):
+```powershell
+adb reverse tcp:8081 tcp:8081
+```
 
-| Account             | Role                                                            |
-| ------------------- | --------------------------------------------------------------- |
-| `customer@lr.test`  | Customer                                                        |
-| `runner@lr.test`    | Runner, approved                                                |
-| `newrunner@lr.test` | Runner, onboarding (or approved if previously approved locally) |
-| `business@lr.test`  | Business                                                        |
-| `admin@lr.test`     | Admin                                                           |
+- **Same Wi-Fi** (iPhone or Android): set `EXPO_PUBLIC_SUPABASE_URL` to your computer's network address, for
+  example `http://192.168.1.20:54401`, and allow incoming port 54401 in your firewall for private networks only.
 
-1. Sign in as **`admin@lr.test`** and open **`/admin/users`**.
-2. Confirm **TOTAL USERS: 5** (only the `@lr.test` seed accounts plus any test user you created).
-   **If real people appear, stop immediately: you are pointed at production.**
+5. Start the app. Add `--clear` after you change `.env.local`:
 
----
+```powershell
+bun x expo start --offline
+```
 
-## Testing another branch
+Sign in with a test account such as `customer@lr.test`, `runner@lr.test` or `business@lr.test`. The password is
+`DEV_SEED_PASSWORD` in `src/lib/dev-seed.ts` at the repo root.
 
-1. Press `Ctrl+C` to stop the dev server.
-2. `git checkout <branch>`
-3. Run `bun run mobile:usb` again (or reload Chrome on your phone).
+## Not built yet
 
----
+Real payments, push notifications, background location, document uploads and store release builds. The app
+blocks non-local database addresses on purpose until the release setup is done.
 
-## Already-logged phone UI issues (do not re-file as surprises)
+## Where things live
 
-Spotted on Android Chrome on 2026-12-09 (still open unless fixed on your branch):
+| Path                    | What it holds                                     |
+| ----------------------- | ------------------------------------------------- |
+| `app/customer/`         | Customer sign-in, booking, tracking and wallet    |
+| `app/runner/`           | Runner onboarding, jobs and earnings              |
+| `app/business/`         | Bulk requests, invoicing and team                 |
+| `src/account.tsx`       | Sign-in, registration, password reset and roles   |
+| `src/jobs.ts`           | Job loading, updates and live changes             |
+| `src/workspace-data.ts` | Saved places, packages, notifications and company |
+| `src/store.tsx`         | `useStore()`, what screens read and change        |
+| `src/mock.ts`           | Mock data used when there is no database          |
+| `src/ui/`               | Shared buttons, cards, form fields and theme      |
 
-- **`/customer/signin`:** Pressing `Enter` on the phone keyboard navigates to **Forgot your
-  password** instead of submitting; tap the blue **Sign in** button instead.
-- **`/customer/matching-runner`:** Bottom border of **Cancel Request** is slightly clipped at the
-  bottom edge of the card.
-- **`/runner/dashboard`:** The `Go Online / Offline` toggle has extra trailing space on the right,
-  and the `3 completed jobs` badge slightly overlaps the wallet icon.
+**Add a screen:** create a file under `app/`, wrap it in `<Screen>`, read data with `useStore()`, and open it with
+`router.push()` from `expo-router`. Keep helpers out of `app/`: every file there becomes a route.
 
----
-
-## Path 2 (Not yet verified on phone): Expo Go wrapper (`bun run mobile`)
-
-This folder (`apps/mobile`) also holds an Expo SDK 58 WebView wrapper (`bun run mobile`) intended
-to be the starting point for the native React Native app. It builds and passes `expo-doctor` and
-TypeScript checks on desktop, **but has not yet been verified inside Expo Go on a real phone**
-(Play Store Expo Go SDK 58 support is still unconfirmed).
-
-To test it once Expo Go supports SDK 58:
-
-1. Install **Expo Go** from the Play Store (check Expo Go → Settings for the supported SDK).
-2. Put your phone and laptop on the **same Wi-Fi**.
-3. From the repo root run `bun run mobile`, allow Node on **Private networks** if Windows Firewall
-   asks, and scan the QR code in Expo Go.
-4. Known limits of Expo Go over Wi-Fi: no live GPS over plain `http://` LAN (type addresses by
-   hand); Android only; file picker/camera inside WebView is untested.
-
----
-
-## Troubleshooting
-
-| What you see                                   | Fix                                                                                             |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `Refusing to start: ... public host`           | Your `.env*` points at production. Follow `docs/LOCAL-DATABASE-SETUP.md`.                       |
-| `Could not find adb`                           | Download Android Platform Tools (~10 MB) and add `platform-tools` to `PATH`.                    |
-| `No Android phone detected over USB`           | Use a data USB cable (not charge-only), enable **USB debugging**, and unlock the phone.         |
-| `USB debugging is not approved yet`            | Unlock the phone and tap **Allow** on the USB debugging popup, then rerun `bun run mobile:usb`. |
-| Sign-in fails with a network error             | Start **Docker Desktop** and run `supabase start -x logflare,vector` (port `54401`).            |
-| `Port 8082 is in use`                          | Run `bun run mobile:usb -- --port 8090` (or stop the other dev server).                         |
-| Expo Go says the project's SDK isn't supported | Use `bun run mobile:usb` (Chrome) for now and tell the lead which SDK Expo Go reports.          |
+To test the **web** app on a phone, see [docs/PHONE-WEB-TESTING.md](../../docs/PHONE-WEB-TESTING.md).

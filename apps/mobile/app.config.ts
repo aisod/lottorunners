@@ -19,10 +19,17 @@ function git(args: string): string {
 const config: ExpoConfig = {
   name: "Lotto Runners (dev)",
   slug: "lottorunners-mobile",
+  scheme: "lottorunners",
+  plugins: ["expo-router", "expo-secure-store", "expo-font"],
   owner: "tommykampolo",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
+  splash: {
+    image: "./assets/lotto-runners-logo.png",
+    resizeMode: "contain",
+    backgroundColor: "#FFFFFF",
+  },
   userInterfaceStyle: "light",
   ios: {
     supportsTablet: true,

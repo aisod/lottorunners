@@ -1,0 +1,100 @@
+import { toNamibiaE164 } from "../../src/format";
+import { useState } from "react";
+import { router } from "expo-router";
+import { useStore } from "../../src/store";
+import { useAction, Field, ErrorText } from "../../src/ui/Forms";
+import { Button, SectionTitle, Body, Chip } from "../../src/ui";
+import { View } from "react-native";
+import { AccountEntry, EntryLink } from "../../src/components/AccountEntry";
+
+export default function Welcome() {
+  const s = useStore();
+  const [role, setRole] = useState<"customer" | "runner" | "business">("customer");
+  const [message, setMessage] = useState("");
+  const [email, setEmail] = useState(""),
+    [phone, setPhone] = useState(""),
+    [password, setPassword] = useState(""),
+    [confirm, setConfirm] = useState("");
+  const {
+    run: submit,
+    busy,
+    error,
+  } = useAction(async () => {
+    const mobile = toNamibiaE164(phone);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error("Enter a valid email address.");
+    if (!mobile) throw new Error("Enter a valid Namibia mobile number.");
+    if (password.length < 8 || password !== confirm)
+      throw new Error("Enter matching passwords of at least eight characters.");
+    setMessage("");
+    const signedIn = await s.account.register(email.trim(), password, mobile, role);
+    setPassword("");
+    setConfirm("");
+    if (!signedIn) setMessage("Check your email to confirm your account.");
+  }, "Registration failed.");
+  return (
+    <AccountEntry title="Create an account" detail="Choose how you’ll use Lotto Runners.">
+      <SectionTitle>Account type</SectionTitle>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {(["customer", "runner", "business"] as const).map((r) => (
+          <Chip
+            key={r}
+            label={r.charAt(0).toUpperCase() + r.slice(1)}
+            selected={role === r}
+            onPress={() => setRole(r)}
+          />
+        ))}
+      </View>
+
+      <Field
+        label="Email address"
+        autoComplete="email"
+        autoCorrect={false}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        value={email}
+        editable={s.account.configured && !busy}
+        onChangeText={setEmail}
+      />
+      <Field
+        label="Mobile number"
+        autoComplete="tel"
+        keyboardType="phone-pad"
+        value={phone}
+        editable={s.account.configured && !busy}
+        onChangeText={setPhone}
+      />
+      <Field
+        label="Password"
+        secureTextEntry
+        value={password}
+        editable={s.account.configured && !busy}
+        onChangeText={setPassword}
+        autoComplete="new-password"
+      />
+      <Field
+        label="Confirm password"
+        secureTextEntry
+        value={confirm}
+        editable={s.account.configured && !busy}
+        onChangeText={setConfirm}
+        autoComplete="new-password"
+      />
+      {!s.account.configured && (
+        <Body muted>Account creation requires a local server connection.</Body>
+      )}
+      <ErrorText message={error} />
+      {!!message && <Body>{message}</Body>}
+      <Button
+        forward
+        disabled={busy || !s.account.configured}
+        label={busy ? "Creating account…" : "Create account"}
+        onPress={submit}
+      />
+      <EntryLink
+        label="Already have an account? Sign in"
+        onPress={() => router.dismissTo("/customer/signin")}
+      />
+      <EntryLink label="Back to landing" onPress={() => router.dismissTo("/customer/landing")} />
+    </AccountEntry>
+  );
+}

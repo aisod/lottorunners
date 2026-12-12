@@ -1,0 +1,147 @@
+import { router, useSegments } from "expo-router";
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useState, useRef, type ReactNode } from "react";
+import { Screen, Body } from "./index";
+import { JourneyBanner } from "./JourneyBanner";
+import { colors, fonts } from "./theme";
+
+export function Page({
+  title,
+  children,
+  step,
+  footer,
+}: {
+  title: string;
+  children: ReactNode;
+  step?: string;
+  footer?: ReactNode;
+}) {
+  const tabRoot = useSegments()[0] === "(tabs)";
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <Screen footer={footer}>
+        <JourneyBanner
+          compact
+          title={title}
+          step={step}
+          onBack={
+            tabRoot ? undefined : () => (router.canGoBack() ? router.back() : router.replace("/"))
+          }
+        />
+        {children}
+      </Screen>
+    </SafeAreaView>
+  );
+}
+export function Field({ label, ...props }: TextInputProps & { label: string }) {
+  return (
+    <View style={{ gap: 4 }}>
+      <Body>{label}</Body>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={colors.mute}
+        {...props}
+        style={[
+          styles.input,
+          props.multiline && { minHeight: 80, textAlignVertical: "top" },
+          props.style,
+        ]}
+      />
+    </View>
+  );
+}
+export function Choice({
+  label,
+  art,
+  detail,
+  selected,
+  onPress,
+  children,
+}: {
+  label: string;
+  art?: ReactNode;
+  detail?: string;
+  selected?: boolean;
+  onPress: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <Pressable
+      accessibilityRole={selected === undefined ? "button" : "radio"}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.choice, selected && styles.selected]}
+    >
+      {art ? (
+        <View style={styles.header}>
+          {art}
+          <Text style={[styles.label, { flex: 1 }]}>{label}</Text>
+        </View>
+      ) : (
+        <Text style={styles.label}>{label}</Text>
+      )}
+      {detail ? <Body muted>{detail}</Body> : null}
+      {children}
+    </Pressable>
+  );
+}
+export function ErrorText({ message }: { message: string }) {
+  return message ? (
+    <Text
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      style={{ color: colors.danger }}
+    >
+      {message}
+    </Text>
+  ) : null;
+}
+const styles = StyleSheet.create({
+  header: { flexDirection: "row", gap: 10, alignItems: "center" },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.soft,
+    borderRadius: 12,
+    padding: 12,
+    fontFamily: fonts.regular,
+    fontSize: 16,
+    color: colors.text,
+  },
+  choice: {
+    backgroundColor: colors.soft,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    minHeight: 44,
+    padding: 16,
+    gap: 5,
+  },
+  selected: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  label: { fontSize: 16, color: colors.text, fontFamily: fonts.bold },
+});
+
+export function useAction<A extends unknown[]>(
+  fn: (...args: A) => Promise<void>,
+  fallback: string,
+) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const lock = useRef(false);
+  async function run(...args: A) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await fn(...args);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : fallback);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return { run, busy, error, clearError: () => setError("") };
+}

@@ -1,0 +1,118 @@
+import { View } from "react-native";
+import { colors } from "../../src/ui/theme";
+import { useState, useEffect, useRef } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useStore } from "../../src/store";
+import { Page, ErrorText } from "../../src/ui/Forms";
+import { Button, Title, Body, Card } from "../../src/ui";
+export default function IncomingJob() {
+  const s = useStore();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const job = id ? s.pendingJobs.find((j) => j.id === id) : s.pendingJobs[0];
+  const [accepting, setAccepting] = useState(false);
+  const [seconds, setSeconds] = useState(60);
+  const deadline = useRef(0);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    deadline.current = Date.now() + 60000;
+    setSeconds(60);
+  }, [job?.id]);
+  useEffect(() => {
+    if (!job || accepting) return;
+    function tick() {
+      const remaining = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
+      setSeconds(remaining);
+      if (!remaining && job) {
+        s.passJob(job.id);
+        router.replace("/runner/dashboard");
+      }
+    }
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [job?.id, accepting]);
+  if (!job || !s.online || s.approval !== "approved")
+    return (
+      <Page title="Incoming job alert">
+        <Body>This job is no longer available.</Body>
+        <Button label="Back to dashboard" onPress={() => router.replace("/runner/dashboard")} />
+      </Page>
+    );
+  return (
+    <Page title="Incoming job alert">
+      <Title>{s.services[job.service].label}</Title>
+      <Body>Review the request and accept or decline before the timer ends.</Body>
+      <Card>
+        <Body>Customer · {job.customer ?? "Customer"}</Body>
+        <View
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 60, now: seconds }}
+          style={{
+            alignSelf: "center",
+            borderWidth: 6,
+            borderColor: colors.primary,
+            borderTopColor: seconds < 45 ? colors.soft : colors.primary,
+            borderRightColor: seconds < 30 ? colors.soft : colors.primary,
+            borderBottomColor: seconds < 15 ? colors.soft : colors.primary,
+            width: 88,
+            height: 88,
+            borderRadius: 44,
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
+          <Title>{seconds}s</Title>
+        </View>
+        <Body>Estimated pay · N$ {job.fareNad.toFixed(2)}</Body>
+        <Body>Pickup ETA · {job.etaMin == null ? "Unavailable" : job.etaMin + " min"}</Body>
+        <Body>Pickup · {job.from}</Body>
+        <Body>Drop-off · {job.dropoffs?.join(" → ") ?? job.to}</Body>
+        <Body>
+          Task summary ·{" "}
+          {(job.service === "errand"
+            ? job.details?.task
+            : job.service === "delivery"
+              ? job.details?.instructions
+              : job.service === "truck"
+                ? job.details?.movingNotes
+                : undefined) ||
+            job.stopNotes?.filter(Boolean).join(" · ") ||
+            job.variant ||
+            s.services[job.service].label}
+        </Body>
+      </Card>
+      <ErrorText message={error} />
+      <Button
+        label="Pass"
+        onPress={() => {
+          s.passJob(job.id);
+          router.replace("/runner/dashboard");
+        }}
+      />
+      <Button
+        disabled={accepting}
+        label={accepting ? "Accepting…" : "Accept job"}
+        onPress={async () => {
+          if (Date.now() >= deadline.current) {
+            s.passJob(job.id);
+            router.replace("/runner/dashboard");
+            return;
+          }
+          if (
+            s.jobs.some(
+              (j) =>
+                j.runner === s.user.email && j.status !== "completed" && j.status !== "cancelled",
+            )
+          )
+            return setError("Complete your active job first.");
+          setAccepting(true);
+          if (!(await s.advanceJob(job.id, "pending"))) {
+            setAccepting(false);
+            return;
+          }
+          router.replace({ pathname: "/runner/active-job", params: { id: job.id } });
+        }}
+      />
+    </Page>
+  );
+}
