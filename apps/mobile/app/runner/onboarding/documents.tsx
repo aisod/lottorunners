@@ -8,7 +8,7 @@ export default function Documents() {
   const s = useStore();
   const [error, setError] = useState("");
   return (
-    <Page title="Runner setup">
+    <Page step="Runner setup · 2 of 6" title="Runner setup">
       <Title>Identity &amp; documents</Title>
       <Body>
         Upload guide · Use a clear profile photo. Show all four document corners and avoid blur and
@@ -19,29 +19,36 @@ export default function Documents() {
         ["National ID", "Front and back required"],
         ["Driver's License", "Must be valid and current"],
         ["Vehicle Insurance", "Policy showing you as a covered driver"],
-      ].map(([name, detail]) => (
-        <Choice
-          key={name}
-          label={name}
-          detail={
-            detail +
-            " · " +
-            (s.documents.includes(name)
-              ? "Mock document selected"
-              : "Required · Upload placeholder")
-          }
-          onPress={() => s.markDocument(name)}
-        />
-      ))}
+      ].map(([name, detail]) =>
+        s.account.configured ? (
+          <Body key={name}>
+            {name} · {detail}
+          </Body>
+        ) : (
+          <Choice
+            key={name}
+            label={name}
+            detail={
+              detail +
+              " · " +
+              (s.documents.includes(name)
+                ? "Mock document selected"
+                : "Required · Upload placeholder")
+            }
+            onPress={() => s.markDocument(name)}
+          />
+        ),
+      )}
       <Body>
-        {s.documents.length} of 4 selected for this preview. Document uploads require private
-        storage.
+        {s.account.configured
+          ? "Document uploads are unavailable."
+          : s.documents.length + " of 4 selected for this preview."}
       </Body>
       <ErrorText message={error} />
       <Button
         label="Continue to vehicle details"
         onPress={() =>
-          s.documents.length === 4
+          s.account.configured || s.documents.length === 4
             ? router.push("/runner/onboarding/vehicle")
             : setError("Select all four mock documents to continue.")
         }

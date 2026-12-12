@@ -8,13 +8,17 @@ export default function Verification() {
   const s = useStore();
   const [error, setError] = useState("");
   return (
-    <Page title="Runner setup">
+    <Page step="Runner setup · 6 of 6" title="Runner setup">
       <Title>Your onboarding progress</Title>
       <Card>
         <Body>Account created · Done</Body>
         <Body>Services selected · {s.offered.map((id) => s.services[id].label).join(", ")}</Body>
         <Body>Vehicle details · {s.vehicle.model || "Pending"}</Body>
-        <Body>Documents uploaded · {s.documents.length}/4 mock documents</Body>
+        <Body>
+          {s.account.configured
+            ? "Document uploads unavailable"
+            : "Demo documents selected · " + s.documents.length + "/4"}
+        </Body>
         <Body>
           Payout and training complete ·{" "}
           {s.bankPreview && s.standards && s.consent ? "Yes" : "Pending"}

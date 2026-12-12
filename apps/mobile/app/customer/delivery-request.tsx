@@ -1,3 +1,4 @@
+import { BookingFareBar } from "../../src/ui/Fare";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
@@ -19,7 +20,11 @@ export default function DeliveryRequest() {
     router.push("/customer/review-schedule");
   }
   return (
-    <Page title="New Delivery">
+    <Page
+      title="Delivery details"
+      step="Step 1 of 2"
+      footer={<BookingFareBar service="delivery" label="Review delivery" onPress={submit} />}
+    >
       <Button label="Help" onPress={() => setHelp(!help)} />
       {help && (
         <Body>
@@ -45,7 +50,6 @@ export default function DeliveryRequest() {
         onChangeText={(instructions) => s.updateDetails({ instructions })}
       />
       <ErrorText message={error} />
-      <Button label="Estimate Delivery" onPress={submit} />
       <Body muted>Transparent pricing. No hidden fees.</Body>
     </Page>
   );

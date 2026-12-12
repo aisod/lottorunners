@@ -9,8 +9,7 @@ export default function Banking() {
     [suffix, setSuffix] = useState(s.bankSuffix),
     [error, setError] = useState("");
   return (
-    <Page title="Payout account details">
-      <Body>Weekly payout schedule · Fridays</Body>
+    <Page step="Runner setup · 4 of 6" title="Payout account details">
       <PayoutAccount suffix={suffix} onChange={setSuffix} />
       <ErrorText message={error} />
       <Button

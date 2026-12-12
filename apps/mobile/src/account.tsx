@@ -1,0 +1,261 @@
+import { useCallback, useEffect, useRef, useState, useMemo } from "react";
+import { createURL } from "expo-linking";
+import { AppState } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import type { Session } from "@supabase/supabase-js";
+import { ROLES, type Role } from "./data";
+import { db, blocked, storageKey } from "./supabase";
+type AccountProfile = {
+  id: string;
+  email: string;
+  display_name: string | null;
+  phone: string | null;
+  roles: Role[];
+  primary_role: Role;
+  runner_status: string | null;
+  ride_categories: string[] | null;
+};
+export type Profile = AccountProfile & { activeRole: Role };
+function authClient() {
+  if (!db) throw new Error("Configure local Supabase to use account services.");
+  return db.auth;
+}
+export function useAccount() {
+  const [session, setSession] = useState<Session | null>(null),
+    [ready, setReady] = useState(!db),
+    [profile, setProfile] = useState<AccountProfile | null>(null);
+  const [selection, setSelection] = useState<{ userId: string; role: Role } | null>(null);
+  const [error, setError] = useState<{
+    kind: "storage" | "profile" | "config";
+    message: string;
+  } | null>(blocked ? { kind: "config", message: "Configure a local Supabase URL." } : null);
+  const [attempt, setAttempt] = useState(0);
+  const [mockSignedIn, setMockSignedIn] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const storageFailed = error?.kind === "storage";
+  const pendingRecoveryOwner = useRef("");
+  const uid = session?.user.id;
+  useEffect(() => {
+    if (!db) return;
+    const client = db;
+    let active = true;
+    const recoveryKey = storageKey + "-recovery-user";
+    const auth = client.auth.onAuthStateChange(async (event, next) => {
+      if (!active) return;
+      if (!next || event === "SIGNED_OUT") setSelection(null);
+      try {
+        if (event === "PASSWORD_RECOVERY" && next) pendingRecoveryOwner.current = next.user.id;
+        if (next && pendingRecoveryOwner.current === next.user.id) {
+          await SecureStore.setItemAsync(recoveryKey, next.user.id, {
+            keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+          });
+          pendingRecoveryOwner.current = "";
+        } else if (event === "SIGNED_OUT") {
+          pendingRecoveryOwner.current = "";
+          await SecureStore.deleteItemAsync(recoveryKey);
+        }
+        const owner = next ? await SecureStore.getItemAsync(recoveryKey) : null;
+        if (!active) return;
+        setRecovering(!!next && owner === next.user.id);
+        setError((previous) => (previous?.kind === "storage" ? null : previous));
+      } catch {
+        if (!active) return;
+        setError({ kind: "storage", message: "Could not access secure account storage." });
+      }
+      setSession(next);
+      setReady(true);
+    });
+    const sync = (state: string) => {
+      if (state === "active") client.auth.startAutoRefresh();
+      else client.auth.stopAutoRefresh();
+    };
+    sync(AppState.currentState);
+    const listener = AppState.addEventListener("change", sync);
+    return () => {
+      active = false;
+      auth.data.subscription.unsubscribe();
+      listener.remove();
+      client.auth.stopAutoRefresh();
+    };
+  }, [attempt]);
+  useEffect(() => {
+    setProfile(null);
+    if (!db || !uid || recovering || storageFailed) {
+      setError((previous) => (previous?.kind === "profile" ? null : previous));
+      return;
+    }
+    let active = true;
+    const client = db;
+    setError((previous) => (previous?.kind === "profile" ? null : previous));
+    async function load() {
+      const { data, error } = await client
+        .from("profiles")
+        .select("email,display_name,phone,roles,primary_role,runner_status,ride_categories")
+        .eq("id", uid)
+        .single();
+      if (!active) return;
+      const roles = ROLES.filter((role) => Array.isArray(data?.roles) && data.roles.includes(role));
+      // Older profiles can have assigned roles without a primary role.
+      const fallbackOrder: Role[] = ["business", "runner", "customer", "admin"];
+      if (data?.runner_status && data.runner_status !== "not_started")
+        fallbackOrder.unshift("runner");
+      const primary =
+        roles.find((role) => role === data?.primary_role) ??
+        fallbackOrder.find((role) => roles.includes(role));
+      if (error || !primary || !data || typeof data.email !== "string" || !data.email.trim()) {
+        setError({ kind: "profile", message: "Unable to load your account role." });
+        return;
+      }
+      setProfile({ ...data, id: uid, roles, primary_role: primary } as AccountProfile);
+    }
+    void load().catch(() => {
+      if (active) setError({ kind: "profile", message: "Unable to load your account." });
+    });
+    return () => {
+      active = false;
+    };
+  }, [uid, attempt, recovering, storageFailed]);
+  const [challenge, setChallenge] = useState<{
+    type: "sms" | "phone_change";
+    phone: string;
+  } | null>(null);
+  const exchange = useRef<{ code: string; flowId?: string; request: Promise<void> } | null>(null);
+  const beginPhone = useCallback(async (phone: string) => {
+    const { error } = await authClient().signInWithOtp({
+      phone,
+      options: { shouldCreateUser: false },
+    });
+    if (error) throw error;
+    setChallenge({ type: "sms", phone });
+  }, []);
+  const exchangeCode = useCallback(async (code: string, flowId?: string) => {
+    if (exchange.current?.code === code && exchange.current.flowId === flowId)
+      return exchange.current.request;
+    const request = authClient()
+      .exchangeCodeForSession(code, flowId ? { flowId } : undefined)
+      .then(({ error }) => {
+        if (error) throw error;
+      });
+    exchange.current = { code, flowId, request };
+    try {
+      await request;
+    } catch (error) {
+      if (exchange.current?.request === request) exchange.current = null;
+      throw error;
+    }
+  }, []);
+  const current = uid && uid === profile?.id && !recovering && !storageFailed ? profile : null;
+  const activeRole =
+    current?.roles.length === 1
+      ? current.roles[0]
+      : current && selection?.userId === current.id && current.roles.includes(selection.role)
+        ? selection.role
+        : null;
+  const workspaceProfile = useMemo(
+    () => (current && activeRole ? { ...current, activeRole } : null),
+    [current, activeRole],
+  );
+  return useMemo(
+    () => ({
+      session,
+      profile: workspaceProfile,
+      roleChoices:
+        current && !activeRole
+          ? [current.primary_role, ...current.roles.filter((role) => role !== current.primary_role)]
+          : [],
+      chooseRole: (role: Role) => {
+        if (current?.roles.includes(role)) setSelection({ userId: current.id, role });
+      },
+      ready: ready && (!uid || !!current || recovering || !!error),
+      failure: error?.message ?? "",
+      retry: () => setAttempt((n) => n + 1),
+      beginPhone,
+      phoneType: challenge?.type,
+      linkPhone: async (phone: string) => {
+        const { error } = await authClient().updateUser({ phone });
+        if (error) throw error;
+        setChallenge({ type: "phone_change", phone });
+      },
+      phoneChallenge: challenge?.phone,
+      exchangeCode,
+      signIn: async (email: string, password: string) => {
+        const { error } = await authClient().signInWithPassword({ email, password });
+        if (error) throw error;
+      },
+      register: async (
+        email: string,
+        password: string,
+        phone: string,
+        role: Exclude<Role, "admin">,
+      ) => {
+        const { data, error } = await authClient().signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: createURL("/customer/signin"),
+            data: {
+              phone,
+              roles: role === "customer" ? role : "customer," + role,
+              primary_role: role,
+            },
+          },
+        });
+        if (error) throw error;
+        return !!data.session;
+      },
+      verifyPhone: async (code: string) => {
+        if (!challenge) throw new Error("Request a new code.");
+        const { error } = await authClient().verifyOtp({
+          phone: challenge.phone,
+          token: code,
+          type: challenge.type,
+        });
+        if (error) throw error;
+        setChallenge(null);
+      },
+      requestReset: async (email: string) => {
+        const { error } = await authClient().resetPasswordForEmail(email, {
+          redirectTo: createURL("/customer/reset-password"),
+        });
+        if (error) throw error;
+      },
+      resetPassword: async (password: string) => {
+        if (!recovering) throw new Error("Open the reset link on this device.");
+        const auth = authClient();
+        const { error } = await auth.updateUser({ password });
+        if (error) throw error;
+        const result = await auth.signOut({ scope: "local" });
+        if (result.error) throw result.error;
+        exchange.current = null;
+      },
+      signedIn: db ? !!current : mockSignedIn && !blocked,
+      configured: !!db,
+      mockSignedIn,
+      setMockSignedIn,
+      recovering,
+      signOut: async () => {
+        setChallenge(null);
+        if (db) {
+          const { error } = await db.auth.signOut({ scope: "local" });
+          if (error) throw error;
+          exchange.current = null;
+        } else setMockSignedIn(false);
+      },
+    }),
+    [
+      session,
+      current,
+      workspaceProfile,
+      beginPhone,
+      exchangeCode,
+      activeRole,
+      ready,
+      uid,
+      recovering,
+      error,
+      challenge,
+      mockSignedIn,
+    ],
+  );
+}
+export type Account = ReturnType<typeof useAccount>;

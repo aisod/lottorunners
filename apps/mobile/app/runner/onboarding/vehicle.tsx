@@ -9,7 +9,7 @@ export default function Vehicle() {
   const v = s.vehicle;
   const [error, setError] = useState("");
   return (
-    <Page title="Runner setup">
+    <Page step="Runner setup · 3 of 6" title="Runner setup">
       <Title>Vehicle Details</Title>
       <Body>Provide the vehicle you will use on the Lotto Runners network.</Body>
       <Title>Vehicle Type</Title>
@@ -42,14 +42,18 @@ export default function Vehicle() {
         onChangeText={(registration) => s.updateVehicle({ registration })}
       />
       <Title>Vehicle Photo</Title>
-      {["Upload Gallery", "Take Photo"].map((name) => (
-        <Choice
-          key={name}
-          label={name}
-          detail="Photo placeholder"
-          onPress={() => s.updateVehicle({ photo: true })}
-        />
-      ))}
+      {s.account.configured ? (
+        <Body>Vehicle photo uploads are unavailable.</Body>
+      ) : (
+        ["Upload Gallery", "Take Photo"].map((name) => (
+          <Choice
+            key={name}
+            label={name}
+            detail="Photo placeholder"
+            onPress={() => s.updateVehicle({ photo: true })}
+          />
+        ))
+      )}
       {v.photo && <Body>Mock vehicle photo selected.</Body>}
       <ErrorText message={error} />
       <Button

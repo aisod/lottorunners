@@ -12,11 +12,9 @@ export default function Settings() {
         <Body>Runner profile</Body>
         <Title>{s.user.name}</Title>
         <Body>
-          Windhoek Central ·{" "}
           {s.approval === "approved" ? "Verified runner account" : "Verification in progress"}
         </Body>
         <Body>Services active · {s.offered.length}</Body>
-        <Body>Payout status · Weekly Friday</Body>
       </Card>
       <Title>Services you offer</Title>
       <Body>At least one service must stay on.</Body>

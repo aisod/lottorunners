@@ -1,3 +1,4 @@
+import { Transactions } from "../../src/components/Transactions";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice } from "../../src/ui/Forms";
@@ -6,6 +7,9 @@ import { earnings, netFare } from "../../src/earnings";
 export default function Earnings() {
   const s = useStore();
   const summary = earnings(s.runnerCompleted, s.platformFeePercent);
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   return (
     <Page title="Runner Earnings">
@@ -19,7 +23,9 @@ export default function Earnings() {
       <Title>Weekly performance</Title>
       {days.map((day, i) => {
         const jobs = s.runnerCompleted.filter(
-          (j) => new Date(j.completedAt ?? 0).getDay() === (i + 1) % 7,
+          (j) =>
+            (j.completedAt ?? 0) >= start.getTime() &&
+            new Date(j.completedAt ?? 0).getDay() === (i + 1) % 7,
         );
         return (
           <Body key={day}>
@@ -42,7 +48,7 @@ export default function Earnings() {
         <Body>No completed trips yet. Finish a job to see your per-trip breakdown here.</Body>
       )}
       <Title>Payout history</Title>
-      <Body>Bank transfers are not recorded in the app yet.</Body>
+      <Transactions />
       <Choice label="Payout details" onPress={() => router.push("/runner/payout-details")} />
     </Page>
   );

@@ -1,3 +1,5 @@
+import { LoadState } from "../../src/ui/LoadState";
+import { Switch } from "react-native";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice } from "../../src/ui/Forms";
@@ -12,7 +14,7 @@ export default function RunnerDashboard() {
   const next = active ? undefined : s.pendingJobs[0];
   const totals = earnings(s.runnerCompleted, s.platformFeePercent);
   return (
-    <Page title="Runner Dashboard">
+    <Page title="Runner dashboard">
       <Card>
         <Title>Shift status</Title>
         {s.approval !== "approved" ? (
@@ -22,15 +24,18 @@ export default function RunnerDashboard() {
             onPress={() => router.push("/runner/onboarding/verification")}
           />
         ) : (
-          <Choice
-            label={s.online ? "Online" : "Offline"}
-            detail={s.online ? "Go offline" : "Go Online"}
-            onPress={() => {
-              s.setOnline(!s.online);
-              if (!s.online && next)
-                router.push({ pathname: "/runner/incoming-job-alert", params: { id: next.id } });
-            }}
-          />
+          <>
+            <Body>{s.online ? "Online" : "Offline"}</Body>
+            <Switch
+              accessibilityLabel="Accept job offers"
+              value={s.online}
+              onValueChange={(value) => {
+                s.setOnline(value);
+                if (value && next)
+                  router.push({ pathname: "/runner/incoming-job-alert", params: { id: next.id } });
+              }}
+            />
+          </>
         )}
       </Card>
       <Card>
@@ -61,9 +66,9 @@ export default function RunnerDashboard() {
       )}
       <Title>Runner map</Title>
       <Map center={s.home.point} runners={s.nearbyRunners} />
+      <LoadState state={s.locationState} />
       <Body muted>
-        Live GPS placeholder · Windhoek. {s.pendingJobs.length} open requests.{" "}
-        {s.nearbyRunners.length} runner locations.
+        Windhoek · {s.pendingJobs.length} open requests. {s.nearbyRunners.length} runner locations.
       </Body>
       <Title>Recent activity</Title>
       {s.runnerCompleted.slice(0, 3).map((j) => (

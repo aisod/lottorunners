@@ -1,29 +1,22 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
-import { Page, Field, ErrorText } from "../../src/ui/Forms";
+import { useAction, Page, Field, ErrorText } from "../../src/ui/Forms";
 import { Button, Body } from "../../src/ui";
 export default function ForgotPassword() {
   const { account } = useStore(),
     [email, setEmail] = useState(""),
-    [sent, setSent] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
-  async function send() {
-    if (busy) return;
-    setError("");
+    [sent, setSent] = useState(false);
+  const {
+    run: send,
+    busy,
+    error,
+  } = useAction(async () => {
     setSent(false);
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email address.");
-    setBusy(true);
-    try {
-      await account.requestReset(email.trim());
-      setSent(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not send reset link.");
-    } finally {
-      setBusy(false);
-    }
-  }
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error("Enter a valid email address.");
+    await account.requestReset(email.trim());
+    setSent(true);
+  }, "Could not send reset link.");
   return (
     <Page title="Forgot your password">
       <Field

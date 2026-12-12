@@ -1,3 +1,4 @@
+import { LoadState } from "../ui/LoadState";
 import { useState } from "react";
 import { useStore } from "../store";
 import { Choice, Field } from "../ui/Forms";
@@ -11,7 +12,7 @@ export function BusinessAddress({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const { places } = useStore();
+  const { places, saved } = useStore();
   const [open, setOpen] = useState(false);
   return (
     <View>
@@ -24,12 +25,18 @@ export function BusinessAddress({
           setOpen(true);
         }}
       />
+      {open && (
+        <LoadState
+          state={saved}
+          empty={!places.length && "Save a dispatch address in Business settings."}
+        />
+      )}
       {open &&
         places
           .filter((p) => p.label.toLowerCase().includes(value.trim().toLowerCase()))
           .map((p) => (
             <Choice
-              key={p.label}
+              key={p.id}
               label={p.label}
               onPress={() => {
                 onChange(p.label);

@@ -65,3 +65,32 @@ where email = 'runner@lr.test';
 update public.profiles
 set roles = array['admin', 'customer']::text[], primary_role = 'admin', updated_at = now()
 where email = 'admin@lr.test';
+
+-- Sample rows for the native app (see migration 20261212000000).
+insert into public.subscription_packages (id, name, price_nad, period, max_members, perks, sort_order) values
+  ('solo', 'Solo', 99, 'month', 1, '1 user, standard support', 1),
+  ('family', 'Family', 179, 'month', 4, 'Up to 4 members', 2),
+  ('pensioner', 'Pensioner', 69, 'month', 1, 'Discounted senior package', 3)
+on conflict (id) do nothing;
+
+insert into public.saved_places (user_id, label, address, lat, lng)
+select u.id, v.label, v.address, v.lat, v.lng
+from auth.users u
+cross join (values
+  ('Home', '123 Independence Ave, Windhoek', -22.5609, 17.0658),
+  ('Maerua Mall', 'Maerua Mall, Windhoek', -22.5839, 17.0943),
+  ('Home Affairs', 'Home Affairs, Windhoek', -22.5618, 17.0842)
+) as v (label, address, lat, lng)
+where u.email = 'customer@lr.test'
+  and not exists (select 1 from public.saved_places p where p.user_id = u.id);
+
+insert into public.notifications (user_id, title, body)
+select u.id, 'Welcome to Lotto Runners', 'Book an errand, ride, delivery or truck from the Home tab.'
+from auth.users u
+where u.email like '%@lr.test'
+  and not exists (select 1 from public.notifications n where n.user_id = u.id);
+
+insert into public.business_profiles (user_id, company, billing_email)
+select u.id, 'Test Business', u.email from auth.users u
+where u.email = 'business@lr.test'
+on conflict (user_id) do nothing;

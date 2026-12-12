@@ -43,22 +43,9 @@ export default function BulkImport() {
     router.push("/business/bulk-review");
   }
   return (
-    <Page title="Bulk import">
+    <Page step="Bulk dispatch · 2 of 3" title="Bulk import">
       <Title>Spreadsheet upload</Title>
       <Body>Expected columns: address, notes (optional). CSV · max 500 rows</Body>
-      <Choice
-        label="Load sample CSV"
-        detail="Paste CSV below or use the sample. Native file selection is deferred."
-        onPress={() =>
-          setCsv(
-            'address,notes\n"' +
-              s.places[1].label +
-              '",Reception desk\n"' +
-              s.places[2].label +
-              '",Front entrance',
-          )
-        }
-      />
       <Field label="CSV preview" multiline value={csv} onChangeText={setCsv} />
       <ErrorText message={error} />
       <Button label="Parse & review" onPress={parse} />

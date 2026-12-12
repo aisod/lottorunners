@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
 
-import { colors } from "../../src/ui/theme";
+import { colors, fonts } from "../../src/ui/theme";
 import { useStore } from "../../src/store";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -15,19 +15,39 @@ const icon = (name: IconName) =>
 export default function TabsLayout() {
   const { role } = useStore();
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: colors.primary }}>
-      <Tabs.Screen name="index" options={{ title: "Home", tabBarIcon: icon("home") }} />
-      <Tabs.Screen name="activity" options={{ title: "Activity", tabBarIcon: icon("list") }} />
+    <Tabs
+      screenOptions={{
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.body,
+        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 12 },
+        tabBarStyle: { backgroundColor: colors.canvas, borderTopColor: colors.hairline },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: role === "customer" ? "Home" : "Dashboard",
+          tabBarIcon: icon("home"),
+          headerShown: role !== "customer",
+        }}
+      />
+      <Tabs.Screen
+        name="activity"
+        options={{ title: "Activity", tabBarIcon: icon("list"), headerShown: role !== "customer" }}
+      />
       <Tabs.Screen
         name="wallet"
         options={{
-          title: "Wallet",
+          title: role === "runner" ? "Earnings" : role === "business" ? "Invoices" : "Wallet",
           tabBarIcon: icon("wallet"),
-          href: role === "customer" ? "/wallet" : null,
+          href: role === "admin" ? null : "/wallet",
           headerShown: false,
         }}
       />
-      <Tabs.Screen name="profile" options={{ title: "Profile", tabBarIcon: icon("person") }} />
+      <Tabs.Screen
+        name="profile"
+        options={{ title: "Profile", tabBarIcon: icon("person"), headerShown: role !== "customer" }}
+      />
     </Tabs>
   );
 }

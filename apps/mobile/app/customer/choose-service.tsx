@@ -1,5 +1,6 @@
+import { BookingFareBar } from "../../src/ui/Fare";
 import { useState } from "react";
-import { Text } from "react-native";
+
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { RouteStops } from "../../src/components/RouteStops";
@@ -19,32 +20,24 @@ export default function ChooseService() {
     router.push("/customer/review-schedule");
   }
   return (
-    <Page title="Lotto Runners">
+    <Page
+      title="Choose a ride"
+      step="Step 1 of 2"
+      footer={<BookingFareBar service="ride" stops={stops} label="Continue" onPress={confirm} />}
+    >
       <RouteStops stops={stops} onChange={setStops} />
-      <Title>Choose a ride</Title>
       <Body muted>4 options</Body>
       {store.rides.map((option) => (
         <Choice
           key={option.id}
           label={option.label}
-          detail={option.eta}
           selected={ride.id === option.id}
           onPress={() => setRide(option)}
         >
-          <Body>N$ {option.price.toFixed(2)}</Body>
-          {"oldPrice" in option && (
-            <Text style={{ textDecorationLine: "line-through" }}>
-              N$ {option.oldPrice.toFixed(2)}
-            </Text>
-          )}
+          <Body>Base fare · N$ {store.rates.ride[0].toFixed(2)}</Body>
         </Choice>
       ))}
       <ErrorText message={error} />
-      <Card>
-        <Body>Wallet</Body>
-        <Body>Est. N$ {ride.price.toFixed(2)}</Body>
-      </Card>
-      <Button label="Confirm Selection" onPress={confirm} />
     </Page>
   );
 }

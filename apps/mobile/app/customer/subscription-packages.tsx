@@ -1,20 +1,26 @@
+import { LoadState } from "../../src/ui/LoadState";
 import { useStore } from "../../src/store";
 import { Page } from "../../src/ui/Forms";
-import { Button, Title, Body, Card } from "../../src/ui";
+import { Title, Body, Card } from "../../src/ui";
 
 export default function Packages() {
   const s = useStore();
   return (
     <Page title="Subscription packages">
-      {s.packages.map((p) => (
-        <Card key={p.title}>
-          <Title>{p.title}</Title>
-          <Body>{p.perks}</Body>
-          <Body>N$ {p.price} / month</Body>
-          <Button disabled label="Choose plan" onPress={() => {}} />
-        </Card>
-      ))}
-      <Body>Subscription purchases are unavailable.</Body>
+      <LoadState state={s.plans} empty={!s.packages.length && "No active packages."}>
+        {s.packages.map((p) => (
+          <Card key={p.id}>
+            <Title>{p.title}</Title>
+            <Body>{p.perks}</Body>
+            <Body>
+              N$ {p.price.toFixed(2)} / {p.period}
+            </Body>
+          </Card>
+        ))}
+      </LoadState>
+      {!!s.packages.length && (
+        <Body muted>Plans are available to browse. Purchases are unavailable.</Body>
+      )}
     </Page>
   );
 }

@@ -1,9 +1,10 @@
+import { FareBar, FareCard } from "../../src/ui/Fare";
 import { useState, useRef } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice, Field, ErrorText } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
-import { bookingQuote } from "../../src/quote";
+import { useBookingQuote } from "../../src/quote";
 export default function ReviewSchedule() {
   const s = useStore();
   const [later, setLater] = useState(false);
@@ -23,7 +24,7 @@ export default function ReviewSchedule() {
   const busy = useRef(false);
   const service = s.selectedService;
   const d = s.details;
-  const q = bookingQuote(service, s.stops, s.errand, d, s.truck.base, s.rates, s.helperFee);
+  const q = useBookingQuote(service);
   const variant =
     service === "ride"
       ? s.ride.label
@@ -80,10 +81,7 @@ export default function ReviewSchedule() {
       details: d,
       fareNad: q.total,
       distanceKm: q.distance,
-      etaMin: Math.max(
-        2,
-        Math.round({ ride: 5, delivery: 3, truck: 12, errand: 4 }[service] + q.distance * 1.6),
-      ),
+      etaMin: Math.max(2, Math.round(s.eta[service] + q.distance * 1.6)),
       customer: s.user.email,
       scheduledAt: later ? at.getTime() : undefined,
     });
@@ -97,8 +95,11 @@ export default function ReviewSchedule() {
     });
   }
   return (
-    <Page title={service ? s.services[service].label : "Review booking"}>
-      <Title>Review your booking</Title>
+    <Page
+      title="Review booking"
+      step={service === "errand" || service === "truck" ? "Step 3 of 3" : "Step 2 of 2"}
+      footer={<FareBar amount={q.total} label="Request runner" onPress={confirm} />}
+    >
       <Card>
         <Body>{variant}</Body>
         <Body>
@@ -133,22 +134,18 @@ export default function ReviewSchedule() {
           <Field label="Time (HH:mm)" value={time} onChangeText={setTime} />
         </Card>
       )}
-      <Card>
-        <Title>Fare breakdown</Title>
-        <Body>Base fare · N$ {q.base.toFixed(2)}</Body>
-        <Body>
-          Distance ({q.distance.toFixed(1)} km) · N$ {q.distanceFee.toFixed(2)}
-        </Body>
-        <Body>Platform fee · N$ 5.00</Body>
-        <Title>Total · N$ {q.total.toFixed(2)}</Title>
-      </Card>
+      <FareCard
+        base={q.base}
+        total={q.total}
+        distance={q.distance}
+        percent={s.platformFeePercent}
+      />
       <Choice
         label="Wallet"
         detail="Payment placeholder · no charge"
         onPress={() => router.push("/customer/payments")}
       />
       <ErrorText message={error} />
-      <Button label="Confirm & Request Runner" onPress={confirm} />
     </Page>
   );
 }

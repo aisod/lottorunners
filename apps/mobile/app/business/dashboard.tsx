@@ -1,3 +1,5 @@
+import { EmptyState } from "../../src/ui";
+import { LoadState } from "../../src/ui/LoadState";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice } from "../../src/ui/Forms";
@@ -23,6 +25,7 @@ export default function BusinessDashboard() {
             center={active.stops?.pickup?.point ?? s.home.point}
             runners={s.locationFor(active.runner)}
           />
+          <LoadState state={s.locationState} />
           <Body>
             {s.account.configured
               ? s.locationFor(active.runner).length
@@ -36,7 +39,7 @@ export default function BusinessDashboard() {
         <Body>No runner assigned to an active dispatch.</Body>
       )}
       <Title>Corporate dispatches</Title>
-      {!r.dispatches.length && <Body>No business jobs yet.</Body>}
+      {!r.dispatches.length && <EmptyState message="No business jobs yet." />}
       {r.dispatches.slice(0, 12).map((j) => (
         <Card key={j.id}>
           <Title>{j.batch}</Title>

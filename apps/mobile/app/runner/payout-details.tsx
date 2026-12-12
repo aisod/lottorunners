@@ -10,7 +10,6 @@ export default function Banking() {
     [error, setError] = useState("");
   return (
     <Page title="Payout details">
-      <Body>Weekly payout schedule · Fridays</Body>
       <PayoutAccount suffix={suffix} onChange={setSuffix} />
       <ErrorText message={error} />
       <Button

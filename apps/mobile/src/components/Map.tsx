@@ -6,13 +6,14 @@ import type { MapPoint } from "../data";
 import { Body } from "../ui";
 
 type MapProps = {
+  height?: number;
   center: MapPoint;
   destination?: MapPoint;
   onPick?: (point: MapPoint) => void;
   runners: { point: MapPoint }[];
 };
 
-// Project mock coordinates into OpenStreetMap's tile grid.
+// Project coordinates into OpenStreetMap's tile grid.
 function tilePosition(point: MapPoint) {
   const scale = 2 ** 15;
   const latitude = (point.lat * Math.PI) / 180;
@@ -38,9 +39,9 @@ function mapDocument({ center, runners, destination }: MapProps) {
     return `<circle cx="${(x - left) * 256}" cy="${(y - top) * 256}" r="9" fill="${color}" stroke="white" stroke-width="3"/>`;
   }
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4">
-    <style>body{margin:0;background:#e5ecf0}svg{display:block}small{position:fixed;bottom:0;right:0;background:white;padding:3px;font:12px sans-serif}</style>
+    <style>body{margin:0;background:#e5ecf0}svg{display:block}small{position:fixed;top:0;right:0;background:white;padding:3px;font:12px sans-serif}</style>
     </head><body><svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1280">
-    ${tiles.join("")}${runners.map((r) => marker(r.point, "#bf6b00")).join("")}${marker(center, "#005d98")}${destination ? marker(destination, "#a92519") : ""}
+    ${tiles.join("")}${runners.map((r) => marker(r.point, "#0F172A")).join("")}${marker(center, "#2563EB")}${destination ? marker(destination, "#F59E0B") : ""}
     </svg><small>© OpenStreetMap contributors</small>
     <script>window.scrollTo(${(origin.x - left) * 256} - innerWidth/2, ${(origin.y - top) * 256} - innerHeight/2);
     document.querySelector("svg").addEventListener("click", e => {
@@ -49,13 +50,13 @@ function mapDocument({ center, runners, destination }: MapProps) {
     });</script></body></html>`;
 }
 
-export function Map({ center, runners, destination, onPick }: MapProps) {
+export function Map({ center, runners, destination, onPick, height = 320 }: MapProps) {
   const source = useMemo(
     () => ({ html: mapDocument({ center, runners, destination }) }),
     [center, runners, destination],
   );
   return (
-    <View style={{ height: 320, overflow: "hidden", borderRadius: 12 }}>
+    <View style={{ height, overflow: "hidden", borderRadius: 12 }}>
       <WebView
         source={source}
         onMessage={
@@ -78,7 +79,7 @@ export function Map({ center, runners, destination, onPick }: MapProps) {
         }
         originWhitelist={["about:blank"]}
         geolocationEnabled={false}
-        accessibilityLabel="Windhoek map with mock pickup and nearby runners"
+        accessibilityLabel="Windhoek map with pickup and nearby runners"
         renderError={() => <Body>Map unavailable.</Body>}
       />
     </View>

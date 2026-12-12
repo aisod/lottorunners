@@ -1,5 +1,15 @@
 import { Redirect, Stack, useGlobalSearchParams, useSegments } from "expo-router";
 import { useStore } from "../../src/store";
+
+const AUTH_SCREENS = [
+  "landing",
+  "signin",
+  "welcome",
+  "verify",
+  "forgot-password",
+  "reset-password",
+];
+
 export default function CustomerLayout() {
   const { account, role } = useStore();
   const segments = useSegments();
@@ -7,10 +17,8 @@ export default function CustomerLayout() {
   const screen = segments[segments.length - 1];
   if (account.recovering && screen !== "reset-password")
     return <Redirect href="/customer/reset-password" />;
-  const auth = ["signin", "welcome", "verify", "forgot-password", "reset-password"].includes(
-    screen,
-  );
-  if (!auth && !account.signedIn) return <Redirect href="/customer/signin" />;
+  const auth = AUTH_SCREENS.includes(screen);
+  if (!auth && !account.signedIn) return <Redirect href="/customer/landing" />;
   if (!auth && role !== "customer") return <Redirect href="/" />;
   if (
     account.signedIn &&
@@ -20,5 +28,5 @@ export default function CustomerLayout() {
     !(screen === "verify" && account.phoneChallenge)
   )
     return <Redirect href="/" />;
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <Stack initialRouteName="landing" screenOptions={{ headerShown: false }} />;
 }

@@ -1,3 +1,4 @@
+import { EmptyState } from "../../src/ui";
 import { useState } from "react";
 import { Page, Field } from "../../src/ui/Forms";
 import { Title, Body, Card } from "../../src/ui";
@@ -38,7 +39,7 @@ export default function BusinessTeam() {
           </Body>
         </Card>
       ))}
-      {!filtered.length && <Body>No matching runner partners.</Body>}
+      {!filtered.length && <EmptyState message="No matching runner partners." />}
     </Page>
   );
 }

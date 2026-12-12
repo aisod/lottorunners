@@ -1,3 +1,5 @@
+import { LoadState } from "../../src/ui/LoadState";
+import { StatusPill, Sheet, Avatar } from "../../src/ui";
 import { useState } from "react";
 import { Linking, Share } from "react-native";
 import * as ExpoLinking from "expo-linking";
@@ -18,25 +20,27 @@ export default function TrackingRunner() {
     return <Redirect href={{ pathname: "/customer/matching-runner", params: { id: job.id } }} />;
   return (
     <Page title="Lotto Runners">
-      <Title>{s.statusLabels[job.status]}</Title>
+      <StatusPill status={job.status} />
       <Body>Task #{job.id}</Body>
       <Map
         center={job.stops?.pickup?.point ?? s.home.point}
         runners={s.locationFor(job.runner)}
         destination={job.stops?.destination?.point}
       />
-      <Body muted>
-        {s.account.configured
-          ? s.locationFor(job.runner).length
-            ? "Last reported runner location"
-            : "Runner location unavailable."
-          : "Demo runner location."}
-      </Body>
-      <Card>
+      <Sheet>
+        <LoadState state={s.locationState} />
+        <Body muted>
+          {s.account.configured
+            ? s.locationFor(job.runner).length
+              ? "Last reported runner location"
+              : "Runner location unavailable."
+            : "Demo runner location."}
+        </Body>
+        <Avatar name={job.runnerName ?? "Runner"} />
         <Body>Estimated arrival · {job.etaMin == null ? "—" : job.etaMin + " min"}</Body>
         <Body>Distance · {job.distanceKm == null ? "—" : job.distanceKm.toFixed(1) + " km"}</Body>
         <Title>{job.runnerName ?? job.runner ?? "Assigned runner"}</Title>
-        <Body>Lotto Runner • assigned</Body>
+        <Body>Plate · {job.vehiclePlate || "Unavailable"}</Body>
         {["Message runner", "Call runner"].map((label) => (
           <Button
             key={label}
@@ -49,7 +53,14 @@ export default function TrackingRunner() {
             }
           />
         ))}
-      </Card>
+        <Button
+          label="SOS · open dialer"
+          variant="danger"
+          onPress={() =>
+            Linking.openURL("tel:").catch(() => setNotice("Open your phone’s emergency dialer."))
+          }
+        />
+      </Sheet>
       <Card>
         <Title>Assigned task</Title>
         <Body>{s.services[job.service].label}</Body>

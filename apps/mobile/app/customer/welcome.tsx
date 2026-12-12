@@ -1,8 +1,11 @@
+import { toNamibiaE164 } from "../../src/format";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
-import { Page, Choice, Field } from "../../src/ui/Forms";
-import { Button, Title, Body } from "../../src/ui";
+import { useAction, Field, ErrorText } from "../../src/ui/Forms";
+import { Button, SectionTitle, Body, Chip } from "../../src/ui";
+import { View } from "react-native";
+import { AccountEntry, EntryLink } from "../../src/components/AccountEntry";
 
 export default function Welcome() {
   const s = useStore();
@@ -12,69 +15,86 @@ export default function Welcome() {
     [phone, setPhone] = useState(""),
     [password, setPassword] = useState(""),
     [confirm, setConfirm] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function submit() {
-    if (busy) return;
-    const mobile = phone.replace(/\D/g, "").replace(/^(264|0)/, "");
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setMessage("Enter a valid email address.");
-    if (!/^8[156]\d{7}$/.test(mobile)) return setMessage("Enter a valid Namibia mobile number.");
+  const {
+    run: submit,
+    busy,
+    error,
+  } = useAction(async () => {
+    const mobile = toNamibiaE164(phone);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error("Enter a valid email address.");
+    if (!mobile) throw new Error("Enter a valid Namibia mobile number.");
     if (password.length < 8 || password !== confirm)
-      return setMessage("Enter matching passwords of at least eight characters.");
-    setBusy(true);
+      throw new Error("Enter matching passwords of at least eight characters.");
     setMessage("");
-    try {
-      const signedIn = await s.account.register(email.trim(), password, "+264" + mobile, role);
-      setPassword("");
-      setConfirm("");
-      if (!signedIn) setMessage("Check your email to confirm your account.");
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Registration failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
+    const signedIn = await s.account.register(email.trim(), password, mobile, role);
+    setPassword("");
+    setConfirm("");
+    if (!signedIn) setMessage("Check your email to confirm your account.");
+  }, "Registration failed.");
   return (
-    <Page title="Create account">
-      <Body>Join Lotto Runners in a few steps</Body>
+    <AccountEntry title="Create an account" detail="Choose how you’ll use Lotto Runners.">
+      <SectionTitle>Account type</SectionTitle>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        {(["customer", "runner", "business"] as const).map((r) => (
+          <Chip
+            key={r}
+            label={r.charAt(0).toUpperCase() + r.slice(1)}
+            selected={role === r}
+            onPress={() => setRole(r)}
+          />
+        ))}
+      </View>
 
       <Field
-        label="Email"
+        label="Email address"
+        autoComplete="email"
+        autoCorrect={false}
         autoCapitalize="none"
         keyboardType="email-address"
         value={email}
+        editable={s.account.configured && !busy}
         onChangeText={setEmail}
       />
-      <Field label="Mobile number" keyboardType="phone-pad" value={phone} onChangeText={setPhone} />
+      <Field
+        label="Mobile number"
+        autoComplete="tel"
+        keyboardType="phone-pad"
+        value={phone}
+        editable={s.account.configured && !busy}
+        onChangeText={setPhone}
+      />
       <Field
         label="Password"
         secureTextEntry
         value={password}
+        editable={s.account.configured && !busy}
         onChangeText={setPassword}
-        placeholder="••••••••"
+        autoComplete="new-password"
       />
       <Field
         label="Confirm password"
         secureTextEntry
         value={confirm}
+        editable={s.account.configured && !busy}
         onChangeText={setConfirm}
-        placeholder="••••••••"
+        autoComplete="new-password"
       />
-      <Title>Register as</Title>
-      {(["runner", "business"] as const).map((r) => (
-        <Choice
-          key={r}
-          label={r === "runner" ? "Runner" : "Business"}
-          selected={role === r}
-          onPress={() => setRole(role === r ? "customer" : r)}
-        />
-      ))}
-      <Button disabled={busy} label="Sign up" onPress={submit} />
-      <Choice label="Sign in" onPress={() => router.replace("/customer/signin")} />
-      <Choice
-        label="Forgot your password?"
-        onPress={() => router.push("/customer/forgot-password")}
+      {!s.account.configured && (
+        <Body muted>Account creation requires a local server connection.</Body>
+      )}
+      <ErrorText message={error} />
+      {!!message && <Body>{message}</Body>}
+      <Button
+        forward
+        disabled={busy || !s.account.configured}
+        label={busy ? "Creating account…" : "Create account"}
+        onPress={submit}
       />
-      <Body>{message}</Body>
-    </Page>
+      <EntryLink
+        label="Already have an account? Sign in"
+        onPress={() => router.dismissTo("/customer/signin")}
+      />
+      <EntryLink label="Back to landing" onPress={() => router.dismissTo("/customer/landing")} />
+    </AccountEntry>
   );
 }

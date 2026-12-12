@@ -1,4 +1,4 @@
-import { Body, Button, Card } from "../ui";
+import { Body, Button, Card, StatusPill } from "../ui";
 import type { Job } from "../data";
 import { useStore } from "../store";
 
@@ -12,7 +12,7 @@ export function JobCard({ job, onAdvance }: { job: Job; onAdvance?: () => void }
       <Body muted>
         {job.from} → {job.to}
       </Body>
-      <Body muted>{statusLabels[job.status]}</Body>
+      <StatusPill status={job.status} />
       {onAdvance && job.status !== "completed" && job.status !== "cancelled" ? (
         <Button label={job.status === "pending" ? "Accept job" : "Next step"} onPress={onAdvance} />
       ) : null}

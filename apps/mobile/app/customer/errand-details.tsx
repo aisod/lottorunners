@@ -1,3 +1,4 @@
+import { BookingFareBar } from "../../src/ui/Fare";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
@@ -24,7 +25,11 @@ export default function ErrandDetails() {
     router.push("/customer/review-schedule");
   }
   return (
-    <Page title="Errand Services">
+    <Page
+      title="Errand details"
+      step="Step 2 of 3"
+      footer={<BookingFareBar service="errand" label="Review request" onPress={submit} />}
+    >
       <Title>{s.errand.id === "special_runs" ? "Special Runs" : s.errand.label}</Title>
       <Body>{s.errand.overview}</Body>
       <Field
@@ -54,7 +59,6 @@ export default function ErrandDetails() {
         onChangeText={(duration) => s.updateDetails({ duration })}
       />
       <ErrorText message={error} />
-      <Button label="Review Request" onPress={submit} />
     </Page>
   );
 }

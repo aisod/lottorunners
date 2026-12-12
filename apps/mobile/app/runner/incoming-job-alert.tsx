@@ -1,4 +1,6 @@
-import { useState, useEffect } from "react";
+import { View } from "react-native";
+import { colors } from "../../src/ui/theme";
+import { useState, useEffect, useRef } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, ErrorText } from "../../src/ui/Forms";
@@ -9,17 +11,26 @@ export default function IncomingJob() {
   const job = id ? s.pendingJobs.find((j) => j.id === id) : s.pendingJobs[0];
   const [accepting, setAccepting] = useState(false);
   const [seconds, setSeconds] = useState(60);
+  const deadline = useRef(0);
   const [error, setError] = useState("");
   useEffect(() => {
+    deadline.current = Date.now() + 60000;
+    setSeconds(60);
+  }, [job?.id]);
+  useEffect(() => {
     if (!job || accepting) return;
-    if (!seconds) {
-      s.passJob(job.id);
-      router.replace("/runner/dashboard");
-      return;
+    function tick() {
+      const remaining = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
+      setSeconds(remaining);
+      if (!remaining && job) {
+        s.passJob(job.id);
+        router.replace("/runner/dashboard");
+      }
     }
-    const timer = setTimeout(() => setSeconds(seconds - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [seconds, job?.id, accepting]);
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [job?.id, accepting]);
   if (!job || !s.online || s.approval !== "approved")
     return (
       <Page title="Incoming job alert">
@@ -32,10 +43,28 @@ export default function IncomingJob() {
       <Title>{s.services[job.service].label}</Title>
       <Body>Review the request and accept or decline before the timer ends.</Body>
       <Card>
-        <Body>Customer · {job.customer ?? "Test Customer"}</Body>
-        <Title>{seconds}s</Title>
+        <Body>Customer · {job.customer ?? "Customer"}</Body>
+        <View
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 60, now: seconds }}
+          style={{
+            alignSelf: "center",
+            borderWidth: 6,
+            borderColor: colors.primary,
+            borderTopColor: seconds < 45 ? colors.soft : colors.primary,
+            borderRightColor: seconds < 30 ? colors.soft : colors.primary,
+            borderBottomColor: seconds < 15 ? colors.soft : colors.primary,
+            width: 88,
+            height: 88,
+            borderRadius: 44,
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
+          <Title>{seconds}s</Title>
+        </View>
         <Body>Estimated pay · N$ {job.fareNad.toFixed(2)}</Body>
-        <Body>Pickup ETA · {job.etaMin ?? 3} min (mock estimate)</Body>
+        <Body>Pickup ETA · {job.etaMin == null ? "Unavailable" : job.etaMin + " min"}</Body>
         <Body>Pickup · {job.from}</Body>
         <Body>Drop-off · {job.dropoffs?.join(" → ") ?? job.to}</Body>
         <Body>
@@ -64,6 +93,11 @@ export default function IncomingJob() {
         disabled={accepting}
         label={accepting ? "Accepting…" : "Accept job"}
         onPress={async () => {
+          if (Date.now() >= deadline.current) {
+            s.passJob(job.id);
+            router.replace("/runner/dashboard");
+            return;
+          }
           if (
             s.jobs.some(
               (j) =>

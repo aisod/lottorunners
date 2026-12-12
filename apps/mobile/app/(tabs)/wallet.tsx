@@ -1,6 +1,8 @@
-import { Redirect } from "expo-router";
-import Wallet from "../customer/wallet";
 import { useStore } from "../../src/store";
-export default function WalletTab() {
-  return useStore().role === "customer" ? <Wallet /> : <Redirect href="/" />;
+import Wallet from "../customer/wallet";
+import Earnings from "../runner/earnings";
+import Invoices from "../business/invoicing";
+export default function FinanceTab() {
+  const { role } = useStore();
+  return role === "runner" ? <Earnings /> : role === "business" ? <Invoices /> : <Wallet />;
 }

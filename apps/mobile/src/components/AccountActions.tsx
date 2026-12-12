@@ -1,42 +1,44 @@
-import { useState } from "react";
+import { toNamibiaE164 } from "../format";
+
 import { router } from "expo-router";
 import { useStore } from "../store";
 import { Button } from "../ui";
-import { ErrorText } from "../ui/Forms";
+import { useAction, ErrorText } from "../ui/Forms";
 
-export function AccountActions() {
+export function AccountActions({
+  signOutOnly = false,
+  label = "Sign out",
+  afterSignOut,
+}: { signOutOnly?: boolean; label?: string; afterSignOut?: () => void } = {}) {
   const { account, user } = useStore();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const phone = user.phone.replace(/\s/g, "");
+  const phone = toNamibiaE164(user.phone);
   const linkedPhone = account.session?.user.phone?.replace(/^\+/, "");
-  async function submit(linkPhone: boolean) {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    try {
-      if (linkPhone) {
-        await account.linkPhone(phone);
-        router.push("/customer/verify");
-      } else {
-        await account.signOut();
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Account request failed.");
-    } finally {
-      setBusy(false);
+  const {
+    run: submit,
+    busy,
+    error,
+  } = useAction(async (linkPhone: boolean) => {
+    if (linkPhone && phone) {
+      await account.linkPhone(phone);
+      router.push("/customer/verify");
+    } else {
+      await account.signOut();
+      afterSignOut?.();
     }
-  }
+  }, "Account request failed.");
   return (
     <>
-      {account.configured && !!phone && linkedPhone !== phone.replace(/^\+/, "") && (
-        <Button
-          label="Verify mobile for phone sign-in"
-          disabled={busy}
-          onPress={() => submit(true)}
-        />
-      )}
-      <Button label="Sign out" disabled={busy} onPress={() => submit(false)} />
+      {!signOutOnly &&
+        account.configured &&
+        !!phone &&
+        linkedPhone !== phone.replace(/^\+/, "") && (
+          <Button
+            label="Verify mobile for phone sign-in"
+            disabled={busy}
+            onPress={() => submit(true)}
+          />
+        )}
+      <Button label={label} disabled={busy} onPress={() => submit(false)} />
       <ErrorText message={error} />
     </>
   );

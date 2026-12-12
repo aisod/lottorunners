@@ -1,17 +1,43 @@
+import { SavedPlaces } from "../../src/components/SavedPlaces";
+import { LoadState } from "../../src/ui/LoadState";
 import { useState } from "react";
 import { useStore } from "../../src/store";
-import { Page, Field } from "../../src/ui/Forms";
+import { Page, Field, useAction } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
 import { AccountActions } from "../../src/components/AccountActions";
 
 export default function BusinessSettings() {
+  const { organization } = useStore();
+  return (
+    <LoadState state={organization}>
+      <BusinessForm />
+    </LoadState>
+  );
+}
+function BusinessForm() {
   const s = useStore();
   const [fields, setFields] = useState(s.company);
-  const [error, setError] = useState("");
+
   const [saved, setSaved] = useState(false);
+  const {
+    run: save,
+    busy,
+    error,
+  } = useAction(async () => {
+    if (!fields.company.trim()) throw new Error("Enter a registered name.");
+    if (!/^\S+@\S+\.\S+$/.test(fields.billingEmail.trim()))
+      throw new Error("Enter a valid billing email.");
+
+    await s.saveWorkspace({
+      ...fields,
+      company: fields.company.trim(),
+      billingEmail: fields.billingEmail.trim(),
+    });
+    setSaved(true);
+  }, "Could not save changes.");
   function edit(key: keyof typeof fields, value: string) {
     setSaved(false);
-    setError("");
+
     setFields((f) => ({ ...f, [key]: value }));
   }
   return (
@@ -28,7 +54,7 @@ export default function BusinessSettings() {
         value={fields.company}
         onChangeText={(v) => edit("company", v)}
       />
-      <Field label="VAT / tax ID" editable={false} placeholder="Mock tax identifier · hidden" />
+      <Field label="VAT / tax ID" editable={false} placeholder="Unavailable" />
       <Title>Billing &amp; contact</Title>
       <Field
         label="Billing email"
@@ -49,24 +75,9 @@ export default function BusinessSettings() {
         onChangeText={(v) => edit("policy", v)}
       />
       <Body>{error}</Body>
-      <Button
-        label={saved ? "Saved" : "Save changes"}
-        onPress={async () => {
-          if (!fields.company.trim()) return setError("Enter a registered name.");
-          if (!/^\S+@\S+\.\S+$/.test(fields.billingEmail.trim()))
-            return setError("Enter a valid billing email.");
-          try {
-            await s.saveWorkspace({
-              ...fields,
-              company: fields.company.trim(),
-              billingEmail: fields.billingEmail.trim(),
-            });
-            setSaved(true);
-          } catch (e) {
-            setError(e instanceof Error ? e.message : "Could not save changes.");
-          }
-        }}
-      />
+      <Button label={saved ? "Saved" : "Save changes"} onPress={save} disabled={busy} />
+      <Title>Dispatch addresses</Title>
+      <SavedPlaces />
       <AccountActions />
     </Page>
   );

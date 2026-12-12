@@ -1,8 +1,11 @@
+import { toNamibiaE164 } from "../../src/format";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
-import { Page, Choice, Field } from "../../src/ui/Forms";
-import { Button, Title, Body, Card } from "../../src/ui";
+import { Page, Field } from "../../src/ui/Forms";
+import { Avatar, Button, Title, Body, Card, ListRow } from "../../src/ui";
+import { devAutoLogin } from "../../src/dev-session";
+import { RoleSwitcher } from "../../src/components/RoleSwitcher";
 import { AccountActions } from "../../src/components/AccountActions";
 
 export default function CustomerProfile() {
@@ -11,35 +14,25 @@ export default function CustomerProfile() {
   const [phone, setPhone] = useState(s.user.phone);
   const [message, setMessage] = useState("");
   async function save() {
-    const digits = phone
-      .trim()
-      .replace(/\D/g, "")
-      .replace(/^(264|0)/, "");
-    if (!/^8[156]\d{7}$/.test(digits))
-      return setMessage("Enter a valid Namibia mobile number (e.g. 081 123 4567).");
-    if (!(await s.setPhone("+264" + digits))) return;
+    const mobile = toNamibiaE164(phone);
+    if (!mobile) return setMessage("Enter a valid Namibia mobile number (e.g. 081 123 4567).");
+    if (!(await s.setPhone(mobile))) return;
     setEditing(false);
     setMessage("");
   }
   return (
     <Page title="Profile">
-      <Card>
+      <Card variant="tinted">
+        <Avatar name={s.user.name} />
         <Title>{s.user.name}</Title>
-        <Body>{s.user.phone}</Body>
         <Body>{s.user.email}</Body>
+        {!s.account.configured && <Body muted>Offline demo account</Body>}
       </Card>
-      <Title>Saved Places</Title>
-      {s.places.slice(0, 2).map((place, i) => (
-        <Choice
-          key={place.label}
-          label={i ? "Work" : "Home"}
-          detail={place.label}
-          onPress={() => router.push("/customer/saved-addresses")}
-        />
-      ))}
       <Title>Account</Title>
-      <Choice
-        label="Phone number"
+      <ListRow
+        icon="call-outline"
+        title="Phone number"
+        subtitle={s.user.phone || "Add a mobile number"}
         onPress={() => {
           setPhone(s.user.phone);
           setEditing(true);
@@ -65,19 +58,20 @@ export default function CustomerProfile() {
           />
         </Card>
       )}
-      <Body>Email · {s.user.email}</Body>
-      <Choice
-        label="Privacy & security"
-        onPress={() =>
-          setMessage("Privacy and security settings are not available in this release.")
-        }
+      <ListRow
+        icon="location-outline"
+        title="Saved places"
+        onPress={() => router.push("/customer/saved-addresses")}
       />
-      <Choice
-        label="Subscription packages"
+      <ListRow
+        icon="people-outline"
+        title="Subscription packages"
         onPress={() => router.push("/customer/subscription-packages")}
       />
+      <ListRow icon="help-circle-outline" title="Help" onPress={() => router.push("/help")} />
       <AccountActions />
-      <Body>{message}</Body>
+      {!!message && <Body>{message}</Body>}
+      {devAutoLogin && !s.account.configured && s.account.signedIn && <RoleSwitcher />}
     </Page>
   );
 }

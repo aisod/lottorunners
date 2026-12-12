@@ -8,7 +8,7 @@ export default function Training() {
   const s = useStore();
   const [error, setError] = useState("");
   return (
-    <Page title="Runner setup">
+    <Page step="Runner setup · 5 of 6" title="Runner setup">
       <Title>Training &amp; activation checklist</Title>
       <Title>Service standards</Title>
       <Card>

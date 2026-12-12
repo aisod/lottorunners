@@ -1,3 +1,5 @@
+import { LoadState } from "../../src/ui/LoadState";
+import { StatusPill } from "../../src/ui";
 import { useState } from "react";
 import { Linking } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -37,7 +39,10 @@ export default function ActiveJob() {
             : "Complete job";
   return (
     <Page title="Active job">
-      <Title>{s.statusLabels[job.status]}</Title>
+      <Body muted>
+        Step {["accepted", "en_route", "arrived", "in_progress"].indexOf(job.status) + 1} of 4
+      </Body>
+      <StatusPill status={job.status} />
       <Map
         center={
           (preview
@@ -46,6 +51,7 @@ export default function ActiveJob() {
         }
         runners={s.locationFor(job.runner)}
       />
+      <LoadState state={s.locationState} />
       <Body muted>Device GPS unavailable · Dispatch route</Body>
       <Choice
         label={preview ? "Return to pickup" : "Preview destination"}
@@ -53,7 +59,7 @@ export default function ActiveJob() {
         onPress={() => setPreview(!preview)}
       />
       <Card>
-        <Title>{job.customer ?? "Test Customer"}</Title>
+        <Title>{job.customer ?? "Customer"}</Title>
         <Body>Order #{job.id}</Body>
         <Body>Task · {s.services[job.service].label}</Body>
         <Body>
@@ -78,7 +84,7 @@ export default function ActiveJob() {
         <Choice
           label="Add proof photo"
           detail="Upload placeholder"
-          onPress={() => setNotice("Camera and proof upload are unavailable in this mock.")}
+          onPress={() => setNotice("Camera and proof uploads are unavailable.")}
         />
       )}
       <Body>{notice}</Body>

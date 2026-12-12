@@ -1,3 +1,4 @@
+import { BookingFareBar } from "../../src/ui/Fare";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
@@ -16,7 +17,11 @@ export default function MovingDetails() {
     router.push("/customer/review-schedule");
   }
   return (
-    <Page title="Truck request">
+    <Page
+      title="Moving details"
+      step="Step 2 of 3"
+      footer={<BookingFareBar service="truck" label="Review move" onPress={submit} />}
+    >
       <Title>Heavy cargo logistics</Title>
       <Body>Accurate details help us dispatch the right vehicle and equipment.</Body>
       <Title>Route details</Title>
@@ -39,7 +44,7 @@ export default function MovingDetails() {
           onPress={() => setPhoto(slot)}
         />
       ))}
-      {!!photo && <Body>{photo}: camera and uploads are unavailable in this mock.</Body>}
+      {!!photo && <Body>Camera and photo uploads are unavailable.</Body>}
       <Title>Need extra helpers?</Title>
       <Body>Request up to 2 additional loaders</Body>
       {[0, 1, 2].map((helpers) => (
@@ -51,7 +56,6 @@ export default function MovingDetails() {
         />
       ))}
       <ErrorText message={error} />
-      <Button label="Estimate price & request" onPress={submit} />
     </Page>
   );
 }

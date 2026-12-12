@@ -21,7 +21,7 @@ export default function BulkRequest() {
     router.push("/business/bulk-review");
   }
   return (
-    <Page title="Bulk request">
+    <Page step="Bulk dispatch · 1 of 3" title="Bulk request">
       <Title>Choose service type</Title>
       {(["errand", "delivery", "truck"] as const).map((service) => (
         <Choice
@@ -36,7 +36,7 @@ export default function BulkRequest() {
         value={b.pickup}
         onChange={(pickup) => s.updateBatch({ pickup })}
       />
-      <Body muted>Address search uses mock Windhoek places.</Body>
+      <Body muted>Choose a saved address for each stop.</Body>
       <Choice label="Import spreadsheet" onPress={() => router.push("/business/bulk-import")} />
       <Title>Stops builder</Title>
       <Field label="Batch name" value={b.name} onChangeText={(name) => s.updateBatch({ name })} />
@@ -70,7 +70,7 @@ export default function BulkRequest() {
         <Body>Stops entered · {rows.filter((r) => r.address.trim()).length}</Body>
         <Body>
           Estimated cost · N${" "}
-          {(rows.filter((r) => r.address.trim()).length * s.businessRates[b.service][0]).toFixed(2)}
+          {(rows.filter((r) => r.address.trim()).length * s.rates[b.service][0]).toFixed(2)}
         </Body>
         <Body>Final fare per stop is calculated at dispatch from distance.</Body>
       </Card>

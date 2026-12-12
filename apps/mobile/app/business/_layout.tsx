@@ -1,9 +1,4 @@
-import { Redirect, Stack } from "expo-router";
-import { useStore } from "../../src/store";
+import { RoleLayout } from "../../src/components/RoleLayout";
 export default function Layout() {
-  return useStore().role === "business" ? (
-    <Stack screenOptions={{ headerShown: false }} />
-  ) : (
-    <Redirect href="/" />
-  );
+  return <RoleLayout role="business" />;
 }

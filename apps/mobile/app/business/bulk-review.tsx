@@ -22,22 +22,22 @@ export default function BulkReview() {
   async function submit() {
     if (submitting.current) return;
     const pickup = locate(b.pickup);
-    if (!pickup) return setError("Choose a mock pickup address from search.");
+    if (!pickup) return setError("Choose a saved pickup address from search.");
     if (!rows.length) return setError("Draft expired. Go back and enter your stops again.");
     let from = pickup;
     let fare = 0;
     const routeStops: (typeof pickup)[] = [];
     let distanceKm = 0;
     let etaMin = 0;
-    const [base, rate] = s.businessRates[b.service];
+    const [base, rate] = s.rates[b.service];
     for (const [i, row] of rows.entries()) {
       const stop = locate(row.address);
       if (!stop)
-        return setError("Stop " + (i + 1) + ": choose a mock address in the stops builder.");
+        return setError("Stop " + (i + 1) + ": choose a saved address in the stops builder.");
       routeStops.push(stop);
       const km = legDistance(from.point, stop.point);
       distanceKm += km;
-      etaMin += { truck: 12, errand: 4, delivery: 3 }[b.service] + Math.round(km * 2);
+      etaMin += s.eta[b.service] + Math.round(km * 2);
       fare += Math.round(base + rate * Math.max(0.5, km));
       from = stop;
     }
@@ -64,7 +64,7 @@ export default function BulkReview() {
     router.replace("/business/dashboard");
   }
   return (
-    <Page title="Review bulk request">
+    <Page step="Bulk dispatch · 3 of 3" title="Review bulk request">
       <Title>{b.name}</Title>
       {rows.map((r, i) => (
         <Card key={i}>
