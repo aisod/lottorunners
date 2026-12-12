@@ -29,8 +29,8 @@ export default function RateRunner() {
       </View>
       <Button
         label="Submit rating"
-        onPress={() => {
-          s.rateJob(job.id, rating);
+        onPress={async () => {
+          if (!(await s.rateJob(job.id, rating))) return;
           router.replace("/");
         }}
       />

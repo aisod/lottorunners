@@ -33,6 +33,7 @@ export default function ChooseErrandType() {
       />
       <Title>What do you need?</Title>
       <Body>Select a specific errand type below.</Body>
+      {!options.length && <Body>No matching services.</Body>}
       {options.map((option) => (
         <Choice
           key={option.id}

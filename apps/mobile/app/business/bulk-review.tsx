@@ -19,7 +19,7 @@ export default function BulkReview() {
       )
     );
   }
-  function submit() {
+  async function submit() {
     if (submitting.current) return;
     const pickup = locate(b.pickup);
     if (!pickup) return setError("Choose a mock pickup address from search.");
@@ -42,7 +42,7 @@ export default function BulkReview() {
       from = stop;
     }
     submitting.current = true;
-    s.bookJob({
+    const id = s.bookJob({
       service: b.service,
       customer: s.user.email,
       from: pickup.label,
@@ -56,6 +56,10 @@ export default function BulkReview() {
       dropoffs: rows.map((r) => r.address),
       stopNotes: rows.map((r) => r.notes),
     });
+    if (!(await s.waitForBooking(id))) {
+      submitting.current = false;
+      return setError("Could not save this batch. Try again.");
+    }
     s.resetBatch();
     router.replace("/business/dashboard");
   }

@@ -7,10 +7,11 @@ export default function IncomingJob() {
   const s = useStore();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const job = id ? s.pendingJobs.find((j) => j.id === id) : s.pendingJobs[0];
+  const [accepting, setAccepting] = useState(false);
   const [seconds, setSeconds] = useState(60);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (!job) return;
+    if (!job || accepting) return;
     if (!seconds) {
       s.passJob(job.id);
       router.replace("/runner/dashboard");
@@ -18,7 +19,7 @@ export default function IncomingJob() {
     }
     const timer = setTimeout(() => setSeconds(seconds - 1), 1000);
     return () => clearTimeout(timer);
-  }, [seconds, job?.id]);
+  }, [seconds, job?.id, accepting]);
   if (!job || !s.online || s.approval !== "approved")
     return (
       <Page title="Incoming job alert">
@@ -60,8 +61,9 @@ export default function IncomingJob() {
         }}
       />
       <Button
-        label="Accept job"
-        onPress={() => {
+        disabled={accepting}
+        label={accepting ? "Accepting…" : "Accept job"}
+        onPress={async () => {
           if (
             s.jobs.some(
               (j) =>
@@ -69,7 +71,11 @@ export default function IncomingJob() {
             )
           )
             return setError("Complete your active job first.");
-          s.advanceJob(job.id, "pending");
+          setAccepting(true);
+          if (!(await s.advanceJob(job.id, "pending"))) {
+            setAccepting(false);
+            return;
+          }
           router.replace({ pathname: "/runner/active-job", params: { id: job.id } });
         }}
       />

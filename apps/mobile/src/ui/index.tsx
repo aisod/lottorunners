@@ -3,14 +3,15 @@ import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ROLES } from "../data";
-import { useStore } from "../store";
+import { devAutoLogin, useStore } from "../store";
 import { colors } from "./theme";
 
 /** Every screen starts with this: the dev role switcher on top, then a scrolling body. */
 export function Screen({ children }: { children: ReactNode }) {
+  const { account } = useStore();
   return (
     <View style={styles.screen}>
-      <RoleSwitcher />
+      {devAutoLogin && account.signedIn && <RoleSwitcher />}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
         {children}
       </ScrollView>
@@ -18,7 +19,7 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-/** Development only: replaces sign-in. Remove when real accounts arrive. */
+/** Switch accounts only in a development build with auto-login enabled. */
 function RoleSwitcher() {
   const { role, setRole } = useStore();
   return (
@@ -47,12 +48,22 @@ export function Card({ children }: { children: ReactNode }) {
   return <View style={styles.card}>{children}</View>;
 }
 
-export function Button({ label, onPress }: { label: string; onPress: () => void }) {
+export function Button({
+  label,
+  onPress,
+  disabled = false,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [styles.button, (pressed || disabled) && styles.pressed]}
     >
       <Text style={styles.buttonText}>{label}</Text>
     </Pressable>

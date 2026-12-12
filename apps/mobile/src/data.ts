@@ -1,7 +1,4 @@
-/**
- * Mock data only: no sign-in and no database yet. When Supabase arrives, replace the contents of
- * `store.tsx` and keep these types, so screens do not change.
- */
+/** Shared native types and fixtures for the offline demo. */
 
 export const ROLES = ["customer", "runner", "business", "admin"] as const;
 
@@ -31,6 +28,9 @@ export type Job = {
   stopIndex?: number;
   completedAt?: number;
   runner?: string;
+  runnerName?: string;
+  runnerPhone?: string;
+  customerPhone?: string;
   rating?: number;
   scheduledAt?: number;
   customer?: string;

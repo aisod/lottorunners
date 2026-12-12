@@ -6,8 +6,11 @@ import { earnings, netFare } from "../../src/earnings";
 import { Map } from "../../src/components/Map";
 export default function RunnerDashboard() {
   const s = useStore();
-  const next = s.pendingJobs[0];
-  const totals = earnings(s.runnerCompleted);
+  const active = s.jobs.find(
+    (j) => j.runner === s.user.email && !["cancelled", "completed"].includes(j.status),
+  );
+  const next = active ? undefined : s.pendingJobs[0];
+  const totals = earnings(s.runnerCompleted, s.platformFeePercent);
   return (
     <Page title="Runner Dashboard">
       <Card>
@@ -39,7 +42,13 @@ export default function RunnerDashboard() {
         <Button label="Open earnings and payouts" onPress={() => router.push("/runner/earnings")} />
       </Card>
       <Title>Incoming request</Title>
-      {next && s.online && s.approval === "approved" ? (
+      {active ? (
+        <Choice
+          label="Resume active job"
+          detail={active.from + " → " + active.to}
+          onPress={() => router.push({ pathname: "/runner/active-job", params: { id: active.id } })}
+        />
+      ) : next && s.online && s.approval === "approved" ? (
         <Choice
           label={s.services[next.service].label}
           detail={next.from + " → " + next.to + " · N$ " + next.fareNad.toFixed(2)}
@@ -54,12 +63,12 @@ export default function RunnerDashboard() {
       <Map center={s.home.point} runners={s.nearbyRunners} />
       <Body muted>
         Live GPS placeholder · Windhoek. {s.pendingJobs.length} open requests.{" "}
-        {s.nearbyRunners.length} nearby mock runners.
+        {s.nearbyRunners.length} runner locations.
       </Body>
       <Title>Recent activity</Title>
       {s.runnerCompleted.slice(0, 3).map((j) => (
         <Body key={j.id}>
-          {s.services[j.service].label} · N$ {netFare(j).toFixed(2)}
+          {s.services[j.service].label} · N$ {netFare(j, s.platformFeePercent).toFixed(2)}
         </Body>
       ))}
       {!s.runnerCompleted.length && (

@@ -2,13 +2,16 @@ import { useState } from "react";
 import { useStore } from "../../src/store";
 import { Page, Field } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
+import { AccountActions } from "../../src/components/AccountActions";
 
 export default function BusinessSettings() {
   const s = useStore();
   const [fields, setFields] = useState(s.company);
+  const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   function edit(key: keyof typeof fields, value: string) {
     setSaved(false);
+    setError("");
     setFields((f) => ({ ...f, [key]: value }));
   }
   return (
@@ -45,13 +48,26 @@ export default function BusinessSettings() {
         value={fields.policy}
         onChangeText={(v) => edit("policy", v)}
       />
+      <Body>{error}</Body>
       <Button
         label={saved ? "Saved" : "Save changes"}
-        onPress={() => {
-          s.saveCompany(fields);
-          setSaved(true);
+        onPress={async () => {
+          if (!fields.company.trim()) return setError("Enter a registered name.");
+          if (!/^\S+@\S+\.\S+$/.test(fields.billingEmail.trim()))
+            return setError("Enter a valid billing email.");
+          try {
+            await s.saveWorkspace({
+              ...fields,
+              company: fields.company.trim(),
+              billingEmail: fields.billingEmail.trim(),
+            });
+            setSaved(true);
+          } catch (e) {
+            setError(e instanceof Error ? e.message : "Could not save changes.");
+          }
         }}
       />
+      <AccountActions />
     </Page>
   );
 }

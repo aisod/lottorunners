@@ -20,7 +20,7 @@ const config: ExpoConfig = {
   name: "Lotto Runners (dev)",
   slug: "lottorunners-mobile",
   scheme: "lottorunners",
-  plugins: ["expo-router"],
+  plugins: ["expo-router","expo-secure-store"],
   owner: "tommykampolo",
   version: "1.0.0",
   orientation: "portrait",

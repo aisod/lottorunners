@@ -1,6 +1,6 @@
 import { useStore } from "../../src/store";
 import { Page } from "../../src/ui/Forms";
-import { Title, Body, Card } from "../../src/ui";
+import { Title, Body, Card, Button } from "../../src/ui";
 
 export default function Payments() {
   const s = useStore();
@@ -19,10 +19,25 @@ export default function Payments() {
           <Body>
             {s.statusLabels[job.status]} · N$ {job.fareNad.toFixed(2)}
           </Body>
+          {job.status === "pending" && (
+            <>
+              <Button
+                label={"Pay in full · N$ " + job.fareNad.toFixed(2)}
+                disabled
+                onPress={() => {}}
+              />
+              <Button
+                label={"Pay first half · N$ " + (Math.round(job.fareNad * 50) / 100).toFixed(2)}
+                disabled
+                onPress={() => {}}
+              />
+            </>
+          )}
+          <Body muted>Checkout unavailable</Body>
         </Card>
       ))}
       <Title>Payment history</Title>
-      <Body>No payments yet.</Body>
+      <Body>{s.account.configured ? "Payment history unavailable." : "No payments yet."}</Body>
     </Page>
   );
 }

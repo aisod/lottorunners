@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Linking } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice } from "../../src/ui/Forms";
@@ -43,9 +44,9 @@ export default function ActiveJob() {
             ? (job.routeStops?.[stop - 1]?.point ?? job.stops?.destination?.point)
             : job.stops?.pickup?.point) ?? s.home.point
         }
-        runners={[s.nearbyRunners[0]]}
+        runners={s.locationFor(job.runner)}
       />
-      <Body muted>Live GPS placeholder · Mock route map</Body>
+      <Body muted>Device GPS unavailable · Dispatch route</Body>
       <Choice
         label={preview ? "Return to pickup" : "Preview destination"}
         detail={preview ? drop : job.from}
@@ -64,7 +65,13 @@ export default function ActiveJob() {
         <Choice
           key={label}
           label={label}
-          onPress={() => setNotice(label + " placeholder · No customer is contacted.")}
+          detail={job.customerPhone ?? "Customer phone unavailable"}
+          onPress={() => {
+            if (!job.customerPhone) return setNotice("Customer phone unavailable.");
+            Linking.openURL((label === "Call" ? "tel:" : "sms:") + job.customerPhone).catch(() =>
+              setNotice("Contact app unavailable."),
+            );
+          }}
         />
       ))}
       {job.status === "in_progress" && (

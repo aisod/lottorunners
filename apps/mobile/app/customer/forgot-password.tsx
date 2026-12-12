@@ -1,40 +1,42 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
-import { Page, Choice, Field, ErrorText } from "../../src/ui/Forms";
+import { Page, Field, ErrorText } from "../../src/ui/Forms";
 import { Button, Body } from "../../src/ui";
-
 export default function ForgotPassword() {
-  const s = useStore();
-  const [email, setEmail] = useState(s.user.email);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState("");
+  const { account } = useStore(),
+    [email, setEmail] = useState(""),
+    [sent, setSent] = useState(false),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  async function send() {
+    if (busy) return;
+    setError("");
+    setSent(false);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email address.");
+    setBusy(true);
+    try {
+      await account.requestReset(email.trim());
+      setSent(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not send reset link.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <Page title="Forgot your password">
-      <Body>Reset link preview · No email will be sent.</Body>
       <Field
         label="Email"
-        value={email}
         autoCapitalize="none"
         keyboardType="email-address"
+        value={email}
         onChangeText={setEmail}
       />
+      <Button disabled={busy} label="Send Reset Link" onPress={send} />
+      {sent && <Body>If your account exists, open the reset link on this device.</Body>}
       <ErrorText message={error} />
-      <Button
-        label="Send Reset Link"
-        onPress={() => {
-          if (!email.trim()) return setError("Email is required.");
-          setError("");
-          setSent(true);
-        }}
-      />
-      {sent && (
-        <Choice
-          label="Open mock reset link"
-          onPress={() => router.push("/customer/reset-password")}
-        />
-      )}
-      <Button label="Back to sign in" onPress={() => router.replace("/customer/welcome")} />
+      <Button label="Back to sign in" onPress={() => router.replace("/customer/signin")} />
     </Page>
   );
 }

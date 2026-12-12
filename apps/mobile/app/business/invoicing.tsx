@@ -36,6 +36,15 @@ export default function Invoicing() {
           </Card>
         );
       })}
+      <Title>Billing insight</Title>
+      <Body>
+        {r.dispatches.length
+          ? r.active.length +
+            " open dispatches and " +
+            r.dispatches.filter((j) => j.status === "completed").length +
+            " completed."
+          : "Create a bulk dispatch to start building invoice periods."}
+      </Body>
     </Page>
   );
 }

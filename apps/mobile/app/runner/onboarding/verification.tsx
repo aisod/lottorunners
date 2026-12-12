@@ -12,19 +12,29 @@ export default function Verification() {
       <Title>Your onboarding progress</Title>
       <Card>
         <Body>Account created · Done</Body>
-        <Body>Services selected · Done</Body>
+        <Body>Services selected · {s.offered.map((id) => s.services[id].label).join(", ")}</Body>
+        <Body>Vehicle details · {s.vehicle.model || "Pending"}</Body>
         <Body>Documents uploaded · {s.documents.length}/4 mock documents</Body>
         <Body>
           Payout and training complete ·{" "}
           {s.bankPreview && s.standards && s.consent ? "Yes" : "Pending"}
         </Body>
-        <Body>{s.approval === "pending_verification" ? "Under review" : "Active mock runner"}</Body>
+        <Body>
+          {s.approval === "pending_verification"
+            ? "Under review"
+            : s.approval === "approved"
+              ? "Approved"
+              : "Setup in progress"}
+        </Body>
       </Card>
       <Choice label="Contact runner support" onPress={() => router.push("/runner/support-help")} />
       <ErrorText message={error} />
       {s.approval !== "pending_verification" && (
         <Button
-          label="Submit for review"
+          disabled={s.account.configured}
+          label={
+            s.account.configured ? "Document uploads required before review" : "Submit for review"
+          }
           onPress={() => {
             if (
               s.documents.length !== 4 ||

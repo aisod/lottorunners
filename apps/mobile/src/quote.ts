@@ -5,6 +5,8 @@ export function bookingQuote(
   errand: Errand,
   details: BookingDetails,
   truckBase: number,
+  pricing: Record<ServiceType, number[]>,
+  helperFee: number,
 ) {
   const rad = Math.PI / 180;
   const a = stops.pickup?.point,
@@ -23,13 +25,7 @@ export function bookingQuote(
       : 0;
   const km = Math.max(0.5, distance);
   const base =
-    service === "truck"
-      ? truckBase + 80 * details.helpers
-      : service === "ride"
-        ? 30
-        : service === "delivery"
-          ? 20
-          : 25;
+    service === "truck" ? truckBase + helperFee * details.helpers : pricing[service ?? "errand"][0];
   const rates = {
     personal_shopper: [60, 8, 80],
     queue_sitting: [50, 4, 70],
@@ -47,6 +43,6 @@ export function bookingQuote(
   const total =
     service === "errand"
       ? Math.max(min, Math.round((start + rate * km + extra) / 5) * 5)
-      : Math.round(base + km * (service === "truck" ? 22 : service === "ride" ? 12 : 10));
+      : Math.round(base + km * pricing[service ?? "errand"][1]);
   return { distance, base, total, distanceFee: Math.max(0, total - base - 5) };
 }

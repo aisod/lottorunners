@@ -33,6 +33,10 @@ export default function Documents() {
           onPress={() => s.markDocument(name)}
         />
       ))}
+      <Body>
+        {s.documents.length} of 4 selected for this preview. Document uploads require private
+        storage.
+      </Body>
       <ErrorText message={error} />
       <Button
         label="Continue to vehicle details"

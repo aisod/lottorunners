@@ -1,11 +1,9 @@
-import { useState } from "react";
 import { useStore } from "../../src/store";
 import { Page } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
 
 export default function Packages() {
   const s = useStore();
-  const [message, setMessage] = useState("");
   return (
     <Page title="Subscription packages">
       {s.packages.map((p) => (
@@ -13,13 +11,10 @@ export default function Packages() {
           <Title>{p.title}</Title>
           <Body>{p.perks}</Body>
           <Body>N$ {p.price} / month</Body>
-          <Button
-            label="Choose plan"
-            onPress={() => setMessage("Subscription plans are not available for purchase yet.")}
-          />
+          <Button disabled label="Choose plan" onPress={() => {}} />
         </Card>
       ))}
-      <Body>{message}</Body>
+      <Body>Subscription purchases are unavailable.</Body>
     </Page>
   );
 }

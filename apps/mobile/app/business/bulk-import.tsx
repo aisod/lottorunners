@@ -11,13 +11,23 @@ export default function BulkImport() {
   function parse() {
     if (!csv.trim()) return setError("Choose a CSV file with an address column before continuing.");
     const rows = csv.trim().split(/\r?\n/).filter(Boolean);
-    if (rows[0]?.toLowerCase().includes("address")) rows.shift();
+    const header = rows[0]
+      ?.replace(/^\uFEFF/, "")
+      .split(",")
+      .map((cell) => cell.trim().replace(/^"|"$/g, "").toLowerCase());
+    const addressColumn = header?.indexOf("address") ?? -1;
+    const notesColumn = addressColumn < 0 ? 1 : header.indexOf("notes");
+    if (addressColumn >= 0) rows.shift();
+    if (rows.length > 500) return setError("Import up to 500 stops at a time.");
     const stops = rows
       .map((line) => {
         const cells = Array.from((line + ",").matchAll(/("(?:[^"]|"")*"|[^,]*),/g), (match) =>
           match[1].trim().replace(/^"|"$/g, "").replace(/""/g, '"'),
         );
-        return { address: cells[0] ?? "", notes: cells[1] ?? "" };
+        return {
+          address: cells[Math.max(0, addressColumn)] ?? "",
+          notes: cells[notesColumn] ?? "",
+        };
       })
       .filter((r) => r.address.length >= 3)
       .slice(0, 500);
@@ -37,8 +47,8 @@ export default function BulkImport() {
       <Title>Spreadsheet upload</Title>
       <Body>Expected columns: address, notes (optional). CSV · max 500 rows</Body>
       <Choice
-        label="Choose mock CSV"
-        detail="File upload placeholder"
+        label="Load sample CSV"
+        detail="Paste CSV below or use the sample. Native file selection is deferred."
         onPress={() =>
           setCsv(
             'address,notes\n"' +

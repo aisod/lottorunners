@@ -21,9 +21,16 @@ export default function BusinessDashboard() {
         <>
           <Map
             center={active.stops?.pickup?.point ?? s.home.point}
-            runners={[s.nearbyRunners[0]]}
+            runners={s.locationFor(active.runner)}
           />
-          <Body>GPS placeholder · {active.batch}</Body>
+          <Body>
+            {s.account.configured
+              ? s.locationFor(active.runner).length
+                ? "Last reported location"
+                : "Location unavailable"
+              : "Demo location"}{" "}
+            · {active.batch} · {active.runnerName ?? active.runner}
+          </Body>
         </>
       ) : (
         <Body>No runner assigned to an active dispatch.</Body>

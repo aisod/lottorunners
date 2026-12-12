@@ -5,7 +5,7 @@ import { Button, Title, Body, Card } from "../../src/ui";
 import { earnings, netFare } from "../../src/earnings";
 export default function Earnings() {
   const s = useStore();
-  const summary = earnings(s.runnerCompleted);
+  const summary = earnings(s.runnerCompleted, s.platformFeePercent);
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   return (
     <Page title="Runner Earnings">
@@ -23,7 +23,8 @@ export default function Earnings() {
         );
         return (
           <Body key={day}>
-            {day} · {jobs.length} trips · N$ {jobs.reduce((a, j) => a + netFare(j), 0).toFixed(2)}
+            {day} · {jobs.length} trips · N${" "}
+            {jobs.reduce((a, j) => a + netFare(j, s.platformFeePercent), 0).toFixed(2)}
           </Body>
         );
       })}
@@ -33,8 +34,8 @@ export default function Earnings() {
         <Card key={j.id}>
           <Title>{s.services[j.service].label}</Title>
           <Body>Gross · N$ {j.fareNad.toFixed(2)}</Body>
-          <Body>Platform fee · N$ {(j.fareNad - netFare(j)).toFixed(2)}</Body>
-          <Body>Net · N$ {netFare(j).toFixed(2)}</Body>
+          <Body>Platform fee · N$ {(j.fareNad - netFare(j, s.platformFeePercent)).toFixed(2)}</Body>
+          <Body>Net · N$ {netFare(j, s.platformFeePercent).toFixed(2)}</Body>
         </Card>
       ))}
       {!s.runnerCompleted.length && (

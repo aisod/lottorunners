@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Linking, Share } from "react-native";
+import * as ExpoLinking from "expo-linking";
 import { Redirect } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page } from "../../src/ui/Forms";
@@ -20,20 +22,31 @@ export default function TrackingRunner() {
       <Body>Task #{job.id}</Body>
       <Map
         center={job.stops?.pickup?.point ?? s.home.point}
-        runners={[s.nearbyRunners[0]]}
+        runners={s.locationFor(job.runner)}
         destination={job.stops?.destination?.point}
       />
-      <Body muted>Live GPS placeholder · Showing mock runner location.</Body>
+      <Body muted>
+        {s.account.configured
+          ? s.locationFor(job.runner).length
+            ? "Last reported runner location"
+            : "Runner location unavailable."
+          : "Demo runner location."}
+      </Body>
       <Card>
         <Body>Estimated arrival · {job.etaMin == null ? "—" : job.etaMin + " min"}</Body>
         <Body>Distance · {job.distanceKm == null ? "—" : job.distanceKm.toFixed(1) + " km"}</Body>
-        <Title>{s.nearbyRunners[0].name}</Title>
+        <Title>{job.runnerName ?? job.runner ?? "Assigned runner"}</Title>
         <Body>Lotto Runner • assigned</Body>
         {["Message runner", "Call runner"].map((label) => (
           <Button
             key={label}
             label={label}
-            onPress={() => setNotice(label + " placeholder · Contact is unavailable in the mock.")}
+            disabled={!job.runnerPhone}
+            onPress={() =>
+              Linking.openURL((label === "Call runner" ? "tel:" : "sms:") + job.runnerPhone).catch(
+                () => setNotice("Contact app unavailable."),
+              )
+            }
           />
         ))}
       </Card>
@@ -46,8 +59,14 @@ export default function TrackingRunner() {
       <Body>Waiting for the runner to complete the job</Body>
       <Body>You can rate your runner after they mark the service complete.</Body>
       <Button
-        label="Share tracking link with family"
-        onPress={() => setNotice("Sharing placeholder · This mock has no public tracking link.")}
+        label="Share tracking link"
+        onPress={() =>
+          Share.share({
+            message: ExpoLinking.createURL("/customer/live-job-tracking", {
+              queryParams: { id: job.id },
+            }),
+          }).catch(() => setNotice("Sharing unavailable."))
+        }
       />
       <Body>{notice}</Body>
     </Page>

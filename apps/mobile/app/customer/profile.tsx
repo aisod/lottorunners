@@ -3,20 +3,21 @@ import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice, Field } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
+import { AccountActions } from "../../src/components/AccountActions";
 
 export default function CustomerProfile() {
   const s = useStore();
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState(s.user.phone);
   const [message, setMessage] = useState("");
-  function save() {
+  async function save() {
     const digits = phone
       .trim()
       .replace(/\D/g, "")
       .replace(/^(264|0)/, "");
     if (!/^8[156]\d{7}$/.test(digits))
       return setMessage("Enter a valid Namibia mobile number (e.g. 081 123 4567).");
-    s.setPhone("+264" + digits);
+    if (!(await s.setPhone("+264" + digits))) return;
     setEditing(false);
     setMessage("");
   }
@@ -75,11 +76,7 @@ export default function CustomerProfile() {
         label="Subscription packages"
         onPress={() => router.push("/customer/subscription-packages")}
       />
-      <Choice
-        label="Sign out"
-        detail="Mock account"
-        onPress={() => router.push("/customer/welcome")}
-      />
+      <AccountActions />
       <Body>{message}</Body>
     </Page>
   );

@@ -8,14 +8,57 @@ export default function Welcome() {
   const s = useStore();
   const [role, setRole] = useState<"customer" | "runner" | "business">("customer");
   const [message, setMessage] = useState("");
+  const [email, setEmail] = useState(""),
+    [phone, setPhone] = useState(""),
+    [password, setPassword] = useState(""),
+    [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    if (busy) return;
+    const mobile = phone.replace(/\D/g, "").replace(/^(264|0)/, "");
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setMessage("Enter a valid email address.");
+    if (!/^8[156]\d{7}$/.test(mobile)) return setMessage("Enter a valid Namibia mobile number.");
+    if (password.length < 8 || password !== confirm)
+      return setMessage("Enter matching passwords of at least eight characters.");
+    setBusy(true);
+    setMessage("");
+    try {
+      const signedIn = await s.account.register(email.trim(), password, "+264" + mobile, role);
+      setPassword("");
+      setConfirm("");
+      if (!signedIn) setMessage("Check your email to confirm your account.");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Registration failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <Page title="Create account">
       <Body>Join Lotto Runners in a few steps</Body>
-      <Body muted>Visual sign-up preview · mock details only</Body>
-      <Field label="Email" editable={false} value={s.user.email} />
-      <Field label="Mobile number" editable={false} value={s.user.phone} />
-      <Field label="Password" editable={false} placeholder="••••••••" />
-      <Field label="Confirm password" editable={false} placeholder="••••••••" />
+
+      <Field
+        label="Email"
+        autoCapitalize="none"
+        keyboardType="email-address"
+        value={email}
+        onChangeText={setEmail}
+      />
+      <Field label="Mobile number" keyboardType="phone-pad" value={phone} onChangeText={setPhone} />
+      <Field
+        label="Password"
+        secureTextEntry
+        value={password}
+        onChangeText={setPassword}
+        placeholder="••••••••"
+      />
+      <Field
+        label="Confirm password"
+        secureTextEntry
+        value={confirm}
+        onChangeText={setConfirm}
+        placeholder="••••••••"
+      />
       <Title>Register as</Title>
       {(["runner", "business"] as const).map((r) => (
         <Choice
@@ -25,14 +68,8 @@ export default function Welcome() {
           onPress={() => setRole(role === r ? "customer" : r)}
         />
       ))}
-      <Button
-        label="Sign up"
-        onPress={() => router.push({ pathname: "/customer/verify", params: { role } })}
-      />
-      <Choice
-        label="Sign in"
-        onPress={() => setMessage("Sign-in is unavailable in this preview.")}
-      />
+      <Button disabled={busy} label="Sign up" onPress={submit} />
+      <Choice label="Sign in" onPress={() => router.replace("/customer/signin")} />
       <Choice
         label="Forgot your password?"
         onPress={() => router.push("/customer/forgot-password")}

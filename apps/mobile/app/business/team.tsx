@@ -9,8 +9,8 @@ export default function BusinessTeam() {
   for (const j of r.dispatches) {
     if (j.runner) partners.set(j.runner, [...(partners.get(j.runner) ?? []), j]);
   }
-  const filtered = [...partners].filter(([email]) =>
-    (email + " Test Runner").toLowerCase().includes(query.trim().toLowerCase()),
+  const filtered = [...partners].filter(([email, jobs]) =>
+    (email + " " + (jobs[0]?.runnerName ?? "")).toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
     <Page title="Runner partners">
@@ -25,7 +25,7 @@ export default function BusinessTeam() {
       <Field label="Search by name or email..." value={query} onChangeText={setQuery} />
       {filtered.map(([email, jobs]) => (
         <Card key={email}>
-          <Title>Test Runner</Title>
+          <Title>{jobs[0]?.runnerName ?? "Assigned runner"}</Title>
           <Body>{email}</Body>
           <Body>
             Runner partner ·{" "}

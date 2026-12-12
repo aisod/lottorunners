@@ -7,6 +7,8 @@ import type { ServiceType } from "../data";
 import { useStore } from "../store";
 import { Body, Screen, Title } from "../ui";
 import { colors } from "../ui/theme";
+import { RouteStops } from "./RouteStops";
+import { Choice } from "../ui/Forms";
 import { Map } from "./Map";
 
 const choices: {
@@ -21,8 +23,10 @@ const choices: {
 ];
 
 export function CustomerHome() {
-  const { home, nearbyRunners, services, selectedService, selectService } = useStore();
+  const { home, stops, setStops, nearbyRunners, services, selectedService, selectService } =
+    useStore();
   const [mapVersion, recenter] = useState(0);
+  const [pin, setPin] = useState<"pickup" | "destination">("destination");
   return (
     <Screen>
       <Pressable
@@ -33,7 +37,25 @@ export function CustomerHome() {
         <Title>{home.label}</Title>
         <Body>{home.address}</Body>
       </Pressable>
-      <Map key={mapVersion} center={home.point} runners={nearbyRunners} />
+      <RouteStops stops={stops} onChange={setStops} />
+      <Choice
+        label={pin === "pickup" ? "Tap map to set pickup" : "Tap map to set destination"}
+        detail="Switch pin"
+        onPress={() => setPin(pin === "pickup" ? "destination" : "pickup")}
+      />
+      <Map
+        key={mapVersion}
+        center={stops.pickup?.point ?? home.point}
+        destination={stops.destination?.point}
+        runners={nearbyRunners}
+        onPick={(point) => {
+          setStops({
+            ...stops,
+            [pin]: { label: point.lat.toFixed(5) + ", " + point.lng.toFixed(5), point },
+          });
+          setPin("destination");
+        }}
+      />
       <Body muted>Device location placeholder · Showing a mock pickup in Windhoek.</Body>
       <View style={styles.row}>
         {choices.map(({ service, icon, path }) => (

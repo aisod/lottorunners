@@ -4,6 +4,25 @@ import { Title, Body, Card } from "../../src/ui";
 
 export default function Performance() {
   const s = useStore();
+  if (s.account.configured) {
+    const rated = s.runnerCompleted.flatMap((j) => (j.rating == null ? [] : [j.rating]));
+    return (
+      <Page title="Runner Performance">
+        <Card>
+          <Title>Completed jobs</Title>
+          <Body>{s.runnerCompleted.length}</Body>
+        </Card>
+        <Card>
+          <Title>Customer rating</Title>
+          <Body>
+            {rated.length
+              ? (rated.reduce((n, v) => n + v, 0) / rated.length).toFixed(1)
+              : "No ratings yet."}
+          </Body>
+        </Card>
+      </Page>
+    );
+  }
   return (
     <Page title="Runner Performance">
       <Card>

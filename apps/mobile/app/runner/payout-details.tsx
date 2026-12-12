@@ -1,23 +1,23 @@
+import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
-import { Page } from "../../src/ui/Forms";
-import { Button, Title, Body, Card } from "../../src/ui";
-
-export default function PayoutDetails() {
-  const s = useStore();
+import { PayoutAccount } from "../../src/components/PayoutAccount";
+import { Page, ErrorText } from "../../src/ui/Forms";
+import { Button, Body } from "../../src/ui";
+export default function Banking() {
+  const s = useStore(),
+    [suffix, setSuffix] = useState(s.bankSuffix),
+    [error, setError] = useState("");
   return (
     <Page title="Payout details">
-      <Card>
-        <Title>Weekly payout account</Title>
-        <Body>•••• 1234</Body>
-        <Body>Bank name · Mock bank</Body>
-        <Body>Account holder name · {s.user.name}</Body>
-        <Body>Branch code · Hidden</Body>
-      </Card>
-      <Body muted>Banking placeholder · Only a masked mock account is available.</Body>
+      <Body>Weekly payout schedule · Fridays</Body>
+      <PayoutAccount suffix={suffix} onChange={setSuffix} />
+      <ErrorText message={error} />
       <Button
         label="Save payout details"
         onPress={() => {
+          if (!/^\d{4}$/.test(suffix)) return setError("Enter the last four digits.");
+          s.setBankSuffix(suffix);
           s.setBankPreview(true);
           router.replace("/runner/settings");
         }}

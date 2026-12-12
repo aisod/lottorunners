@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice } from "../../src/ui/Forms";
 import { Title, Body, Card } from "../../src/ui";
+import { AccountActions } from "../../src/components/AccountActions";
 
 export default function Settings() {
   const s = useStore();
@@ -50,7 +51,7 @@ export default function Settings() {
         />
       ))}
       <Title>Payout account</Title>
-      <Body>Mock bank · •••• 1234</Body>
+      <Body>{s.bankSuffix ? "•••• " + s.bankSuffix : "No payout account selected"}</Body>
       <Choice label="Update payout details" onPress={() => router.push("/runner/payout-details")} />
       <Title>Management</Title>
       {[
@@ -61,6 +62,7 @@ export default function Settings() {
       ].map(([label, path]) => (
         <Choice key={path} label={label} onPress={() => router.push(`/runner/${path}`)} />
       ))}
+      <AccountActions />
     </Page>
   );
 }

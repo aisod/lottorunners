@@ -61,7 +61,10 @@ export default function BulkRequest() {
         onPress={() => s.updateBatch({ stops: [...rows, { address: "", notes: "" }] })}
       />
       <Title>Dispatch options</Title>
-      <Body>Standard · Team assignment, express and recurring requests coming soon.</Body>
+      <Body>Standard dispatch</Body>
+      {["Team assignment", "Express", "Schedule recurring request"].map((label) => (
+        <Button key={label} disabled label={label + " (coming soon)"} onPress={() => {}} />
+      ))}
       <Card>
         <Title>Request summary</Title>
         <Body>Stops entered · {rows.filter((r) => r.address.trim()).length}</Body>

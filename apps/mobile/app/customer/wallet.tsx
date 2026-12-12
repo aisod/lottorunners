@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice } from "../../src/ui/Forms";
-import { Title, Body, Card } from "../../src/ui";
+import { Title, Body, Card, Button } from "../../src/ui";
 
 export default function Wallet() {
   const s = useStore();
@@ -10,7 +10,9 @@ export default function Wallet() {
       <Card>
         <Body>Balance</Body>
         <Title>Coming soon</Title>
-        <Body muted>Top up · Send · Payment placeholders</Body>
+        <Button label="Top up" disabled onPress={() => {}} />
+        <Button label="Send" disabled onPress={() => {}} />
+        <Body muted>Wallet transfers are unavailable.</Body>
       </Card>
       <Choice
         label="Payments"

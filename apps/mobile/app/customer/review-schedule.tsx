@@ -23,7 +23,7 @@ export default function ReviewSchedule() {
   const busy = useRef(false);
   const service = s.selectedService;
   const d = s.details;
-  const q = bookingQuote(service, s.stops, s.errand, d, s.truck.base);
+  const q = bookingQuote(service, s.stops, s.errand, d, s.truck.base, s.rates, s.helperFee);
   const variant =
     service === "ride"
       ? s.ride.label
@@ -32,7 +32,7 @@ export default function ReviewSchedule() {
         : service === "errand"
           ? s.errand.label
           : d.packageSize;
-  function confirm() {
+  async function confirm() {
     if (busy.current) return;
     if (!service) return setError("Select a service to continue.");
     if (!s.stops.pickup || !s.stops.destination)
@@ -87,6 +87,10 @@ export default function ReviewSchedule() {
       customer: s.user.email,
       scheduledAt: later ? at.getTime() : undefined,
     });
+    if (!(await s.waitForBooking(id))) {
+      busy.current = false;
+      return setError("Could not save your booking. Try again.");
+    }
     router.replace({
       pathname: later ? "/customer/scheduled-booking" : "/customer/matching-runner",
       params: { id },
@@ -97,6 +101,15 @@ export default function ReviewSchedule() {
       <Title>Review your booking</Title>
       <Card>
         <Body>{variant}</Body>
+        <Body>
+          {service === "delivery"
+            ? d.instructions
+            : service === "truck"
+              ? d.movingNotes
+              : service === "errand"
+                ? d.task
+                : ""}
+        </Body>
         <Body>Pick up · {s.stops.pickup?.label ?? "Pickup not set"}</Body>
         <Body>Destination · {s.stops.destination?.label ?? "Destination not set"}</Body>
       </Card>

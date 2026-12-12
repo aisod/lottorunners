@@ -12,11 +12,19 @@ export default function Permissions() {
   return (
     <Page title="Permissions (coming soon)">
       <Body>
-        Access preview · Permission toggles are placeholders. {r.dispatches.length} mock dispatches.
+        Access preview · Permission toggles are placeholders. {r.dispatches.length} dispatches.
+        Access is determined by the signed-in account.
       </Body>
       {Object.entries(matrix).map(([role, values]) => (
         <Card key={role}>
           <Title>{role}</Title>
+          <Body>
+            {role === "Fleet"
+              ? "Dispatch team"
+              : role === "Finance"
+                ? "Billing owners"
+                : "Reporting only"}
+          </Body>
           {[
             "Create bulk requests",
             "View spending analytics",

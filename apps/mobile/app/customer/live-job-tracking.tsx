@@ -27,7 +27,9 @@ export default function LiveJobTracking() {
   return (
     <Page title="Live job tracking">
       <Body>{job ? s.statusLabels[job.status] : "Syncing your request…"}</Body>
-      {job && job.status !== "pending" && <Body>Runner: {s.nearbyRunners[0].name}</Body>}
+      {job && job.status !== "pending" && (
+        <Body>Runner: {job.runnerName ?? job.runner ?? "Assigned runner"}</Body>
+      )}
     </Page>
   );
 }

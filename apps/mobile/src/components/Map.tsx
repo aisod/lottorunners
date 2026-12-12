@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { View } from "react-native";
-import { WebView } from "react-native-webview";
+import { WebView, type WebViewMessageEvent } from "react-native-webview";
 
 import type { MapPoint } from "../data";
 import { Body } from "../ui";
@@ -8,6 +8,7 @@ import { Body } from "../ui";
 type MapProps = {
   center: MapPoint;
   destination?: MapPoint;
+  onPick?: (point: MapPoint) => void;
   runners: { point: MapPoint }[];
 };
 
@@ -41,10 +42,14 @@ function mapDocument({ center, runners, destination }: MapProps) {
     </head><body><svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1280">
     ${tiles.join("")}${runners.map((r) => marker(r.point, "#bf6b00")).join("")}${marker(center, "#005d98")}${destination ? marker(destination, "#a92519") : ""}
     </svg><small>© OpenStreetMap contributors</small>
-    <script>window.scrollTo(${(origin.x - left) * 256} - innerWidth/2, ${(origin.y - top) * 256} - innerHeight/2)</script></body></html>`;
+    <script>window.scrollTo(${(origin.x - left) * 256} - innerWidth/2, ${(origin.y - top) * 256} - innerHeight/2);
+    document.querySelector("svg").addEventListener("click", e => {
+      const x = ${left} + e.pageX/256, y = ${top} + e.pageY/256;
+      window.ReactNativeWebView?.postMessage(JSON.stringify({lat: Math.atan(Math.sinh(Math.PI*(1-2*y/32768)))*180/Math.PI, lng:x/32768*360-180}));
+    });</script></body></html>`;
 }
 
-export function Map({ center, runners, destination }: MapProps) {
+export function Map({ center, runners, destination, onPick }: MapProps) {
   const source = useMemo(
     () => ({ html: mapDocument({ center, runners, destination }) }),
     [center, runners, destination],
@@ -53,6 +58,24 @@ export function Map({ center, runners, destination }: MapProps) {
     <View style={{ height: 320, overflow: "hidden", borderRadius: 12 }}>
       <WebView
         source={source}
+        onMessage={
+          onPick
+            ? (event: WebViewMessageEvent) => {
+                try {
+                  const p = JSON.parse(event.nativeEvent.data);
+                  if (
+                    Number.isFinite(p.lat) &&
+                    Math.abs(p.lat) <= 85 &&
+                    Number.isFinite(p.lng) &&
+                    Math.abs(p.lng) <= 180
+                  )
+                    onPick({ lat: p.lat, lng: p.lng });
+                } catch {
+                  /* Ignore invalid map events. */
+                }
+              }
+            : undefined
+        }
         originWhitelist={["about:blank"]}
         geolocationEnabled={false}
         accessibilityLabel="Windhoek map with mock pickup and nearby runners"

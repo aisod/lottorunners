@@ -28,6 +28,7 @@ export default function Vehicle() {
         onChangeText={(model) => s.updateVehicle({ model })}
       />
       <Field
+        maxLength={4}
         label="Year"
         placeholder="YYYY"
         keyboardType="number-pad"
@@ -54,7 +55,7 @@ export default function Vehicle() {
       <Button
         label="Continue to payout details"
         onPress={() =>
-          v.type && v.model.trim() && v.year.trim() && v.registration.trim()
+          v.type && v.model.trim() && /^\d{4}$/.test(v.year) && v.registration.trim()
             ? router.push("/runner/onboarding/banking")
             : setError("Complete the vehicle details.")
         }

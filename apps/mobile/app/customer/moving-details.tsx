@@ -29,7 +29,7 @@ export default function MovingDetails() {
         value={s.details.movingNotes}
         onChangeText={(movingNotes) => s.updateDetails({ movingNotes })}
       />
-      <Body muted>Max 500 chars</Body>
+      <Body muted>{s.details.movingNotes.length}/500 characters</Body>
       <Title>Item photos</Title>
       {["Main item", "Side view", "Obstacles"].map((slot) => (
         <Choice
