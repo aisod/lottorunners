@@ -80,7 +80,7 @@ export function fromPayload({ id, payload: p }: JobRow): Job | undefined {
     customer: (p.businessEmail || p.businessId || p.customerEmail || p.customerId)
       ?.trim()
       .toLowerCase(),
-    runner: (p.runnerEmail || p.runnerId)?.trim().toLowerCase(),
+    runner: (p.runnerId?.trim() || p.runnerEmail?.trim())?.toLowerCase(),
     runnerPhone: p.runnerPhone,
     runnerName: p.runnerName,
     vehiclePlate: p.vehiclePlate,

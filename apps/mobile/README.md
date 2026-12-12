@@ -14,6 +14,8 @@ A customer can grant foreground location access to fill the pickup or choose a p
 
 The camera and photo picker accept runner evidence, vehicle photos and moving photos. Private uploads require a signed-in account and the [private image migration](../../supabase/migrations/20261212010000_mobile_private_images.sql). The bucket accepts JPEGs up to 5 MiB. Preview links expire after five minutes. Stored booking data contains object paths.
 
+With the photo access rules applied, an approved runner can open the customer's cargo photos while assigned to the active moving job. Runner documents and vehicle photos become read-only during review, approval or suspension. [Photo access migration](../../supabase/migrations/20261212020000_mobile_private_image_rules.sql)
+
 **Web admin integration.** Use the administrator’s authenticated storage client to list `<profile UUID>/runner` in `mobile-private-images`. The filenames are `portrait.jpg`, `id-front.jpg`, `id-back.jpg`, `licence.jpg`, `insurance.jpg` and `vehicle.jpg`. Read cargo paths from the moving job’s `payload.cargoPhotos`. Call `createSignedUrl(path, 300)` when opening a photo. Runner review uses the existing `update_my_runner_status` RPC. Vehicle details and the four-digit payout reference are stored under the `mobile_` keys in `profiles.documents`.
 
 ## Release configuration
