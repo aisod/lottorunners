@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Alert } from "react-native";
+import { CancelBooking } from "../../src/components/CancelBooking";
 import { useStore } from "../../src/store";
 import { Page } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
@@ -18,24 +18,7 @@ export default function ScheduledBooking() {
           <Body>Service time · {new Date(job.scheduledAt).toLocaleString()}</Body>
           <Body>Estimated fare · N$ {job.fareNad.toFixed(2)}</Body>
           <Body>Ref: {job.id}</Body>
-          {job.status === "pending" && (
-            <Button
-              variant="secondary"
-              label="Cancel scheduled booking"
-              onPress={() =>
-                Alert.alert("Cancel this booking?", new Date(job.scheduledAt!).toLocaleString(), [
-                  { text: "Keep booking", style: "cancel" },
-                  {
-                    text: "Cancel booking",
-                    style: "destructive",
-                    onPress: () => {
-                      void s.cancelJob(job.id);
-                    },
-                  },
-                ])
-              }
-            />
-          )}
+          {job.status === "pending" && <CancelBooking id={job.id} destination={job.to} />}
           <Button label="Activity" onPress={() => router.replace("/activity")} />
         </Card>
       ) : (

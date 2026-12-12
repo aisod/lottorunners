@@ -13,11 +13,12 @@ type AccountProfile = {
   roles: Role[];
   primary_role: Role;
   runner_status: string | null;
+  documents?: Record<string, string>;
   ride_categories: string[] | null;
 };
 export type Profile = AccountProfile & { activeRole: Role };
 function authClient() {
-  if (!db) throw new Error("Configure local Supabase to use account services.");
+  if (!db) throw new Error("Configure a database connection to use account services.");
   return db.auth;
 }
 export function useAccount() {
@@ -28,7 +29,16 @@ export function useAccount() {
   const [error, setError] = useState<{
     kind: "storage" | "profile" | "config";
     message: string;
-  } | null>(blocked ? { kind: "config", message: "Configure a local Supabase URL." } : null);
+  } | null>(
+    blocked
+      ? {
+          kind: "config",
+          message: __DEV__
+            ? "Configure a local Supabase URL."
+            : "This build needs an HTTPS database address and its public client key.",
+        }
+      : null,
+  );
   const [attempt, setAttempt] = useState(0);
   const [mockSignedIn, setMockSignedIn] = useState(false);
   const [recovering, setRecovering] = useState(false);
@@ -90,7 +100,9 @@ export function useAccount() {
     async function load() {
       const { data, error } = await client
         .from("profiles")
-        .select("email,display_name,phone,roles,primary_role,runner_status,ride_categories")
+        .select(
+          "email,display_name,phone,roles,primary_role,runner_status,ride_categories,documents",
+        )
         .eq("id", uid)
         .single();
       if (!active) return;
@@ -159,6 +171,12 @@ export function useAccount() {
     () => ({
       session,
       profile: workspaceProfile,
+      updateRunnerProfile: (
+        id: string,
+        fields: Partial<Pick<AccountProfile, "documents" | "runner_status" | "ride_categories">>,
+      ) => {
+        setProfile((old) => (old?.id === id ? { ...old, ...fields } : old));
+      },
       roleChoices:
         current && !activeRole
           ? [current.primary_role, ...current.roles.filter((role) => role !== current.primary_role)]
@@ -228,7 +246,7 @@ export function useAccount() {
         if (result.error) throw result.error;
         exchange.current = null;
       },
-      signedIn: db ? !!current : mockSignedIn && !blocked,
+      signedIn: db ? !!current : __DEV__ && mockSignedIn && !blocked,
       configured: !!db,
       mockSignedIn,
       setMockSignedIn,

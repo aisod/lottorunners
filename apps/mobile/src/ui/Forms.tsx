@@ -56,6 +56,7 @@ export function Choice({
   art,
   detail,
   selected,
+  disabled = false,
   onPress,
   children,
 }: {
@@ -63,15 +64,17 @@ export function Choice({
   art?: ReactNode;
   detail?: string;
   selected?: boolean;
+  disabled?: boolean;
   onPress: () => void;
   children?: ReactNode;
 }) {
   return (
     <Pressable
       accessibilityRole={selected === undefined ? "button" : "radio"}
-      accessibilityState={{ selected }}
+      disabled={disabled}
+      accessibilityState={{ selected, disabled }}
       onPress={onPress}
-      style={[styles.choice, selected && styles.selected]}
+      style={[styles.choice, selected && styles.selected, disabled && { opacity: 0.6 }]}
     >
       {art ? (
         <View style={styles.header}>
@@ -100,6 +103,7 @@ export function ErrorText({ message }: { message: string }) {
 const styles = StyleSheet.create({
   header: { flexDirection: "row", gap: 10, alignItems: "center" },
   input: {
+    minHeight: 44,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.soft,

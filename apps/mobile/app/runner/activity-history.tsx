@@ -1,3 +1,4 @@
+import { netFare } from "../../src/earnings";
 import { EmptyState } from "../../src/ui";
 import { useStore } from "../../src/store";
 import { Page } from "../../src/ui/Forms";
@@ -19,7 +20,7 @@ export default function History() {
             Completed ·{" "}
             {j.completedAt ? new Date(j.completedAt).toLocaleString() : "Time unavailable"}
           </Body>
-          <Body>N$ {j.fareNad.toFixed(2)}</Body>
+          <Body>Runner pay · N$ {netFare(j, s.platformFeePercent).toFixed(2)}</Body>
         </Card>
       ))}
       {s.history.map(([title, subtitle, amount]) => (

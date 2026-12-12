@@ -40,7 +40,7 @@ export default function Landing() {
         <Button label="Sign in to book" forward onPress={() => router.push("/customer/signin")} />
         <View style={styles.links}>
           <EntryLink label="Create an account" onPress={() => router.push("/customer/welcome")} />
-          {!account.configured && (
+          {__DEV__ && !account.configured && (
             <EntryLink label="Customer preview" onPress={() => account.setMockSignedIn(true)} />
           )}
         </View>

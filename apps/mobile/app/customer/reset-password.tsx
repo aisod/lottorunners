@@ -39,12 +39,13 @@ export default function ResetPassword() {
             value={confirm}
             onChangeText={setConfirm}
           />
+          <ErrorText message={error} />
           <Button disabled={busy} label="Update password" onPress={save} />
         </>
       ) : (
         <Body>Open the reset link sent to your email on this device.</Body>
       )}
-      <ErrorText message={error || linkError} />
+      <ErrorText message={linkError} />
       {account.recovering ? (
         <AccountActions
           signOutOnly

@@ -2,7 +2,6 @@ import { BookingFareBar } from "../../src/ui/Fare";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
-import type { Errand } from "../../src/data";
 import { BrandArt } from "../../src/components/BrandArt";
 import { RouteStops } from "../../src/components/RouteStops";
 import { Page, Field, Choice, ErrorText } from "../../src/ui/Forms";
@@ -20,13 +19,11 @@ export default function ChooseErrandType() {
   const store = useStore();
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
-  const [selected, setSelected] = useState(store.errand);
-  function pick(option: Errand) {
-    if (!store.stops.pickup)
-      return setError("Set a pickup using search above or a pin on the home map.");
+  const selected = store.errand;
+  function continueBooking() {
+    if (!store.stops.pickup) return setError("Choose your pickup from saved places or the map.");
     if (!store.stops.destination)
-      return setError("Set a destination using search above or a pin on the home map.");
-    store.setErrand(option);
+      return setError("Choose your destination from saved places or the map.");
     store.selectService("errand");
     router.push("/customer/errand-details");
   }
@@ -37,7 +34,9 @@ export default function ChooseErrandType() {
     <Page
       title="Choose an errand"
       step="Step 1 of 3"
-      footer={<BookingFareBar service="errand" label="Continue" onPress={() => pick(selected)} />}
+      footer={
+        <BookingFareBar service="errand" label="Enter errand details" onPress={continueBooking} />
+      }
     >
       <RouteStops stops={store.stops} onChange={store.setStops} />
       <ErrorText message={error} />
@@ -56,7 +55,7 @@ export default function ChooseErrandType() {
           label={option.label}
           detail={option.description}
           selected={selected.id === option.id}
-          onPress={() => setSelected(option)}
+          onPress={() => store.setErrand(option)}
           art={<BrandArt name={art[option.id]} size={48} />}
         />
       ))}

@@ -1,3 +1,4 @@
+import { netFare } from "../../src/earnings";
 import { View } from "react-native";
 import { colors } from "../../src/ui/theme";
 import { useState, useEffect, useRef } from "react";
@@ -14,9 +15,8 @@ export default function IncomingJob() {
   const deadline = useRef(0);
   const [error, setError] = useState("");
   useEffect(() => {
-    deadline.current = Date.now() + 60000;
-    setSeconds(60);
-  }, [job?.id]);
+    if (job) deadline.current = s.offerDeadline(job.id);
+  }, [job?.id, s.offerDeadline]);
   useEffect(() => {
     if (!job || accepting) return;
     function tick() {
@@ -40,10 +40,11 @@ export default function IncomingJob() {
     );
   return (
     <Page title="Incoming job alert">
-      <Title>{s.services[job.service].label}</Title>
-      <Body>Review the request and accept or decline before the timer ends.</Body>
+      <Title>N$ {netFare(job, s.platformFeePercent).toFixed(2)}</Title>
+      <Body>Estimated runner pay · {s.services[job.service].label}</Body>
+      <Body>Pickup · {job.from}</Body>
+      <Body>Destination · {job.dropoffs?.join(" → ") ?? job.to}</Body>
       <Card>
-        <Body>Customer · {job.customer ?? "Customer"}</Body>
         <View
           accessibilityRole="progressbar"
           accessibilityValue={{ min: 0, max: 60, now: seconds }}
@@ -63,10 +64,9 @@ export default function IncomingJob() {
         >
           <Title>{seconds}s</Title>
         </View>
-        <Body>Estimated pay · N$ {job.fareNad.toFixed(2)}</Body>
+
         <Body>Pickup ETA · {job.etaMin == null ? "Unavailable" : job.etaMin + " min"}</Body>
-        <Body>Pickup · {job.from}</Body>
-        <Body>Drop-off · {job.dropoffs?.join(" → ") ?? job.to}</Body>
+
         <Body>
           Task summary ·{" "}
           {(job.service === "errand"
@@ -82,13 +82,6 @@ export default function IncomingJob() {
         </Body>
       </Card>
       <ErrorText message={error} />
-      <Button
-        label="Pass"
-        onPress={() => {
-          s.passJob(job.id);
-          router.replace("/runner/dashboard");
-        }}
-      />
       <Button
         disabled={accepting}
         label={accepting ? "Accepting…" : "Accept job"}
@@ -107,10 +100,20 @@ export default function IncomingJob() {
             return setError("Complete your active job first.");
           setAccepting(true);
           if (!(await s.advanceJob(job.id, "pending"))) {
+            setError("Could not accept this job. Check availability and try again.");
             setAccepting(false);
             return;
           }
           router.replace({ pathname: "/runner/active-job", params: { id: job.id } });
+        }}
+      />
+      <Button
+        label="Decline"
+        variant="secondary"
+        disabled={accepting}
+        onPress={() => {
+          s.passJob(job.id);
+          router.replace("/runner/dashboard");
         }}
       />
     </Page>

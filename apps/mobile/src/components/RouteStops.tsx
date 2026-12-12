@@ -1,9 +1,11 @@
+import { ErrorText, useAction } from "../ui/Forms";
 import { LoadState } from "../ui/LoadState";
 import { useState } from "react";
 import { Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
-import type { Stops } from "../data";
+import type { Stop, Stops } from "../data";
+import { Map } from "./Map";
 import { useStore } from "../store";
-import { ListRow } from "../ui";
+import { Body, Button, ListRow } from "../ui";
 import { colors, fonts } from "../ui/theme";
 export function RouteStops({
   stops,
@@ -18,9 +20,26 @@ export function RouteStops({
   pickupLabel?: string;
   destinationLabel?: string;
 }) {
-  const { saved } = useStore();
+  const { saved, home, currentPickup, setStops } = useStore();
   const [active, setActive] = useState<keyof Stops | null>(null);
   const [query, setQuery] = useState("");
+  const [showMap, setShowMap] = useState(false);
+  const gps = useAction(async () => {
+    const pickup = await currentPickup();
+    setStops((previous) => ({ ...previous, pickup }));
+    onFocusStop?.("destination");
+    setActive(null);
+    setShowMap(false);
+    Keyboard.dismiss();
+  }, "Could not find your location. Choose your pickup on the map.");
+  function choose(stop: Stop) {
+    if (!active) return;
+    onChange({ ...stops, [active]: stop });
+    if (active === "pickup") onFocusStop?.("destination");
+    setActive(null);
+    setShowMap(false);
+    Keyboard.dismiss();
+  }
   const matches = saved.data.filter((p) =>
     (p.nickname + " " + p.label).toLowerCase().includes(query.trim().toLowerCase()),
   );
@@ -48,6 +67,7 @@ export function RouteStops({
                 onFocus={() => {
                   onFocusStop?.(key);
                   setActive(key);
+                  setShowMap(false);
                   setQuery(stops[key]?.label ?? "");
                 }}
                 selectTextOnFocus
@@ -60,25 +80,60 @@ export function RouteStops({
           ))}
         </View>
       </View>
+      <Button
+        variant="subtle"
+        disabled={gps.busy}
+        label={gps.busy ? "Finding pickup…" : "Use current location for pickup"}
+        onPress={gps.run}
+      />
+      <ErrorText message={gps.error} />
       {active && (
-        <LoadState
-          state={saved}
-          empty={!matches.length && "No matching saved places. Set a pin on the home map."}
-        >
-          {matches.map((place) => (
-            <ListRow
-              key={place.id}
-              icon="location-outline"
-              title={place.nickname}
-              subtitle={place.label}
-              onPress={() => {
-                onChange({ ...stops, [active]: place });
-                setActive(null);
-                Keyboard.dismiss();
-              }}
-            />
-          ))}
-        </LoadState>
+        <View style={styles.group}>
+          <LoadState
+            state={saved}
+            empty={!matches.length && "No matching saved places. Choose a point on the map."}
+          >
+            {matches.map((place) => (
+              <ListRow
+                key={place.id}
+                icon="location-outline"
+                title={place.nickname}
+                subtitle={place.label}
+                onPress={() => choose(place)}
+              />
+            ))}
+          </LoadState>
+          {!onFocusStop && (
+            <>
+              <Button
+                variant="subtle"
+                label={showMap ? "Hide map" : "Choose on map"}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setShowMap(!showMap);
+                }}
+              />
+              {showMap && (
+                <>
+                  <Body muted>
+                    Tap the map to set the {active === "pickup" ? "pickup" : "destination"}.
+                  </Body>
+                  <Map
+                    height={208}
+                    center={stops[active]?.point ?? stops.pickup?.point ?? home.point}
+                    runners={[]}
+                    onPick={(point) =>
+                      choose({
+                        label: point.lat.toFixed(5) + ", " + point.lng.toFixed(5),
+                        point,
+                      })
+                    }
+                  />
+                </>
+              )}
+            </>
+          )}
+        </View>
       )}
     </View>
   );

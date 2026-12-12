@@ -1,5 +1,6 @@
 import { toNamibiaE164 } from "../format";
 
+import { Alert } from "react-native";
 import { router } from "expo-router";
 import { useStore } from "../store";
 import { Button } from "../ui";
@@ -38,7 +39,31 @@ export function AccountActions({
             onPress={() => submit(true)}
           />
         )}
-      <Button label={label} disabled={busy} onPress={() => submit(false)} />
+      {!signOutOnly &&
+        account.profile?.roles
+          .filter((role) => role !== account.profile?.activeRole)
+          .map((role) => (
+            <Button
+              key={role}
+              variant="secondary"
+              label={"Switch to " + role}
+              disabled={busy}
+              onPress={() => {
+                account.chooseRole(role);
+                router.replace("/");
+              }}
+            />
+          ))}
+      <Button
+        label={label}
+        disabled={busy}
+        onPress={() =>
+          Alert.alert(label + "?", "This will end the current session on this device.", [
+            { text: "Keep session", style: "cancel" },
+            { text: label, style: "destructive", onPress: () => submit(false) },
+          ])
+        }
+      />
       <ErrorText message={error} />
     </>
   );

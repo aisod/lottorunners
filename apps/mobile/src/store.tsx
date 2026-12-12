@@ -1,3 +1,5 @@
+import { useRunnerEvidence, documentSlots, evidencePath } from "./private-images";
+import { currentPickup, useRunnerLocation } from "./location";
 import { WINDHOEK } from "./data";
 import * as mock from "./mock";
 import { useWorkspaceData } from "./workspace-data";
@@ -38,7 +40,7 @@ import { usePricing } from "./pricing";
 import { useAccount, type Account } from "./account";
 import { fromPayload, jobOwnerFilter, newPayload, type JobRow } from "./jobs";
 import { devAutoLogin } from "./dev-session";
-type Approval = "approved" | "pending_verification" | "in_progress";
+type Approval = "approved" | "pending_verification" | "in_progress" | "rejected" | "suspended";
 function useBookingDetails() {
   const [truckPrices, setTruckPrices] = useState<Record<string, number>>({});
   const trucks = useMemo(
@@ -55,23 +57,20 @@ function useBookingDetails() {
   return { details, updateDetails, truck, setTruck, trucks, setTruckPrices };
 }
 
-function useRunnerSetup() {
-  const [documents, setDocuments] = useState<string[]>([]);
+function useRunnerSetup(stored: Record<string, string> = {}) {
   const [vehicle, setVehicle] = useState({
-    type: "",
-    model: "",
-    year: "",
-    registration: "",
-    photo: false,
+    type: stored.mobile_type || "",
+    model: stored.mobile_model || "",
+    year: stored.mobile_year || "",
+    registration: stored.mobile_registration || "",
   });
-  const [bankSuffix, setBankSuffix] = useState("");
-  const [bankPreview, setBankPreview] = useState(false);
-  const [standards, setStandards] = useState(false);
-  const [consent, setConsent] = useState(false);
+  const [bankSuffix, setBankSuffix] = useState(
+    /^\d{4}$/.test(stored.mobile_bank_suffix ?? "") ? stored.mobile_bank_suffix : "",
+  );
+  const [bankPreview, setBankPreview] = useState(!!bankSuffix);
+  const [standards, setStandards] = useState(stored.mobile_standards === "yes");
+  const [consent, setConsent] = useState(stored.mobile_consent === "yes");
   return {
-    documents,
-    markDocument: (name: string) =>
-      setDocuments((previous) => (previous.includes(name) ? previous : [...previous, name])),
     vehicle,
     updateVehicle: (fields: Partial<typeof vehicle>) => setVehicle((v) => ({ ...v, ...fields })),
     bankPreview,
@@ -125,12 +124,28 @@ function useWorkspace(account: Account) {
   openJobId.current = typeof id === "string" ? id : undefined;
   const businessWorkspace = useBusinessWorkspace();
   const remote = useWorkspaceData(profile);
-  const runnerSetup = useRunnerSetup();
+  const runnerSetup = useRunnerSetup(profile?.documents);
+  const evidence = useRunnerEvidence(profile?.activeRole === "runner" ? profile.id : undefined);
   const bookingDetails = useBookingDetails();
   const [mockRole, setMockRole] = useState<Role>("customer");
   const [online, setOnline] = useState(false);
-  const [offered, setOffered] = useState<ServiceType[]>(["ride", "errand", "truck", "delivery"]);
+  const [offered, setOffered] = useState<ServiceType[]>(() => {
+    const all = Object.keys(SERVICES) as ServiceType[];
+    const stored = profile?.documents?.mobile_services;
+    const enabled =
+      typeof stored === "string" ? all.filter((id) => stored.split(",").includes(id)) : [];
+    return enabled.length ? enabled : all;
+  });
   const [rideCategories, setRideCategories] = useState<string[]>(RIDES.map((r) => r.label));
+  const offerDeadlines = useRef(new Map<string, number>());
+  const offerDeadline = useCallback((id: string) => {
+    let expires = offerDeadlines.current.get(id);
+    if (expires === undefined) {
+      expires = Date.now() + 60000;
+      offerDeadlines.current.set(id, expires);
+    }
+    return expires;
+  }, []);
   const [passed, setPassed] = useState<string[]>([]);
   const [approval, setLocalApproval] = useState<Approval>(db ? "in_progress" : "approved");
   const [mockUsers, setMockUsers] = useState(() => (db ? null : mock.USERS));
@@ -152,9 +167,20 @@ function useWorkspace(account: Account) {
         phone: savedPhone ?? profile.phone ?? "",
       }
     : (mockUsers?.[role] ?? { email: "", name: "", phone: "" });
+  const activeRunnerJob =
+    role === "runner" &&
+    jobs.find(
+      (j) => j.runner === user.email && !["pending", "cancelled", "completed"].includes(j.status),
+    );
+  const publishing = useRunnerLocation(
+    profile && activeRunnerJob ? user.email : null,
+    activeRunnerJob ? activeRunnerJob.id : undefined,
+  );
   const [locationState, setLocationState] = useState({ loading: !!db, error: "" });
   const [locationAttempt, retryLocations] = useState(0);
-  const [locations, setLocations] = useState<typeof mock.NEARBY_RUNNERS>([]);
+  const [locations, setLocations] = useState<
+    ((typeof mock.NEARBY_RUNNERS)[number] & { updatedAt: number })[]
+  >([]);
   const { rates, platformFeePercent, helperFee, pricingState, eta } = usePricing(
     profile?.id,
     bookingDetails.setTruckPrices,
@@ -233,7 +259,6 @@ function useWorkspace(account: Account) {
     async function refresh() {
       if (active) await loadJobs();
     }
-    let subscribed = false;
     const channel = client
       .channel("mobile-jobs-" + profile.id)
       .on(
@@ -251,12 +276,11 @@ function useWorkspace(account: Account) {
         },
       )
       .subscribe((status) => {
-        subscribed = status === "SUBSCRIBED";
-        if (subscribed) void refresh();
+        if (status === "SUBSCRIBED") void refresh();
       });
     void refresh();
     const timer = setInterval(() => {
-      if (!subscribed && AppState.currentState === "active") void refresh();
+      if (AppState.currentState === "active") void refresh();
     }, 30000);
     return () => {
       active = false;
@@ -271,8 +295,10 @@ function useWorkspace(account: Account) {
     let version = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const applyLocations = async () => {
-      const snapshot = version;
-      const { data, error } = await client.from("runner_locations").select("runner_id,lat,lng");
+      const snapshot = ++version;
+      const { data, error } = await client
+        .from("runner_locations")
+        .select("runner_id,lat,lng,updated_at");
       if (!active || version !== snapshot) return;
       setLocationState({ loading: false, error: error ? "Could not load runner locations." : "" });
       if (data && !error)
@@ -280,6 +306,7 @@ function useWorkspace(account: Account) {
           data
             .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng))
             .map((r) => ({
+              updatedAt: Date.parse(r.updated_at),
               name: String(r.runner_id).toLowerCase(),
               point: { lat: r.lat, lng: r.lng },
             })),
@@ -287,6 +314,9 @@ function useWorkspace(account: Account) {
     };
     setLocationState({ loading: true, error: "" });
     void applyLocations();
+    const poll = setInterval(() => {
+      if (AppState.currentState === "active") void applyLocations();
+    }, 20000);
     const subscription = client
       .channel("mobile-locations-" + profile.email)
       .on(
@@ -300,7 +330,11 @@ function useWorkspace(account: Account) {
             const name = String(row.runner_id).toLowerCase();
             setLocations((list) => [
               ...list.filter((l) => l.name !== name),
-              { name, point: { lat: row.lat, lng: row.lng } },
+              {
+                name,
+                updatedAt: Date.parse(row.updated_at),
+                point: { lat: row.lat, lng: row.lng },
+              },
             ]);
           }
           if (!timer)
@@ -314,6 +348,7 @@ function useWorkspace(account: Account) {
     return () => {
       active = false;
       clearTimeout(timer);
+      clearInterval(poll);
       void client.removeChannel(subscription);
     };
   }, [profile, locationAttempt]);
@@ -322,15 +357,17 @@ function useWorkspace(account: Account) {
     setLocalApproval(
       profile.runner_status === "approved"
         ? "approved"
-        : profile.runner_status === "pending_verification"
-          ? "pending_verification"
+        : profile.runner_status === "pending_verification" ||
+            profile.runner_status === "rejected" ||
+            profile.runner_status === "suspended"
+          ? profile.runner_status
           : "in_progress",
     );
     if (profile.ride_categories?.length)
       setRideCategories(
         RIDES.filter((r) => profile.ride_categories!.includes(r.id)).map((r) => r.label),
       );
-  }, [profile]);
+  }, [profile?.runner_status, profile?.ride_categories]);
   function setRole(next: Role) {
     if (devAutoLogin && !db && account.mockSignedIn) setMockRole(next);
   }
@@ -465,7 +502,7 @@ function useWorkspace(account: Account) {
     const job = jobs.find((j) => j.id === id);
     if (
       job?.customer === user.email &&
-      job.status === "pending" &&
+      (job.status === "pending" || job.status === "accepted") &&
       (role === "customer" || role === "business")
     )
       return change(job, { status: "cancelled" });
@@ -500,9 +537,69 @@ function useWorkspace(account: Account) {
     setSavedPhone(phone);
     return true;
   }
-  function setApproval(value: Exclude<Approval, "in_progress">) {
-    // Connected approval comes from the profile while private uploads are pending.
-    if (!db && role === "runner") setLocalApproval(value);
+  async function saveRunnerMetadata(fields: Record<string, string>) {
+    if (!db) return;
+    if (!profile || profile.activeRole !== "runner") throw Error("Sign in as a runner.");
+    const row = await db
+      .from("profiles")
+      .select("documents,updated_at")
+      .eq("id", profile.id)
+      .single();
+    if (row.error) throw Error("Could not read your runner profile.");
+    const documents = { ...row.data.documents, ...fields };
+    const updated = await db
+      .from("profiles")
+      .update({ documents, updated_at: new Date().toISOString() })
+      .eq("id", profile.id)
+      .eq("updated_at", row.data.updated_at)
+      .select("id")
+      .single();
+    if (updated.error) throw Error("Profile changed or could not be saved. Try again.");
+    account.updateRunnerProfile(profile.id, { documents });
+  }
+  async function submitRunnerSetup() {
+    if (!db || !profile || profile.activeRole !== "runner") throw Error("Sign in as a runner.");
+    const { vehicle, bankSuffix, consent, standards } = runnerSetup;
+    const required = [...Object.keys(documentSlots), "vehicle"] as (
+      | keyof typeof documentSlots
+      | "vehicle"
+    )[];
+    if (
+      evidence.loading ||
+      evidence.error ||
+      !required.every((slot) => evidence.paths.includes(evidencePath(profile.id, slot)))
+    )
+      throw Error("Upload each required document and the vehicle photo.");
+    if (
+      !vehicle.type ||
+      !vehicle.model.trim() ||
+      !vehicle.registration.trim() ||
+      !/^\d{4}$/.test(vehicle.year) ||
+      !/^\d{4}$/.test(bankSuffix) ||
+      !consent ||
+      !standards
+    )
+      throw Error("Complete the vehicle, payout reference and training steps.");
+    await saveRunnerMetadata({
+      mobile_type: vehicle.type,
+      mobile_model: vehicle.model.trim(),
+      mobile_year: vehicle.year,
+      mobile_registration: vehicle.registration.trim(),
+      mobile_bank_suffix: bankSuffix,
+      mobile_standards: "yes",
+      mobile_consent: "yes",
+    });
+    if (approval === "rejected") {
+      const reset = await db.rpc("update_my_runner_status", { p_runner_status: "in_progress" });
+      if (reset.error) throw Error("Could not reopen your application.");
+    }
+    const result = await db.rpc("update_my_runner_status", {
+      p_runner_status: "pending_verification",
+    });
+    if (result.error) throw Error("Could not submit for review. Check your runner status.");
+    account.updateRunnerProfile(profile.id, { runner_status: "pending_verification" });
+    setLocalApproval("pending_verification");
+    setOnline(false);
   }
   const markers = db ? locations : mock.NEARBY_RUNNERS;
   // A scheduled request becomes available as time passes, even on a quiet channel.
@@ -554,8 +651,10 @@ function useWorkspace(account: Account) {
       helperFee,
       waitForBooking: (id: string) => writes.current.get(id) ?? Promise.resolve(true),
       rates,
-      locationFor: (id?: string) =>
-        db ? locations.filter((l) => l.name === id) : mock.NEARBY_RUNNERS.slice(0, 1),
+      locationFor: (id?: string, since = 0) =>
+        db
+          ? locations.filter((l) => l.name === id && l.updatedAt >= since)
+          : mock.NEARBY_RUNNERS.slice(0, 1),
       ...runnerSetup,
       ...bookingDetails,
       places: remote.saved.data,
@@ -570,6 +669,8 @@ function useWorkspace(account: Account) {
       home: { point: WINDHOEK },
       locationState: { ...locationState, retry: () => retryLocations((n) => n + 1) },
       nearbyRunners: markers,
+      currentPickup,
+      publishing,
       services: SERVICES,
       selectedService,
       selectService,
@@ -590,19 +691,20 @@ function useWorkspace(account: Account) {
       history: db ? [] : mock.HISTORY,
       offered,
       rideCategories,
-      toggleOffered: (id: ServiceType) =>
-        setOffered((list) =>
-          list.includes(id)
-            ? list.length === 1
-              ? list
-              : list.filter((x) => x !== id)
-            : [...list, id],
-        ),
+      toggleOffered: async (id: ServiceType) => {
+        const next = offered.includes(id)
+          ? offered.filter((service) => service !== id)
+          : [...offered, id];
+        if (!next.length) throw Error("Keep at least one service selected.");
+        await saveRunnerMetadata({ mobile_services: next.join(",") });
+        setOffered(next);
+      },
       toggleRide: async (id: string) => {
         const next = rideCategories.includes(id)
           ? rideCategories.filter((label) => label !== id)
           : [...rideCategories, id];
-        if (!next.length || role !== "runner") return;
+        if (!next.length) throw Error("Keep at least one ride category selected.");
+        if (role !== "runner") return;
         if (db) {
           if (busy.current.has("ride-categories")) return;
           busy.current.add("ride-categories");
@@ -610,6 +712,7 @@ function useWorkspace(account: Account) {
             const result = await db
               .from("profiles")
               .update({
+                updated_at: new Date().toISOString(),
                 ride_categories: RIDES.filter((ride) => next.includes(ride.label)).map(
                   (ride) => ride.id,
                 ),
@@ -618,9 +721,14 @@ function useWorkspace(account: Account) {
               .select("id")
               .single();
             if (result.error) throw result.error;
-          } catch (error) {
-            report(error);
-            return;
+            if (profile)
+              account.updateRunnerProfile(profile.id, {
+                ride_categories: RIDES.filter((ride) => next.includes(ride.label)).map(
+                  (ride) => ride.id,
+                ),
+              });
+          } catch {
+            throw Error("Could not save ride categories.");
           } finally {
             busy.current.delete("ride-categories");
           }
@@ -629,8 +737,21 @@ function useWorkspace(account: Account) {
       },
       setOnline,
       approval,
-      setApproval,
+      refreshRunnerStatus: async () => {
+        if (!db || !profile || profile.activeRole !== "runner") return;
+        const { data, error } = await db
+          .from("profiles")
+          .select("runner_status")
+          .eq("id", profile.id)
+          .single();
+        if (error) throw Error("Could not refresh your review status.");
+        account.updateRunnerProfile(profile.id, { runner_status: data.runner_status });
+      },
+      submitRunnerSetup,
+      saveRunnerMetadata,
+      evidence,
       pendingJobs,
+      offerDeadline,
       runnerCompleted,
       rateJob,
     }),
@@ -638,7 +759,7 @@ function useWorkspace(account: Account) {
       account,
       businessWorkspace.batch,
       remote,
-      runnerSetup.documents,
+      evidence,
       runnerSetup.vehicle,
       runnerSetup.bankSuffix,
       runnerSetup.bankPreview,
@@ -654,6 +775,7 @@ function useWorkspace(account: Account) {
       rates,
       locations,
       locationState,
+      publishing,
       approval,
       loadingJobs,
       jobsError,

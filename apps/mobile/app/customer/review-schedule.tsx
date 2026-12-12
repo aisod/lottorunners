@@ -1,12 +1,20 @@
+import type { NavigationProp } from "@react-navigation/native";
+import { PhotoPreview } from "../../src/components/PrivatePhoto";
+import { EMPTY_DETAILS } from "../../src/data";
 import { FareBar, FareCard } from "../../src/ui/Fare";
 import { useState, useRef } from "react";
-import { router } from "expo-router";
+import { Redirect, router, useNavigation } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice, Field, ErrorText } from "../../src/ui/Forms";
-import { Button, Title, Body, Card } from "../../src/ui";
+import { Button, SectionTitle, Body, Card } from "../../src/ui";
+import { RouteStops } from "../../src/components/RouteStops";
 import { useBookingQuote } from "../../src/quote";
 export default function ReviewSchedule() {
   const s = useStore();
+  const navigation =
+    useNavigation<
+      NavigationProp<{ "scheduled-booking": { id: string }; "matching-runner": { id: string } }>
+    >();
   const [later, setLater] = useState(false);
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -22,6 +30,8 @@ export default function ReviewSchedule() {
   );
   const [error, setError] = useState("");
   const busy = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [editingRoute, setEditingRoute] = useState(false);
   const service = s.selectedService;
   const d = s.details;
   const q = useBookingQuote(service);
@@ -72,53 +82,88 @@ export default function ReviewSchedule() {
         "You already have an active trip. Please wait until it is completed or cancelled before requesting another trip.",
       );
     busy.current = true;
-    const id = s.bookJob({
-      service,
-      from: s.stops.pickup.label,
-      to: s.stops.destination.label,
-      stops: s.stops,
-      variant,
-      details: d,
-      fareNad: q.total,
-      distanceKm: q.distance,
-      etaMin: Math.max(2, Math.round(s.eta[service] + q.distance * 1.6)),
-      customer: s.user.email,
-      scheduledAt: later ? at.getTime() : undefined,
-    });
-    if (!(await s.waitForBooking(id))) {
+    setSaving(true);
+    setError("");
+    try {
+      const id = s.bookJob({
+        service,
+        from: s.stops.pickup.label,
+        to: s.stops.destination.label,
+        stops: s.stops,
+        variant,
+        details: d,
+        fareNad: q.total,
+        distanceKm: q.distance,
+        etaMin: Math.max(2, Math.round(s.eta[service] + q.distance * 1.6)),
+        customer: s.user.email,
+        scheduledAt: later ? at.getTime() : undefined,
+      });
+      if (!(await s.waitForBooking(id))) throw new Error("Booking could not be saved");
+      s.updateDetails(EMPTY_DETAILS);
+      navigation.reset({
+        index: 0,
+        routes: [{ name: later ? "scheduled-booking" : "matching-runner", params: { id } }],
+      });
+    } catch {
+      setError("Could not save your booking. Try again.");
+    } finally {
       busy.current = false;
-      return setError("Could not save your booking. Try again.");
+      setSaving(false);
     }
-    router.replace({
-      pathname: later ? "/customer/scheduled-booking" : "/customer/matching-runner",
-      params: { id },
-    });
   }
+  if (!service) return <Redirect href="/" />;
+  const instructions =
+    service === "delivery"
+      ? d.instructions
+      : service === "truck"
+        ? d.movingNotes
+        : service === "errand"
+          ? d.task || d.storePreference
+          : "";
   return (
     <Page
       title="Review booking"
       step={service === "errand" || service === "truck" ? "Step 3 of 3" : "Step 2 of 2"}
-      footer={<FareBar amount={q.total} label="Request runner" onPress={confirm} />}
+      footer={
+        <>
+          <ErrorText message={error.startsWith("Choose a future") ? "" : error} />
+          <FareBar
+            amount={q.hasRoute ? q.total : q.base}
+            disabled={saving || !q.hasRoute}
+            caption={q.hasRoute ? "Estimated fare" : "Starting fare"}
+            label={saving ? "Saving booking…" : later ? "Schedule booking" : "Request runner"}
+            onPress={confirm}
+          />
+        </>
+      }
     >
       <Card>
-        <Body>{variant}</Body>
-        <Body>
-          {service === "delivery"
-            ? d.instructions
-            : service === "truck"
-              ? d.movingNotes
-              : service === "errand"
-                ? d.task
-                : ""}
-        </Body>
-        <Body>Pick up · {s.stops.pickup?.label ?? "Pickup not set"}</Body>
-        <Body>Destination · {s.stops.destination?.label ?? "Destination not set"}</Body>
+        <SectionTitle>{variant}</SectionTitle>
+        {service === "truck" &&
+          d.cargoPhotos.map((path, i) => (
+            <PhotoPreview key={path} path={path} label={"Cargo photo " + (i + 1)} />
+          ))}
+        {!!instructions && <Body>{instructions}</Body>}
+        {editingRoute ? (
+          <RouteStops stops={s.stops} onChange={s.setStops} />
+        ) : (
+          <>
+            <Body>Pick up · {s.stops.pickup?.label ?? "Pickup not set"}</Body>
+            <Body>Destination · {s.stops.destination?.label ?? "Destination not set"}</Body>
+          </>
+        )}
+        <Button
+          variant="subtle"
+          disabled={saving}
+          label={editingRoute ? "Close route editor" : "Edit route"}
+          onPress={() => setEditingRoute(!editingRoute)}
+        />
+        {!q.hasRoute && <Body muted>Set both stops to confirm your booking.</Body>}
       </Card>
-      <Title>Schedule for</Title>
-      <Body>When should we send a runner?</Body>
+      <SectionTitle>When do you need a runner?</SectionTitle>
       <Choice
         label="Now"
-        detail="Priority dispatch"
+        detail="Request a runner now"
         selected={!later}
         onPress={() => setLater(false)}
       />
@@ -132,20 +177,22 @@ export default function ReviewSchedule() {
         <Card>
           <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} />
           <Field label="Time (HH:mm)" value={time} onChangeText={setTime} />
+          <ErrorText message={error.startsWith("Choose a future") ? error : ""} />
         </Card>
       )}
-      <FareCard
-        base={q.base}
-        total={q.total}
-        distance={q.distance}
-        percent={s.platformFeePercent}
-      />
+      {q.hasRoute && (
+        <FareCard
+          base={q.base}
+          total={q.total}
+          distance={q.distance}
+          percent={s.platformFeePercent}
+        />
+      )}
       <Choice
-        label="Wallet"
-        detail="Payment placeholder · no charge"
+        label="View payment history"
+        detail="You won’t be charged in the app."
         onPress={() => router.push("/customer/payments")}
       />
-      <ErrorText message={error} />
     </Page>
   );
 }

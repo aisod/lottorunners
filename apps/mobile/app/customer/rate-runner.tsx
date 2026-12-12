@@ -4,15 +4,21 @@ import { colors } from "../../src/ui/theme";
 import { useState } from "react";
 import { router, Redirect } from "expo-router";
 import { useStore } from "../../src/store";
-import { Page } from "../../src/ui/Forms";
+import { ErrorText, Page, useAction } from "../../src/ui/Forms";
 import { Button, Body } from "../../src/ui";
 import { useCustomerJob } from "../../src/customer-job";
 import { Pressable, Text, View } from "react-native";
 export default function RateRunner() {
   const s = useStore();
   const job = useCustomerJob();
-  const [rating, setRating] = useState(job?.rating ?? 5);
-  if (!job || job.status !== "completed") return <Redirect href="/" />;
+  const [rating, setRating] = useState(job?.rating ?? 0);
+  const { busy, error, run } = useAction(async () => {
+    if (!job || !rating) return;
+    if (!(await s.rateJob(job.id, rating)))
+      throw new Error("Could not save your rating. Try again.");
+    router.replace("/activity");
+  }, "Could not save your rating.");
+  if (!job || job.status !== "completed" || job.rating) return <Redirect href="/activity" />;
   return (
     <Page title="Rate your runner">
       <Map
@@ -31,6 +37,7 @@ export default function RateRunner() {
               key={n}
               accessibilityRole="radio"
               accessibilityState={{ selected: n === rating }}
+              disabled={busy}
               accessibilityLabel={n + " stars"}
               style={{ flex: 1, paddingVertical: 10 }}
               onPress={() => setRating(n)}
@@ -40,11 +47,16 @@ export default function RateRunner() {
           ))}
         </View>
         <Button
-          label="Submit rating"
-          onPress={async () => {
-            if (!(await s.rateJob(job.id, rating))) return;
-            router.replace("/");
-          }}
+          label={busy ? "Saving rating…" : "Submit rating"}
+          disabled={!rating || busy}
+          onPress={run}
+        />
+        <ErrorText message={error} />
+        <Button
+          label="Back to bookings"
+          variant="subtle"
+          disabled={busy}
+          onPress={() => router.replace("/activity")}
         />
       </Sheet>
     </Page>

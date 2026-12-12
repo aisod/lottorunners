@@ -24,11 +24,15 @@ export default function ForgotPassword() {
         autoCapitalize="none"
         keyboardType="email-address"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(v) => {
+          setSent(false);
+          setEmail(v);
+        }}
       />
+      <ErrorText message={error} />
       <Button disabled={busy} label="Send Reset Link" onPress={send} />
       {sent && <Body>If your account exists, open the reset link on this device.</Body>}
-      <ErrorText message={error} />
+
       <Button label="Back to sign in" onPress={() => router.replace("/customer/signin")} />
     </Page>
   );

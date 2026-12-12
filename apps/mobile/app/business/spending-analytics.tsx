@@ -2,6 +2,7 @@ import { useStore } from "../../src/store";
 import { Page } from "../../src/ui/Forms";
 import { Title, Body, Card } from "../../src/ui";
 import { useBusinessReport } from "../../src/business";
+import { colors } from "../../src/ui/theme";
 import { View } from "react-native";
 export default function SpendingAnalytics() {
   const s = useStore();
@@ -31,7 +32,11 @@ export default function SpendingAnalytics() {
             {t.label} · N$ {t.amount.toFixed(2)}
           </Body>
           <View
-            style={{ height: 7, backgroundColor: "#005d98", width: `${(100 * t.amount) / max}%` }}
+            style={{
+              height: 7,
+              backgroundColor: colors.primary,
+              width: `${(100 * t.amount) / max}%`,
+            }}
           />
         </View>
       ))}

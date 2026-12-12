@@ -1,29 +1,24 @@
-import { useState, useRef } from "react";
+import type { MapPoint, Stop } from "../../src/data";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
-import { Page, ErrorText } from "../../src/ui/Forms";
+import { Page, ErrorText, useAction } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
+import { LoadState } from "../../src/ui/LoadState";
 import { BusinessAddress } from "../../src/components/BusinessAddress";
 import { legDistance } from "../../src/business";
 export default function BulkReview() {
   const s = useStore();
   const b = s.batch;
-  const [error, setError] = useState("");
-  const submitting = useRef(false);
+
   const rows = b.stops.filter((r) => r.address.trim());
-  function locate(text: string) {
-    return (
-      s.places.find((p) => p.label.toLowerCase() === text.trim().toLowerCase()) ??
-      s.places.find(
-        (p) => text.trim().length >= 3 && p.label.toLowerCase().includes(text.trim().toLowerCase()),
-      )
-    );
+  function locate(text: string, point?: MapPoint): Stop | undefined {
+    if (point) return { label: text.trim(), point };
+    return s.places.find((p) => p.label.toLowerCase() === text.trim().toLowerCase());
   }
-  async function submit() {
-    if (submitting.current) return;
-    const pickup = locate(b.pickup);
-    if (!pickup) return setError("Choose a saved pickup address from search.");
-    if (!rows.length) return setError("Draft expired. Go back and enter your stops again.");
+  function buildDraft() {
+    const pickup = locate(b.pickup, b.pickupPoint);
+    if (!pickup) throw new Error("Choose a saved pickup address or pin it on the map.");
+    if (!rows.length) throw new Error("Draft expired. Go back and enter your stops again.");
     let from = pickup;
     let fare = 0;
     const routeStops: (typeof pickup)[] = [];
@@ -31,9 +26,9 @@ export default function BulkReview() {
     let etaMin = 0;
     const [base, rate] = s.rates[b.service];
     for (const [i, row] of rows.entries()) {
-      const stop = locate(row.address);
+      const stop = locate(row.address, row.point);
       if (!stop)
-        return setError("Stop " + (i + 1) + ": choose a saved address in the stops builder.");
+        throw new Error("Stop " + (i + 1) + ": edit stops and choose an address or map pin.");
       routeStops.push(stop);
       const km = legDistance(from.point, stop.point);
       distanceKm += km;
@@ -41,8 +36,8 @@ export default function BulkReview() {
       fare += Math.round(base + rate * Math.max(0.5, km));
       from = stop;
     }
-    submitting.current = true;
-    const id = s.bookJob({
+
+    return {
       service: b.service,
       customer: s.user.email,
       from: pickup.label,
@@ -55,14 +50,28 @@ export default function BulkReview() {
       batch: b.name,
       dropoffs: rows.map((r) => r.address),
       stopNotes: rows.map((r) => r.notes),
-    });
+    };
+  }
+  let draft: ReturnType<typeof buildDraft> | undefined;
+  let validation = "";
+  try {
+    draft = buildDraft();
+  } catch (cause) {
+    validation = cause instanceof Error ? cause.message : "Check dispatch addresses.";
+  }
+  const {
+    run: submit,
+    busy,
+    error,
+  } = useAction(async () => {
+    if (!draft) throw Error(validation);
+    const id = s.bookJob(draft);
     if (!(await s.waitForBooking(id))) {
-      submitting.current = false;
-      return setError("Could not save this batch. Try again.");
+      throw new Error("Could not save this batch. Try again.");
     }
     s.resetBatch();
-    router.replace("/business/dashboard");
-  }
+    router.dismissTo("/");
+  }, "Could not save this batch.");
   return (
     <Page step="Bulk dispatch · 3 of 3" title="Review bulk request">
       <Title>{b.name}</Title>
@@ -80,13 +89,26 @@ export default function BulkReview() {
       <BusinessAddress
         label="Pickup origin (required)"
         value={b.pickup}
-        onChange={(pickup) => s.updateBatch({ pickup })}
+        point={b.pickupPoint}
+        onChange={(pickup, pickupPoint) => s.updateBatch({ pickup, pickupPoint })}
       />
       <Body>Input source · {b.imported ? "Spreadsheet" : "Manual entry"}</Body>
       <Body>Stops in batch · {rows.length}</Body>
+      {draft && <Body>Estimated batch fare · N$ {draft.fareNad.toFixed(2)}</Body>}
+      <LoadState state={s.saved}>
+        <ErrorText message={validation} />
+      </LoadState>
       <ErrorText message={error} />
-      <Button label="Edit stops" onPress={() => router.replace("/business/bulk-request")} />
-      <Button label="Submit batch" onPress={submit} />
+      <Button
+        disabled={busy}
+        label="Edit stops"
+        onPress={() => router.replace("/business/bulk-request")}
+      />
+      <Button
+        disabled={!draft || busy}
+        label={busy ? "Submitting…" : "Submit batch"}
+        onPress={submit}
+      />
     </Page>
   );
 }

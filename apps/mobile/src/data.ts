@@ -59,8 +59,9 @@ export type MapPoint = { lat: number; lng: number };
 export type BatchDraft = {
   name: string;
   pickup: string;
+  pickupPoint?: MapPoint;
   service: "delivery" | "errand" | "truck";
-  stops: { address: string; notes: string }[];
+  stops: { address: string; notes: string; point?: MapPoint }[];
   imported: boolean;
 };
 export const NEW_BATCH: BatchDraft = {
@@ -165,6 +166,7 @@ export type BookingDetails = {
   budget: string;
   duration: string;
   movingNotes: string;
+  cargoPhotos: string[];
   helpers: number;
 };
 export const EMPTY_DETAILS: BookingDetails = {
@@ -175,6 +177,7 @@ export const EMPTY_DETAILS: BookingDetails = {
   budget: "",
   duration: "30",
   movingNotes: "",
+  cargoPhotos: [],
   helpers: 0,
 };
 export type Errand = (typeof ERRANDS)[number];

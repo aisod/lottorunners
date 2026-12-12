@@ -1,89 +1,27 @@
-# Lotto Runners mobile app
+# Lotto Runners mobile
 
-A standalone React Native app (Expo SDK 54, Expo Router) for customers, runners and businesses. The only
-WebView is the OpenStreetMap map. It runs against a **local** Supabase, or on mock data with no database.
+The customer, runner and business apps share one Expo Router project on Expo SDK 54.
 
-You need [bun](https://bun.sh) and Expo Go for **SDK 54** on your phone.
+## Local development
 
-## Quickest start (no database)
+Use Bun in this directory. Install with `bun install` and start Metro with `bun x expo start --offline`. Scan the QR code with Expo Go for SDK 54. A development session without database settings offers an in-memory customer preview. The optional development role switcher uses preview data.
 
-From this folder:
+For connected development, follow the repository’s [local database guide](../../docs/LOCAL-DATABASE-SETUP.md). Set `EXPO_PUBLIC_SUPABASE_URL` to the local instance and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to its public client key. The phone needs to be able to reach that address. Use the computer’s private network address on Wi-Fi, or forward ports 54401 and 8081 with adb for an Android USB connection. Restart Metro after changing the settings.
 
-```powershell
-bun install
-```
+## Permissions and private photos
 
-```powershell
-bun x expo start --offline
-```
+A customer can grant foreground location access to fill the pickup or choose a pin on the map. While an assigned runner has an active job and the app is open, the app sends their location at most once every 15 seconds. The tracking map displays the last reported position.
 
-Scan the QR code with Expo Go, with the phone on the same Wi-Fi. Without a `.env.local` file the app uses mock
-data that resets on reload.
+The camera and photo picker accept runner evidence, vehicle photos and moving photos. Private uploads require a signed-in account and the [private image migration](../../supabase/migrations/20261212010000_mobile_private_images.sql). The bucket accepts JPEGs up to 5 MiB. Preview links expire after five minutes. Stored booking data contains object paths.
 
-## With the local database
+**Web admin integration.** Use the administrator’s authenticated storage client to list `<profile UUID>/runner` in `mobile-private-images`. The filenames are `portrait.jpg`, `id-front.jpg`, `id-back.jpg`, `licence.jpg`, `insurance.jpg` and `vehicle.jpg`. Read cargo paths from the moving job’s `payload.cargoPhotos`. Call `createSignedUrl(path, 300)` when opening a photo. Runner review uses the existing `update_my_runner_status` RPC. Vehicle details and the four-digit payout reference are stored under the `mobile_` keys in `profiles.documents`.
 
-1. Set up local Supabase from the repo root: [docs/LOCAL-DATABASE-SETUP.md](../../docs/LOCAL-DATABASE-SETUP.md)
-   (steps 1 to 3).
-2. **Already had a local database?** Apply the new tables and add the sample rows. Neither command deletes data:
+## Release configuration
 
-```powershell
-supabase migration up
-```
+The app name is **Lotto Runners**. Tommy must confirm `com.lottorunners.mobile` for Android and iOS before the first build. The EAS preview profile selects an internal Android APK. Production selects an Android App Bundle. Configure the intended HTTPS Supabase URL and public client key in the corresponding build environment. Release mode requires both values and disables preview sign-in. Development keeps the local database address restriction.
 
-```powershell
-Get-Content supabase/seed.sql | docker exec -i supabase_db_tmiarbdhhbvqlgawbita psql -U postgres -d postgres
-```
+Card and PayToday payments, remote push and background location are not available yet. Release signing, builds, installation and store submission require separate verification.
 
-3. In this folder, copy the env example, then fill in the anon key that `supabase status` prints:
+## Source layout
 
-```powershell
-Copy-Item .env.example .env.local
-```
-
-4. Connect the phone. Pick one:
-
-- **Android over USB** (keep the `localhost` URL). Forward both ports, then open the app:
-
-```powershell
-adb reverse tcp:54401 tcp:54401
-```
-
-```powershell
-adb reverse tcp:8081 tcp:8081
-```
-
-- **Same Wi-Fi** (iPhone or Android): set `EXPO_PUBLIC_SUPABASE_URL` to your computer's network address, for
-  example `http://192.168.1.20:54401`, and allow incoming port 54401 in your firewall for private networks only.
-
-5. Start the app. Add `--clear` after you change `.env.local`:
-
-```powershell
-bun x expo start --offline
-```
-
-Sign in with a test account such as `customer@lr.test`, `runner@lr.test` or `business@lr.test`. The password is
-`DEV_SEED_PASSWORD` in `src/lib/dev-seed.ts` at the repo root.
-
-## Not built yet
-
-Real payments, push notifications, background location, document uploads and store release builds. The app
-blocks non-local database addresses on purpose until the release setup is done.
-
-## Where things live
-
-| Path                    | What it holds                                     |
-| ----------------------- | ------------------------------------------------- |
-| `app/customer/`         | Customer sign-in, booking, tracking and wallet    |
-| `app/runner/`           | Runner onboarding, jobs and earnings              |
-| `app/business/`         | Bulk requests, invoicing and team                 |
-| `src/account.tsx`       | Sign-in, registration, password reset and roles   |
-| `src/jobs.ts`           | Job loading, updates and live changes             |
-| `src/workspace-data.ts` | Saved places, packages, notifications and company |
-| `src/store.tsx`         | `useStore()`, what screens read and change        |
-| `src/mock.ts`           | Mock data used when there is no database          |
-| `src/ui/`               | Shared buttons, cards, form fields and theme      |
-
-**Add a screen:** create a file under `app/`, wrap it in `<Screen>`, read data with `useStore()`, and open it with
-`router.push()` from `expo-router`. Keep helpers out of `app/`: every file there becomes a route.
-
-To test the **web** app on a phone, see [docs/PHONE-WEB-TESTING.md](../../docs/PHONE-WEB-TESTING.md).
+Routes live under `app/customer`, `app/runner` and `app/business`. Shared state lives in `src/store.tsx`, with account handling in `src/account.tsx` and job serialization in `src/jobs.ts`. The shared controls and theme live in `src/ui`. The map is the app’s only WebView.

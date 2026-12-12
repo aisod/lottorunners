@@ -154,7 +154,7 @@ export function CustomerHome() {
                   ]}
                   onPress={() => selectService(item)}
                 >
-                  <BrandArt name={item} size={40} />
+                  <BrandArt name={item === "truck" ? "smallTruck" : item} size={44} />
                   <Text
                     style={[
                       styles.serviceLabel,
@@ -167,6 +167,7 @@ export function CustomerHome() {
               ))}
             </View>
             <Button
+              forward
               label="See prices"
               onPress={() => {
                 selectService(service);

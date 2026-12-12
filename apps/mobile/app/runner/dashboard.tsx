@@ -1,4 +1,6 @@
 import { LoadState } from "../../src/ui/LoadState";
+import { useEffect, useRef } from "react";
+import { useIsFocused } from "@react-navigation/native";
 import { Switch } from "react-native";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
@@ -12,6 +14,18 @@ export default function RunnerDashboard() {
     (j) => j.runner === s.user.email && !["cancelled", "completed"].includes(j.status),
   );
   const next = active ? undefined : s.pendingJobs[0];
+  const focused = useIsFocused();
+  const shown = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!s.online) {
+      shown.current = undefined;
+      return;
+    }
+    if (focused && s.approval === "approved" && next && shown.current !== next.id) {
+      shown.current = next.id;
+      router.push({ pathname: "/runner/incoming-job-alert", params: { id: next.id } });
+    }
+  }, [focused, next?.id, s.online, s.approval]);
   const totals = earnings(s.runnerCompleted, s.platformFeePercent);
   return (
     <Page title="Runner dashboard">
@@ -29,11 +43,7 @@ export default function RunnerDashboard() {
             <Switch
               accessibilityLabel="Accept job offers"
               value={s.online}
-              onValueChange={(value) => {
-                s.setOnline(value);
-                if (value && next)
-                  router.push({ pathname: "/runner/incoming-job-alert", params: { id: next.id } });
-              }}
+              onValueChange={s.setOnline}
             />
           </>
         )}
@@ -56,7 +66,9 @@ export default function RunnerDashboard() {
       ) : next && s.online && s.approval === "approved" ? (
         <Choice
           label={s.services[next.service].label}
-          detail={next.from + " → " + next.to + " · N$ " + next.fareNad.toFixed(2)}
+          detail={
+            next.from + " → " + next.to + " · N$ " + netFare(next, s.platformFeePercent).toFixed(2)
+          }
           onPress={() =>
             router.push({ pathname: "/runner/incoming-job-alert", params: { id: next.id } })
           }

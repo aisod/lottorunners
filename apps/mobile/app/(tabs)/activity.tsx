@@ -1,17 +1,18 @@
+import { PhotoPreview } from "../../src/components/PrivatePhoto";
 import { EmptyState, SectionTitle, Card, StatusPill, ListRow } from "../../src/ui";
 import { JobCard } from "../../src/components/JobCard";
-import type { Job } from "../../src/data";
+import { EMPTY_DETAILS, type Job } from "../../src/data";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Body, Screen, Button } from "../../src/ui";
 import { Page } from "../../src/ui/Forms";
 
 function CustomerActivity({ jobs }: { jobs: Job[] }) {
-  const { services, setStops, selectService } = useStore();
+  const { services, setStops, selectService, updateDetails } = useStore();
   const history = jobs.filter((j) => j.status === "completed" || j.status === "cancelled");
   const active = jobs.filter((j) => j.status !== "completed" && j.status !== "cancelled");
   return (
-    <Page title="Activity">
+    <Page title="Your bookings">
       {jobs.length === 0 && (
         <EmptyState
           icon="navigate-outline"
@@ -27,11 +28,12 @@ function CustomerActivity({ jobs }: { jobs: Job[] }) {
           <Card key={job.id} variant="tinted">
             <StatusPill status={job.status} />
             <ListRow
-              title={services[job.service].label}
+              title={job.variant || services[job.service].label}
               subtitle={job.from + " → " + job.to}
               value={"N$ " + job.fareNad.toFixed(2)}
             />
             <Button
+              forward
               label={scheduled ? "View schedule" : "Track booking"}
               onPress={() =>
                 router.push({
@@ -56,6 +58,9 @@ function CustomerActivity({ jobs }: { jobs: Job[] }) {
               subtitle={job.from + " → " + job.to}
               value={"N$ " + job.fareNad.toFixed(2)}
             />
+            {job.details?.cargoPhotos.map((path, i) => (
+              <PhotoPreview key={path} path={path} label={"Cargo photo " + (i + 1)} />
+            ))}
             {!!date && <Body muted>{new Date(date).toLocaleDateString()}</Body>}
             {job.status === "completed" &&
               (job.rating ? (
@@ -74,6 +79,7 @@ function CustomerActivity({ jobs }: { jobs: Job[] }) {
                 variant="subtle"
                 label="Use this route"
                 onPress={() => {
+                  updateDetails(EMPTY_DETAILS);
                   setStops(job.stops!);
                   selectService(job.service);
                   router.navigate("/");

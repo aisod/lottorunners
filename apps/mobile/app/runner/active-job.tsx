@@ -1,10 +1,10 @@
 import { LoadState } from "../../src/ui/LoadState";
 import { StatusPill } from "../../src/ui";
 import { useState } from "react";
-import { Linking } from "react-native";
+import { JobCall } from "../../src/components/JobCall";
 import { router, useLocalSearchParams } from "expo-router";
 import { useStore } from "../../src/store";
-import { Page, Choice } from "../../src/ui/Forms";
+import { Page, Choice, ErrorText, useAction } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
 import { Map } from "../../src/components/Map";
 export default function ActiveJob() {
@@ -15,8 +15,11 @@ export default function ActiveJob() {
       j.runner === s.user.email &&
       (id ? j.id === id : j.status !== "completed" && j.status !== "cancelled"),
   );
-  const [notice, setNotice] = useState("");
   const [preview, setPreview] = useState(false);
+  const actionState = useAction(async () => {
+    if (!job || !(await s.advanceJob(job.id, job.status)))
+      throw new Error("Job could not be updated. Check its status and try again.");
+  }, "Could not update job.");
   if (!job || job.status === "completed" || job.status === "cancelled")
     return (
       <Page title="Active job">
@@ -49,10 +52,18 @@ export default function ActiveJob() {
             ? (job.routeStops?.[stop - 1]?.point ?? job.stops?.destination?.point)
             : job.stops?.pickup?.point) ?? s.home.point
         }
-        runners={s.locationFor(job.runner)}
+        runners={s.locationFor(job.runner, job.acceptedAt ?? job.createdAt)}
       />
       <LoadState state={s.locationState} />
-      <Body muted>Device GPS unavailable · Dispatch route</Body>
+      <Body muted>Background location · Not available yet</Body>
+      <Body muted>
+        {s.publishing.message || "Location sharing requires a signed-in runner and an active job."}
+      </Body>
+      {s.publishing.message &&
+      !s.publishing.message.startsWith("Sharing") &&
+      !s.publishing.message.startsWith("Waiting") ? (
+        <Button variant="secondary" label="Retry location" onPress={s.publishing.retry} />
+      ) : null}
       <Choice
         label={preview ? "Return to pickup" : "Preview destination"}
         detail={preview ? drop : job.from}
@@ -67,28 +78,13 @@ export default function ActiveJob() {
         </Body>
         {!!job.stopNotes?.[stop - 1] && <Body>{job.stopNotes[stop - 1]}</Body>}
       </Card>
-      {["Chat", "Call"].map((label) => (
-        <Choice
-          key={label}
-          label={label}
-          detail={job.customerPhone ?? "Customer phone unavailable"}
-          onPress={() => {
-            if (!job.customerPhone) return setNotice("Customer phone unavailable.");
-            Linking.openURL((label === "Call" ? "tel:" : "sms:") + job.customerPhone).catch(() =>
-              setNotice("Contact app unavailable."),
-            );
-          }}
-        />
-      ))}
-      {job.status === "in_progress" && (
-        <Choice
-          label="Add proof photo"
-          detail="Upload placeholder"
-          onPress={() => setNotice("Camera and proof uploads are unavailable.")}
-        />
-      )}
-      <Body>{notice}</Body>
-      <Button label={action} onPress={() => s.advanceJob(job.id, job.status)} />
+      <JobCall job={job} />
+      <ErrorText message={actionState.error} />
+      <Button
+        label={actionState.busy ? "Updating…" : action}
+        disabled={actionState.busy}
+        onPress={actionState.run}
+      />
     </Page>
   );
 }

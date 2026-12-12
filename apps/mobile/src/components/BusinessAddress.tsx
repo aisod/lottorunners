@@ -1,3 +1,7 @@
+import type { MapPoint } from "../data";
+import { Map } from "./Map";
+import { Button, Body } from "../ui";
+import { Keyboard } from "react-native";
 import { LoadState } from "../ui/LoadState";
 import { useState } from "react";
 import { useStore } from "../store";
@@ -6,14 +10,20 @@ import { View } from "react-native";
 export function BusinessAddress({
   label,
   value,
+  point,
   onChange,
 }: {
   label: string;
   value: string;
-  onChange: (value: string) => void;
+  point?: MapPoint;
+  onChange: (value: string, point?: MapPoint) => void;
 }) {
-  const { places, saved } = useStore();
+  const { places, saved, home } = useStore();
   const [open, setOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const matches = places.filter((p) =>
+    (p.label + " " + p.nickname).toLowerCase().includes(value.trim().toLowerCase()),
+  );
   return (
     <View>
       <Field
@@ -25,25 +35,58 @@ export function BusinessAddress({
           setOpen(true);
         }}
       />
+      <Button
+        variant="subtle"
+        label={mapOpen ? "Close map" : point ? "Adjust pin" : "Choose on map"}
+        onPress={() => {
+          Keyboard.dismiss();
+          setMapOpen(!mapOpen);
+          setOpen(false);
+        }}
+      />
+      {mapOpen && (
+        <>
+          <Body muted>Tap the location for {label.toLowerCase()}.</Body>
+          <Map
+            height={208}
+            center={point ?? home.point}
+            runners={[]}
+            onPick={(position) => {
+              onChange(
+                value.trim() || position.lat.toFixed(5) + ", " + position.lng.toFixed(5),
+                position,
+              );
+              setMapOpen(false);
+              setOpen(false);
+            }}
+          />
+        </>
+      )}
       {open && (
         <LoadState
           state={saved}
-          empty={!places.length && "Save a dispatch address in Business settings."}
-        />
-      )}
-      {open &&
-        places
-          .filter((p) => p.label.toLowerCase().includes(value.trim().toLowerCase()))
-          .map((p) => (
+          empty={
+            !matches.length &&
+            (places.length
+              ? "No matching saved addresses."
+              : "Choose a pin or save a dispatch address in Business settings.")
+          }
+        >
+          {matches.map((p) => (
             <Choice
               key={p.id}
               label={p.label}
+              detail={p.nickname}
               onPress={() => {
-                onChange(p.label);
+                onChange(p.label, p.point);
+                setMapOpen(false);
+                Keyboard.dismiss();
                 setOpen(false);
               }}
             />
           ))}
+        </LoadState>
+      )}
     </View>
   );
 }

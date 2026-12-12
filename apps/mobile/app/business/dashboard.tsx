@@ -23,12 +23,12 @@ export default function BusinessDashboard() {
         <>
           <Map
             center={active.stops?.pickup?.point ?? s.home.point}
-            runners={s.locationFor(active.runner)}
+            runners={s.locationFor(active.runner, active.acceptedAt ?? active.createdAt)}
           />
           <LoadState state={s.locationState} />
           <Body>
             {s.account.configured
-              ? s.locationFor(active.runner).length
+              ? s.locationFor(active.runner, active.acceptedAt ?? active.createdAt).length
                 ? "Last reported location"
                 : "Location unavailable"
               : "Demo location"}{" "}

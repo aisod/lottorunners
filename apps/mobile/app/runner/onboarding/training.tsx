@@ -38,7 +38,7 @@ export default function Training() {
       />
       <ErrorText message={error} />
       <Button
-        label="Submit for verification"
+        label="Review application"
         onPress={() =>
           s.standards && s.consent
             ? router.push("/runner/onboarding/verification")

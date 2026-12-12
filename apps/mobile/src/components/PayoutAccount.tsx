@@ -22,7 +22,9 @@ export function PayoutAccount({
         value={suffix}
         onChangeText={(text) => onChange(digitsOnly(text).slice(0, 4))}
       />
-      <Body muted>Bank verification and payouts are unavailable.</Body>
+      <Body muted>
+        This suffix is for reference. Bank verification and payouts · Not available yet.
+      </Body>
     </Card>
   );
 }

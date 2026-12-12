@@ -116,7 +116,7 @@ export default function SignIn() {
           />
         </View>
       )}
-      {!account.configured && (
+      {__DEV__ && !account.configured && (
         <Body muted>
           Sign-in requires a local server connection. You can explore the customer preview below.
         </Body>
@@ -138,7 +138,7 @@ export default function SignIn() {
       />
       <View style={styles.links}>
         <EntryLink label="Create an account" onPress={() => router.push("/customer/welcome")} />
-        {!account.configured && (
+        {__DEV__ && !account.configured && (
           <EntryLink label="Customer preview" onPress={() => account.setMockSignedIn(true)} />
         )}
       </View>

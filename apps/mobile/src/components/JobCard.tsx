@@ -3,7 +3,7 @@ import type { Job } from "../data";
 import { useStore } from "../store";
 
 export function JobCard({ job, onAdvance }: { job: Job; onAdvance?: () => void }) {
-  const { services, statusLabels } = useStore();
+  const { services } = useStore();
   return (
     <Card>
       <Body>

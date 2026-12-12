@@ -12,7 +12,7 @@ export default function Invoicing() {
         <Body>N$ {r.mtdSpend.toFixed(2)}</Body>
         <Body>All-time dispatch value · N$ {r.total.toFixed(2)}</Body>
       </Card>
-      <Title>Invoice history</Title>
+      <Title>Monthly estimates</Title>
       {!periods.length && (
         <EmptyState message="Monthly statements appear after your first dispatch." />
       )}
@@ -26,7 +26,7 @@ export default function Invoicing() {
               {new Date(y, m, 0).toLocaleDateString()}
             </Body>
             <Body>N$ {amount.toFixed(2)} · Estimated</Body>
-            <Body muted>Export unavailable</Body>
+            <Body muted>Invoice export · Not available yet</Body>
           </Card>
         );
       })}
