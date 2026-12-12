@@ -3,7 +3,11 @@ import { useStore } from "./store";
 
 export function useBookingQuote(service: ServiceType | null, stops?: Stops) {
   const s = useStore();
-  return bookingQuote(service, stops ?? s.stops, s.details, s.truck.base, s.rates, s.helperFee);
+  const route = stops ?? s.stops;
+  return {
+    ...bookingQuote(service, route, s.details, s.truck.base, s.rates, s.helperFee),
+    hasRoute: Boolean(route.pickup && route.destination),
+  };
 }
 export function bookingQuote(
   service: ServiceType | null,

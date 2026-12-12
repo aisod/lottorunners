@@ -3,12 +3,11 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice, Field, ErrorText } from "../../src/ui/Forms";
-import { Button, Title, Body } from "../../src/ui";
+import { SectionTitle } from "../../src/ui";
 import { RouteStops } from "../../src/components/RouteStops";
 export default function DeliveryRequest() {
   const s = useStore();
   const [error, setError] = useState("");
-  const [help, setHelp] = useState(false);
   function submit() {
     const errors = [];
     if (!s.stops.pickup) errors.push("Choose a pickup from search (or set a pin on the home map).");
@@ -25,15 +24,8 @@ export default function DeliveryRequest() {
       step="Step 1 of 2"
       footer={<BookingFareBar service="delivery" label="Review delivery" onPress={submit} />}
     >
-      <Button label="Help" onPress={() => setHelp(!help)} />
-      {help && (
-        <Body>
-          Enter pickup and drop-off addresses, choose package size, then continue to review and
-          confirm your booking.
-        </Body>
-      )}
       <RouteStops stops={s.stops} onChange={s.setStops} />
-      <Title>Package Size</Title>
+      <SectionTitle>Package size</SectionTitle>
       {["Document", "Small Box", "Medium Box"].map((size) => (
         <Choice
           key={size}
@@ -44,13 +36,12 @@ export default function DeliveryRequest() {
       ))}
       <Field
         multiline
-        label="Special Delivery Instructions"
-        placeholder="Gate code, floor number, or specific delivery handling instructions..."
+        label="Delivery instructions (required)"
+        placeholder="Describe the parcel and where to hand it over."
         value={s.details.instructions}
         onChangeText={(instructions) => s.updateDetails({ instructions })}
       />
       <ErrorText message={error} />
-      <Body muted>Transparent pricing. No hidden fees.</Body>
     </Page>
   );
 }

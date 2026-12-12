@@ -3,7 +3,7 @@ import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Field, ErrorText } from "../../src/ui/Forms";
-import { Button, Title, Body } from "../../src/ui";
+import { Title, Body } from "../../src/ui";
 
 export default function ErrandDetails() {
   const s = useStore();
@@ -46,14 +46,20 @@ export default function ErrandDetails() {
         onChangeText={(task) => s.updateDetails({ task })}
       />
       <Field
-        label="Budget estimate (N$)"
+        label={
+          s.errand.id === "personal_shopper" ? "Budget in N$ (required)" : "Budget in N$ (optional)"
+        }
         placeholder="0.00"
         keyboardType="decimal-pad"
         value={d.budget}
         onChangeText={(budget) => s.updateDetails({ budget })}
       />
       <Field
-        label="Expected duration (minutes)"
+        label={
+          s.errand.id === "queue_sitting"
+            ? "Waiting time in minutes (required)"
+            : "Duration in minutes (optional)"
+        }
         keyboardType="number-pad"
         value={d.duration}
         onChangeText={(duration) => s.updateDetails({ duration })}

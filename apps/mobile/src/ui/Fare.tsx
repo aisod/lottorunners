@@ -1,3 +1,4 @@
+import { useWindowDimensions, View } from "react-native";
 import { Body, Button, Card, SectionTitle, ListRow } from "./index";
 import type { ServiceType, Stops } from "../data";
 import { useBookingQuote } from "../quote";
@@ -13,23 +14,47 @@ export function BookingFareBar({
   onPress: () => void;
 }) {
   const quote = useBookingQuote(service, stops);
-  return <FareBar amount={quote.total} label={label} onPress={onPress} />;
+  return (
+    <FareBar
+      caption={quote.hasRoute ? "Estimated fare" : "Starting fare"}
+      amount={quote.hasRoute ? quote.total : quote.base}
+      label={label}
+      onPress={onPress}
+    />
+  );
 }
-export const money = (value: number) => "N$ " + value.toFixed(2);
+const money = (value: number) => "N$ " + value.toFixed(2);
 export function FareBar({
   amount,
   label,
   onPress,
+  disabled = false,
+  caption = "Estimated fare",
 }: {
   amount: number;
+  disabled?: boolean;
+  caption?: string;
   label: string;
   onPress: () => void;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const horizontal = width >= 360 && fontScale <= 1.2;
   return (
-    <>
-      <Body>Estimated fare · {money(amount)}</Body>
-      <Button label={label} onPress={onPress} />
-    </>
+    <View
+      style={{
+        flexDirection: horizontal ? "row" : "column",
+        alignItems: horizontal ? "center" : "stretch",
+        gap: 12,
+      }}
+    >
+      <View style={horizontal && { flex: 1 }}>
+        <Body muted>{caption}</Body>
+        <SectionTitle>{money(amount)}</SectionTitle>
+      </View>
+      <View style={horizontal && { flex: 1 }}>
+        <Button label={label} disabled={disabled} onPress={onPress} />
+      </View>
+    </View>
   );
 }
 export function FareCard({

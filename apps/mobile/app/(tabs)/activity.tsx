@@ -11,7 +11,7 @@ function CustomerActivity({ jobs }: { jobs: Job[] }) {
   const history = jobs.filter((j) => j.status === "completed" || j.status === "cancelled");
   const active = jobs.filter((j) => j.status !== "completed" && j.status !== "cancelled");
   return (
-    <Page title="Activity">
+    <Page title="Your bookings">
       {jobs.length === 0 && (
         <EmptyState
           icon="navigate-outline"
@@ -27,11 +27,12 @@ function CustomerActivity({ jobs }: { jobs: Job[] }) {
           <Card key={job.id} variant="tinted">
             <StatusPill status={job.status} />
             <ListRow
-              title={services[job.service].label}
+              title={job.variant || services[job.service].label}
               subtitle={job.from + " → " + job.to}
               value={"N$ " + job.fareNad.toFixed(2)}
             />
             <Button
+              forward
               label={scheduled ? "View schedule" : "Track booking"}
               onPress={() =>
                 router.push({

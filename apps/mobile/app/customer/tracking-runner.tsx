@@ -19,9 +19,9 @@ export default function TrackingRunner() {
   if (job.status === "pending")
     return <Redirect href={{ pathname: "/customer/matching-runner", params: { id: job.id } }} />;
   return (
-    <Page title="Lotto Runners">
+    <Page title="Track your booking">
       <StatusPill status={job.status} />
-      <Body>Task #{job.id}</Body>
+      <Body muted>Booking {job.id}</Body>
       <Map
         center={job.stops?.pickup?.point ?? s.home.point}
         runners={s.locationFor(job.runner)}
@@ -62,12 +62,10 @@ export default function TrackingRunner() {
         />
       </Sheet>
       <Card>
-        <Title>Assigned task</Title>
-        <Body>{s.services[job.service].label}</Body>
+        <Title>{s.services[job.service].label}</Title>
         <Body>Pickup · {job.from}</Body>
         <Body>Destination · {job.to}</Body>
       </Card>
-      <Body>Waiting for the runner to complete the job</Body>
       <Body>You can rate your runner after they mark the service complete.</Body>
       <Button
         label="Share tracking link"

@@ -1,35 +1,24 @@
-import { useEffect } from "react";
-import { router } from "expo-router";
-import { useStore } from "../../src/store";
-import { Page } from "../../src/ui/Forms";
-import { Body } from "../../src/ui";
+import { Redirect } from "expo-router";
 import { useCustomerJob } from "../../src/customer-job";
+
 export default function LiveJobTracking() {
-  const s = useStore();
   const job = useCustomerJob();
-  useEffect(() => {
-    if (!job || job.status === "cancelled") {
-      router.replace("/");
-      return;
-    }
-    const pathname =
-      job.status === "completed"
-        ? "/customer/rate-runner"
-        : job.status === "pending"
-          ? "/customer/matching-runner"
-          : "/customer/tracking-runner";
-    const timer = setTimeout(
-      () => router.replace({ pathname, params: { id: job.id } }),
-      job.status === "pending" || job.status === "completed" ? 0 : 1200,
+  if (!job || job.status === "cancelled") return <Redirect href="/activity" />;
+
+  if (job.status === "completed")
+    return <Redirect href={{ pathname: "/customer/rate-runner", params: { id: job.id } }} />;
+
+  if (job.status === "pending") {
+    const scheduled = job.scheduledAt != null && job.scheduledAt > Date.now();
+    return (
+      <Redirect
+        href={{
+          pathname: scheduled ? "/customer/scheduled-booking" : "/customer/matching-runner",
+          params: { id: job.id },
+        }}
+      />
     );
-    return () => clearTimeout(timer);
-  }, [job]);
-  return (
-    <Page title="Live job tracking">
-      <Body>{job ? s.statusLabels[job.status] : "Syncing your request…"}</Body>
-      {job && job.status !== "pending" && (
-        <Body>Runner: {job.runnerName ?? job.runner ?? "Assigned runner"}</Body>
-      )}
-    </Page>
-  );
+  }
+
+  return <Redirect href={{ pathname: "/customer/tracking-runner", params: { id: job.id } }} />;
 }
