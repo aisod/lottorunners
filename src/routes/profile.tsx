@@ -4,6 +4,7 @@ import { BottomTabBar } from "@/components/bottom-tab-bar";
 import { CustomerPageShell } from "@/components/customer-page-shell";
 import { Button } from "@/components/ui/button";
 import { RoleSwitcher } from "@/components/role-switcher";
+import { NotificationLink } from "@/components/notification-center";
 import logo from "@/assets/lotto-runners-logo.png";
 import { getAuthSession } from "@/lib/auth-session";
 import { getUserDisplayName, getUserPhone, updateUserPhone } from "@/lib/auth-users";
@@ -62,7 +63,7 @@ export function CustomerProfilePage() {
           </svg>
         </Link>
         <h1 className="flex-1 text-center font-display text-lg font-bold text-primary">Profile</h1>
-        <div className="h-9 w-9" />
+        <NotificationLink compact />
       </header>
 
       <div className="p-4">

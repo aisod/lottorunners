@@ -3,6 +3,7 @@ import { ArrowLeft, Banknote, Car, CheckCircle2, Package, ShieldCheck, ShoppingB
 import { useMemo } from "react";
 import { RunnerBottomNav } from "@/components/runner-bottom-nav";
 import { RoleSwitcher } from "@/components/role-switcher";
+import { NotificationLink } from "@/components/notification-center";
 import { RunnerProfileAvatar } from "@/components/runner-profile-avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -50,6 +51,7 @@ function RunnerSettingsPage() {
 
       <main className="mx-auto max-w-lg space-y-6 px-5 py-6">
         <RoleSwitcher />
+        <NotificationLink />
         <section className="rounded-3xl border bg-card p-5">
           <div className="flex items-center gap-4">
             <RunnerProfileAvatar size="lg" />

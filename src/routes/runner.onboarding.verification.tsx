@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Bell, Check, GraduationCap, Headset, XCircle } from "lucide-react";
+import { Check, GraduationCap, Headset, XCircle } from "lucide-react";
+import { NotificationLink } from "@/components/notification-center";
 import { useEffect, useState } from "react";
 import { RunnerOnboardingProgress } from "@/components/runner-onboarding-progress";
 import { RunnerProfileAvatar } from "@/components/runner-profile-avatar";
@@ -53,16 +54,7 @@ function RunnerOnboardingVerificationPage() {
           <RunnerProfileAvatar size="sm" />
           <h1 className="text-lg font-bold text-primary">Runner setup</h1>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          type="button"
-          aria-label="Notifications"
-          disabled
-          title="Notifications are not available yet"
-        >
-          <Bell className="h-5 w-5 text-primary opacity-50" />
-        </Button>
+        <NotificationLink compact />
       </header>
 
       <main className="mx-auto w-full max-w-2xl flex-1 space-y-6 px-5 py-8">

@@ -11,10 +11,10 @@ export default function Wallet() {
       <ListRow
         icon="receipt-outline"
         title="Booking payments"
-        subtitle="View fares and payment history"
+        subtitle="View fares, checkout and payment history"
         onPress={() => router.push("/customer/payments")}
       />
-      <Body muted>Card payments, PayToday and wallet top-ups · Not available yet</Body>
+      <Body muted>Live card payments and wallet top-ups are off.</Body>
     </Page>
   );
 }

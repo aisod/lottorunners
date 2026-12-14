@@ -224,6 +224,7 @@ export type VerifyOutcome =
   | "pending"
   | "failed"
   | "amount_mismatch"
+  | "expired"
   | "closed"
   | "no_provider_token";
 
@@ -292,7 +293,7 @@ export function createPaymentService(deps: {
     }
   }
 
-  async function verifyPayment(ref: string): Promise<VerifyPaymentResult> {
+  async function verifyPayment(ref: string, now = clock()): Promise<VerifyPaymentResult> {
     const payment = await repository.getPaymentByRef(ref);
     if (!payment) throw new PaymentError("payment_not_found", "Payment not found.");
 
@@ -330,9 +331,31 @@ export function createPaymentService(deps: {
       if (!amountsMatch(lookup.amountNad, payment.amountNad)) {
         return { payment, outcome: "amount_mismatch", changed: false };
       }
-      return settle("completed", "completed", clock());
+      const others = await repository.listPaymentsForJob(payment.jobId);
+      const conflicts = others.some(
+        (other) =>
+          other.id !== payment.id &&
+          (other.status === "completed" || other.status === "processing") &&
+          (other.paymentType === payment.paymentType ||
+            other.paymentType === "full" ||
+            payment.paymentType === "full"),
+      );
+      if (conflicts) throw new PaymentError("already_paid", "This job is already paid.");
+      return settle("completed", "completed", now);
     }
     if (lookup.status === "failed") return settle("failed", "failed");
+    if (
+      payment.status === "pending" &&
+      now.getTime() - payment.createdAt.getTime() >= PAYMENT_INTENT_TTL_MS
+    ) {
+      const expired = await repository.transitionStatus(payment.id, ["pending"], "expired");
+      if (expired) return { payment: expired, outcome: "expired", changed: true };
+      return {
+        payment: (await repository.getPaymentByRef(ref)) ?? payment,
+        outcome: "closed",
+        changed: false,
+      };
+    }
     return { payment, outcome: "pending", changed: false };
   }
 
@@ -346,7 +369,7 @@ export function createPaymentService(deps: {
       if (payment.providerToken) {
         let outcome: VerifyOutcome;
         try {
-          outcome = (await verifyPayment(payment.ref)).outcome;
+          outcome = (await verifyPayment(payment.ref, now)).outcome;
         } catch (error) {
           // Never expire a payment we could not check: the customer may have paid.
           result.skipped.push({ ref: payment.ref, reason: (error as Error).message });
@@ -360,6 +383,7 @@ export function createPaymentService(deps: {
           result.skipped.push({ ref: payment.ref, reason: "amount_mismatch" });
           continue;
         }
+        if (outcome === "expired") result.expired.push(payment.ref);
         if (outcome !== "pending") continue;
       }
       const expired = await repository.transitionStatus(payment.id, ["pending"], "expired");

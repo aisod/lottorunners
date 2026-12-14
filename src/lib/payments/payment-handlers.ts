@@ -205,6 +205,12 @@ async function requireVisiblePayment(
   if (!payment || (normalizeEmail(payment.customerEmail) !== caller.email && !caller.isAdmin)) {
     throw new PaymentError("payment_not_found", "Payment not found.");
   }
+  if (!caller.isAdmin) {
+    const job = await store.getJob(payment.jobId);
+    if (!job || !callerOwnsJob(job, caller.email)) {
+      throw new PaymentError("payment_not_found", "Payment not found.");
+    }
+  }
   return payment;
 }
 

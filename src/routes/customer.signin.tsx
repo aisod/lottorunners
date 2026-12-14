@@ -6,6 +6,7 @@ import { AuthField } from "@/components/auth-field";
 import { CustomerPageShell } from "@/components/customer-page-shell";
 import { Button } from "@/components/ui/button";
 import { canRunClientAuthGuard } from "@/lib/auth/client-only-guard";
+import { sendEmailCode } from "@/lib/auth/email-code";
 import { ensureSupabaseAuthSession, isCloudAuthAbsent } from "@/lib/auth/ensure-session";
 import { clearAuthSession, clearPendingAuth, getAuthSession } from "@/lib/auth-session";
 import { loginUser } from "@/lib/auth-users";
@@ -68,6 +69,20 @@ function CustomerSignInPage() {
   const [submitting, setSubmitting] = useState(false);
   const sessionNotice =
     reason === "session_expired" ? sessionExpiredNotice(role) : null;
+
+  async function sendCode() {
+    if (submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const result = await sendEmailCode(email, "magiclink");
+      await navigate({ to: result.homePath });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not send a sign-in code.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   const signIn = () => {
     if (submitting) return;
@@ -140,6 +155,17 @@ function CustomerSignInPage() {
             >
               {submitting ? "Signing in…" : "Sign in"}
             </Button>
+
+            {isSupabaseConfigured() && (
+              <Button
+                className="h-12 w-full text-base"
+                variant="outline"
+                disabled={submitting}
+                onClick={sendCode}
+              >
+                Email me a sign-in code
+              </Button>
+            )}
 
             <p className="text-center text-sm text-muted-foreground">
               Don&apos;t have an account?{" "}

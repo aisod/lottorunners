@@ -40,21 +40,7 @@ function CustomerResetPasswordPage() {
     let cancelled = false;
 
     const bootstrap = async () => {
-      const url = new URL(window.location.href);
-      const code = url.searchParams.get("code");
-      if (code) {
-        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-        if (cancelled) return;
-        if (exchangeError) {
-          setError(exchangeError.message);
-          setCheckingSession(false);
-          return;
-        }
-        url.searchParams.delete("code");
-        const nextSearch = url.searchParams.toString();
-        window.history.replaceState({}, "", `${url.pathname}${nextSearch ? `?${nextSearch}` : ""}`);
-      }
-
+      // detectSessionInUrl already exchanges PKCE links. Avoid consuming a link twice.
       const { data } = await supabase.auth.getSession();
       if (cancelled) return;
       setSessionReady(Boolean(data.session?.access_token));

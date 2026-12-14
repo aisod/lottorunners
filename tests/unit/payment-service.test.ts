@@ -94,6 +94,23 @@ describe("payment service", () => {
   }
 
   describe("createPaymentForJob", () => {
+    it("expires a checkout abandoned for 30 minutes when the customer returns", async () => {
+      repository.addJob(job());
+      const created = await pay("full");
+      now = new Date(T0.getTime() + 30 * 60_000);
+      expect((await service.verifyPayment(created.payment.ref)).payment.status).toBe("expired");
+    });
+
+    it("does not settle a pending full checkout after a first half settles", async () => {
+      repository.addJob(job());
+      const full = await pay("full");
+      await payAndComplete("first_half");
+      provider.markPaid(full.payment.providerToken!);
+      await expect(service.verifyPayment(full.payment.ref)).rejects.toMatchObject({
+        code: "already_paid",
+      });
+    });
+
     it("creates a pending payment with a server-computed amount and returns the checkout URL", async () => {
       repository.addJob(job());
       const result = await pay("full");

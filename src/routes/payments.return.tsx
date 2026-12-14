@@ -5,7 +5,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatPaymentAmount, paymentStatusDisplay } from "@/lib/payments/payment-display";
-import { verifyPayment } from "@/lib/payments/payments.functions";
+import { verifyPayment } from "@/lib/payments/api-client";
 import type { PaymentStatus } from "@/lib/payments/types";
 
 /**
@@ -32,9 +32,9 @@ const RESULT_COPY: Record<
   success: { title: "Payment received", body: "Thank you. Your payment is confirmed." },
   pending: {
     title: "Still pending",
-    body: "We have not had confirmation yet. If you finished paying, check again in a moment.",
+    body: "If you left checkout early, the unpaid request expires after 30 minutes. If you paid, check again before retrying.",
   },
-  failed: { title: "Payment failed", body: "No money was taken. You can try again." },
+  failed: { title: "Payment failed", body: "Return to payments to try again." },
   neutral: { title: "Payment closed", body: "This payment is no longer open." },
 };
 
@@ -49,7 +49,7 @@ function PaymentReturnPage() {
     }
     setState({ kind: "checking" });
     try {
-      const result = await verifyPayment({ data: { ref } });
+      const result = await verifyPayment(ref);
       setState({ kind: "done", status: result.status, amountNad: result.amountNad });
     } catch (error) {
       const message = error instanceof Error && error.message ? error.message : "";

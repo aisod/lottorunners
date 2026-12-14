@@ -1,16 +1,18 @@
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import logo from "@/assets/lotto-runners-logo.png";
+import { CustomerPageShell } from "@/components/customer-page-shell";
+import { Button } from "@/components/ui/button";
 import {
-  clearPendingAuth,
-  getPendingAuthRole,
-  setAuthSession,
-} from "@/lib/auth-session";
-import { isLocalDevAuthAllowed } from "@/lib/supabase/config";
-import {
-  getRoleHomePath,
-  setCustomerOnboarded,
-} from "@/lib/store";
+  clearChallenge,
+  pendingChallenge,
+  sendEmailCode,
+  verifyEmailCode,
+} from "@/lib/auth/email-code";
+import { getAuthSession } from "@/lib/auth-session";
+import { refreshAuthSessionFromProfile } from "@/lib/auth-users";
+import { getRoleHomePath } from "@/lib/store";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const Route = createFileRoute("/auth/verify")({
   beforeLoad: () => {
@@ -18,98 +20,146 @@ export const Route = createFileRoute("/auth/verify")({
   },
 });
 
+async function verifiedHome() {
+  if (!(await refreshAuthSessionFromProfile(true))) return null;
+  const session = getAuthSession();
+  return session && getRoleHomePath(session.activeRole);
+}
+
 export function CustomerVerifyPage() {
-  const nav = useNavigate();
-  const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
-  const [seconds, setSeconds] = useState(54);
-  const inputs = useRef<Array<HTMLInputElement | null>>([]);
-  const loginRole = getPendingAuthRole() ?? "customer";
+  const navigate = useNavigate();
+  const [challenge, setChallenge] = useState(pendingChallenge);
+  const [digits, setDigits] = useState("");
+  const [seconds, setSeconds] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const configured = isSupabaseConfigured();
 
   useEffect(() => {
-    if (seconds <= 0) return;
-    const t = setTimeout(() => setSeconds((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [seconds]);
+    if (!challenge) return;
+    const tick = () => setSeconds(Math.max(0, Math.ceil((challenge.resendAt - Date.now()) / 1000)));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [challenge]);
 
-  const setAt = (i: number, v: string) => {
-    const c = v.replace(/\D/g, "").slice(0, 1);
-    const next = [...digits];
-    next[i] = c;
-    setDigits(next);
-    if (c && i < 5) inputs.current[i + 1]?.focus();
-  };
+  useEffect(() => {
+    // Supabase consumes the confirmation or magic link automatically in this browser.
+    if (!configured || challenge?.purpose === "recovery") return;
+    let active = true;
+    void verifiedHome()
+      .then((home) => {
+        if (!active || !home) return;
+        clearChallenge();
+        return navigate({ to: home, replace: true });
+      })
+      .catch(() => {
+        if (active) setError("Unable to open your account. Try signing in again.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [challenge, configured, navigate]);
 
-  const code = digits.join("");
-  const valid = code.length === 6;
+  async function submit(resend: boolean) {
+    if (busy || !challenge || (resend && Date.now() < challenge.resendAt)) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      if (resend) {
+        await sendEmailCode(challenge.email, challenge.purpose);
+        setChallenge(pendingChallenge());
+        setDigits("");
+        setNotice("Check your inbox for a new code.");
+        return;
+      }
+      const purpose = await verifyEmailCode(digits);
+      const home = purpose === "recovery" ? "/customer/reset-password" : await verifiedHome();
+      if (!home) throw new Error("Email verified. Please sign in again to load your profile.");
+      await navigate({ to: home, replace: true });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Verification failed. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-background px-6 py-10">
-      <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-border bg-card shadow-sm">
-        <img src={logo} alt="Lotto Runners" className="h-14 w-14 object-contain" />
-      </div>
-
-      <h1 className="mt-6 text-center text-3xl font-black tracking-tight">Verify your account</h1>
-      <p className="mt-2 text-center text-sm text-muted-foreground">
-        We&apos;ve sent a 6-digit code to{" "}
-        <span className="font-semibold text-foreground">+264 81 ••• ••••</span>
-      </p>
-
-      <div className="mt-8 w-full max-w-sm rounded-3xl border border-border bg-card p-5">
-        <div className="flex justify-between gap-2">
-          {digits.map((d, i) => (
+    <CustomerPageShell width="sm" variant="auth">
+      <div className="mx-2 space-y-5 rounded-3xl border border-border bg-card p-6 text-center shadow-lg">
+        <img src={logo} alt="Lotto Runners" className="mx-auto h-20 w-20 object-contain" />
+        <h1 className="text-2xl font-bold tracking-tight">Verify your account</h1>
+        {configured && challenge ? (
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit(false);
+            }}
+          >
+            <p className="text-sm text-muted-foreground">
+              Enter the 6-digit code sent to{" "}
+              <strong className="break-all text-foreground">{challenge.email}</strong> or open the
+              link in your email.
+            </p>
+            <label htmlFor="email-code" className="sr-only">
+              Verification code
+            </label>
             <input
-              key={i}
-              ref={(el) => { inputs.current[i] = el; }}
-              value={d}
-              onChange={(e) => setAt(i, e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Backspace" && !digits[i] && i > 0) inputs.current[i - 1]?.focus();
-              }}
+              id="email-code"
+              value={digits}
+              onChange={(event) => setDigits(event.target.value.replace(/\D/g, "").slice(0, 6))}
               inputMode="numeric"
-              maxLength={1}
-              className="h-14 w-12 rounded-xl border-2 border-border bg-background text-center text-2xl font-bold focus:border-primary focus:outline-none"
+              autoComplete="one-time-code"
+              placeholder="000000"
+              className="h-14 w-full rounded-xl border border-border bg-background text-center text-2xl font-bold tracking-[0.3em] focus:border-primary"
+              disabled={busy}
             />
-          ))}
-        </div>
-
-        <button
-          disabled={!valid}
-          onClick={() => {
-            if (!isLocalDevAuthAllowed()) return;
-            setAuthSession(loginRole);
-            clearPendingAuth();
-            nav({ to: getRoleHomePath(loginRole === "admin" ? "customer" : loginRole) });
-          }}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-base font-bold text-primary-foreground transition-opacity disabled:opacity-50"
+            {notice && (
+              <p role="status" className="text-sm">
+                {notice}
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={busy || digits.length !== 6}
+            >
+              Verify
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={busy || seconds > 0}
+              onClick={() => void submit(true)}
+            >
+              {seconds ? `Resend in ${seconds}s` : "Resend code"}
+            </Button>
+          </form>
+        ) : (
+          <p role="status" className="text-sm text-muted-foreground">
+            {configured
+              ? error || "Request a code from the sign-in screen to continue."
+              : "Email verification is unavailable offline."}
+          </p>
+        )}
+        <Link
+          to="/customer/signin"
+          onClick={clearChallenge}
+          className="inline-block text-sm font-semibold text-primary hover:underline"
         >
-          Verify
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
-        </button>
-
-        <div className="my-5 h-px bg-border" />
-        <p className="text-center text-sm">
-          Didn't receive the code? <button onClick={() => setSeconds(54)} className="font-bold text-primary">Resend Code</button>
-        </p>
-        <p className="mt-1 flex items-center justify-center gap-1 text-center text-sm text-muted-foreground">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          Resend in 00:{seconds.toString().padStart(2, "0")}
-        </p>
+          Back to sign in
+        </Link>
       </div>
-
-      {loginRole === "customer" ? (
-        <button
-          onClick={() => {
-            if (!isLocalDevAuthAllowed()) return;
-            clearPendingAuth();
-            setAuthSession("customer");
-            setCustomerOnboarded(true);
-            nav({ to: "/customer/home" });
-          }}
-          className="mt-6 text-center text-sm text-muted-foreground hover:text-foreground"
-        >
-          Continue as guest →
-        </button>
-      ) : null}
-    </div>
+    </CustomerPageShell>
   );
 }

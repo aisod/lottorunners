@@ -15,7 +15,7 @@ import {
   syncRunnerDeviceStateFromUser,
 } from "./runner-account";
 import { isValidPhone, normalizePhone } from "./phone-utils";
-import { requestPasswordResetServer } from "./auth/request-password-reset.functions";
+import { rememberChallenge, sendEmailCode } from "./auth/email-code";
 import { resetSupabaseAuthCache } from "./auth/ensure-session";
 import { isLocalDevAuthAllowed, isSupabaseConfigured } from "./supabase/config";
 import { getSupabaseClient } from "./supabase/client";
@@ -26,7 +26,6 @@ import {
   hydrateRunnerRideCategoriesFromProfile,
   rowToStoredShape,
   signInRemote,
-  requestPasswordResetRemote,
   signOutRemote,
   signUpRemote,
   updatePasswordRemote,
@@ -312,6 +311,7 @@ export async function registerUser(input: {
     if (!remote.ok) {
       return { ok: false, error: remote.error };
     }
+    if (remote.needsConfirmation) return rememberChallenge(email, "signup");
 
     const newUser: StoredUser = {
       email,
@@ -414,21 +414,13 @@ export async function requestPasswordReset(emailInput: string): Promise<AuthResu
   }
 
   try {
-    const serverResult = await requestPasswordResetServer({ data: { email } });
-    if (!serverResult.ok) {
-      return { ok: false, error: serverResult.error };
-    }
-    return { ok: true, homePath: "/customer/signin" };
-  } catch {
-    // Server function unavailable (e.g. offline dev) — fall back to browser client.
+    return await sendEmailCode(email, "recovery");
+  } catch (reason) {
+    return {
+      ok: false,
+      error: reason instanceof Error ? reason.message : "Could not send a password reset email.",
+    };
   }
-
-  const result = await requestPasswordResetRemote(email);
-  if (!result.ok) {
-    return { ok: false, error: result.error };
-  }
-
-  return { ok: true, homePath: "/customer/signin" };
 }
 
 export async function completePasswordReset(input: {

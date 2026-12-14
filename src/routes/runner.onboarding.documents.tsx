@@ -1,5 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, BadgeCheck, Bell, Car, CheckCircle2, FileText, HelpCircle, UserRound } from "lucide-react";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Car,
+  CheckCircle2,
+  FileText,
+  HelpCircle,
+  UserRound,
+} from "lucide-react";
+import { NotificationLink } from "@/components/notification-center";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { RunnerOnboardingProgress } from "@/components/runner-onboarding-progress";
 import { RunnerProfileAvatar } from "@/components/runner-profile-avatar";
@@ -117,16 +126,7 @@ function RunnerOnboardingDocumentsPage() {
           <h1 className="text-lg font-bold text-primary">Runner setup</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            type="button"
-            aria-label="Notifications"
-            disabled
-            title="Notifications are not available yet"
-          >
-            <Bell className="h-5 w-5 opacity-50" />
-          </Button>
+          <NotificationLink compact />
           <RunnerProfileAvatar size="sm" photoUrl={urls.profilePhoto} />
         </div>
       </header>

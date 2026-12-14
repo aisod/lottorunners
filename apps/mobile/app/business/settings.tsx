@@ -1,8 +1,9 @@
 import { SavedPlaces } from "../../src/components/SavedPlaces";
+import { router } from "expo-router";
 import { LoadState } from "../../src/ui/LoadState";
 import { useState } from "react";
 import { useStore } from "../../src/store";
-import { Page, Field, ErrorText, useAction } from "../../src/ui/Forms";
+import { Page, Field, Choice, ErrorText, useAction } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
 import { AccountActions } from "../../src/components/AccountActions";
 
@@ -10,6 +11,7 @@ export default function BusinessSettings() {
   const { organization } = useStore();
   return (
     <Page title="Business profile">
+      <Choice label="Notifications" onPress={() => router.push("/notifications")} />
       <LoadState state={organization}>
         <BusinessForm />
       </LoadState>

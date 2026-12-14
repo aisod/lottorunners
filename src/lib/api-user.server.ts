@@ -5,7 +5,13 @@ export function apiError(status: number, error: string) {
 }
 
 /** HTTP equivalent of requireSupabaseAuth for Start server routes. */
-export async function requireApiUser(request: Request): Promise<string | Response> {
+type ApiIdentity = { id: string; email: string };
+export function requireApiUser(request: Request): Promise<string | Response>;
+export function requireApiUser(request: Request, withEmail: true): Promise<ApiIdentity | Response>;
+export async function requireApiUser(
+  request: Request,
+  withEmail = false,
+): Promise<string | ApiIdentity | Response> {
   const bearer = /^Bearer ([^\s]+)$/.exec(request.headers.get("authorization") ?? "");
   if (!bearer) return apiError(401, "Unauthorized");
 
@@ -22,7 +28,11 @@ export async function requireApiUser(request: Request): Promise<string | Respons
     });
     const { data, error } = await client.auth.getClaims(bearer[1]);
     const id = data?.claims.sub;
-    if (!error && typeof id === "string" && id && !data?.claims.is_anonymous) return id;
+    if (!error && typeof id === "string" && id && !data?.claims.is_anonymous) {
+      if (!withEmail) return id;
+      const email = data?.claims.email;
+      if (typeof email === "string" && email.includes("@")) return { id, email };
+    }
   } catch {
     // Do not echo auth errors or credentials.
   }
