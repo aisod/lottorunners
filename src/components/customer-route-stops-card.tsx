@@ -1,6 +1,7 @@
 import { MapPin, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAddressSearch } from "@/lib/use-address-search";
+import { webMapsKey } from "@/lib/google/maps-client";
 import { cn } from "@/lib/utils";
 import type { LatLng } from "@/lib/types";
 
@@ -133,12 +134,9 @@ export function CustomerRouteStopsCard({
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [activeField]);
 
-  const pickupSearch = useAddressSearch(pickupQuery, near);
-  const destinationSearch = useAddressSearch(destinationQuery, near);
-
-  const activeQuery = activeField === "pickup" ? pickupQuery : activeField === "destination" ? destinationQuery : "";
-  const { results, loading } =
-    activeField === "pickup" ? pickupSearch : activeField === "destination" ? destinationSearch : { results: [], loading: false };
+  const activeQuery =
+    activeField === "pickup" ? pickupQuery : activeField === "destination" ? destinationQuery : "";
+  const { results, loading, select } = useAddressSearch(activeQuery, near, activeField);
 
   const showResultsPanel =
     activeField !== null && (results.length > 0 || (activeQuery.length >= 3 && !loading));
@@ -205,7 +203,7 @@ export function CustomerRouteStopsCard({
             <button
               key={i}
               type="button"
-              onClick={() => handlePick(r)}
+              onClick={() => void select(r, handlePick)}
               className="flex w-full items-center gap-3 border-b border-border/30 px-4 py-3.5 text-left last:border-b-0 active:bg-muted/60 hover:bg-muted/40"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted/80">
@@ -214,6 +212,9 @@ export function CustomerRouteStopsCard({
               <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-foreground">{r.shortLabel}</span>
             </button>
           ))}
+          {webMapsKey && results.length > 0 && (
+            <p className="px-4 py-1 text-right text-xs text-muted-foreground">Google Maps</p>
+          )}
           {activeQuery.length >= 3 && !loading && results.length === 0 ? (
             <p className="px-4 py-3.5 text-center text-sm text-muted-foreground">No matches — try the home map pin</p>
           ) : null}

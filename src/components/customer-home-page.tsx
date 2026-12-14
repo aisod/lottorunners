@@ -9,6 +9,7 @@ import { useGeolocation } from "@/lib/use-geolocation";
 import { useSimulatedRunners } from "@/lib/use-simulated-runners";
 import { isCustomerOnboarded } from "@/lib/store";
 import { useCustomerApp } from "@/lib/customer-store";
+import { mapsRequest, webMapsKey } from "@/lib/google/maps-client";
 
 export function CustomerHomePage() {
   const navigate = useNavigate();
@@ -62,11 +63,18 @@ export function CustomerHomePage() {
   const handleMapClick = (l: { lat: number; lng: number }) => {
     if (status !== "selecting") return;
     const label = `Pin (${l.lat.toFixed(3)}, ${l.lng.toFixed(3)})`;
-    if (!pickup || pickField === "pickup") {
-      setPickup({ coord: l, label });
-      setPickField("destination");
-    } else {
-      setDestination({ coord: l, label });
+    const field = !pickup ? "pickup" : pickField;
+    const update = field === "pickup" ? setPickup : setDestination;
+    const pin = { coord: l, label };
+    update(pin);
+    if (field === "pickup") setPickField("destination");
+    if (webMapsKey) {
+      void mapsRequest("reverse", { coord: l }).then((result) => {
+        const state = useCustomerApp.getState();
+        if (result && state.status === "selecting" && state[field] === pin) {
+          update({ coord: l, label: result.label });
+        }
+      });
     }
   };
 

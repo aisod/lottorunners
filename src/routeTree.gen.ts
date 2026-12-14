@@ -91,6 +91,7 @@ import { Route as RunnerOnboardingVehicleRouteImport } from './routes/runner.onb
 import { Route as RunnerOnboardingTrainingRouteImport } from './routes/runner.onboarding.training'
 import { Route as RunnerOnboardingDocumentsRouteImport } from './routes/runner.onboarding.documents'
 import { Route as RunnerOnboardingBankingRouteImport } from './routes/runner.onboarding.banking'
+import { Route as ApiMapsOperationRouteImport } from './routes/api.maps.$operation'
 
 const WalletRoute = WalletRouteImport.update({
   id: '/wallet',
@@ -510,6 +511,11 @@ const RunnerOnboardingBankingRoute = RunnerOnboardingBankingRouteImport.update({
   path: '/onboarding/banking',
   getParentRoute: () => RunnerRoute,
 } as any)
+const ApiMapsOperationRoute = ApiMapsOperationRouteImport.update({
+  id: '/api/maps/$operation',
+  path: '/api/maps/$operation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -589,6 +595,7 @@ export interface FileRoutesByFullPath {
   '/runner/service-selection': typeof RunnerServiceSelectionRoute
   '/runner/settings': typeof RunnerSettingsRoute
   '/runner/support-help': typeof RunnerSupportHelpRoute
+  '/api/maps/$operation': typeof ApiMapsOperationRoute
   '/runner/onboarding/banking': typeof RunnerOnboardingBankingRoute
   '/runner/onboarding/documents': typeof RunnerOnboardingDocumentsRoute
   '/runner/onboarding/training': typeof RunnerOnboardingTrainingRoute
@@ -673,6 +680,7 @@ export interface FileRoutesByTo {
   '/runner/service-selection': typeof RunnerServiceSelectionRoute
   '/runner/settings': typeof RunnerSettingsRoute
   '/runner/support-help': typeof RunnerSupportHelpRoute
+  '/api/maps/$operation': typeof ApiMapsOperationRoute
   '/runner/onboarding/banking': typeof RunnerOnboardingBankingRoute
   '/runner/onboarding/documents': typeof RunnerOnboardingDocumentsRoute
   '/runner/onboarding/training': typeof RunnerOnboardingTrainingRoute
@@ -758,6 +766,7 @@ export interface FileRoutesById {
   '/runner/service-selection': typeof RunnerServiceSelectionRoute
   '/runner/settings': typeof RunnerSettingsRoute
   '/runner/support-help': typeof RunnerSupportHelpRoute
+  '/api/maps/$operation': typeof ApiMapsOperationRoute
   '/runner/onboarding/banking': typeof RunnerOnboardingBankingRoute
   '/runner/onboarding/documents': typeof RunnerOnboardingDocumentsRoute
   '/runner/onboarding/training': typeof RunnerOnboardingTrainingRoute
@@ -844,6 +853,7 @@ export interface FileRouteTypes {
     | '/runner/service-selection'
     | '/runner/settings'
     | '/runner/support-help'
+    | '/api/maps/$operation'
     | '/runner/onboarding/banking'
     | '/runner/onboarding/documents'
     | '/runner/onboarding/training'
@@ -928,6 +938,7 @@ export interface FileRouteTypes {
     | '/runner/service-selection'
     | '/runner/settings'
     | '/runner/support-help'
+    | '/api/maps/$operation'
     | '/runner/onboarding/banking'
     | '/runner/onboarding/documents'
     | '/runner/onboarding/training'
@@ -1012,6 +1023,7 @@ export interface FileRouteTypes {
     | '/runner/service-selection'
     | '/runner/settings'
     | '/runner/support-help'
+    | '/api/maps/$operation'
     | '/runner/onboarding/banking'
     | '/runner/onboarding/documents'
     | '/runner/onboarding/training'
@@ -1039,6 +1051,7 @@ export interface RootRouteChildren {
   AuthVerifyPhoneRoute: typeof AuthVerifyPhoneRoute
   PaymentsMockCheckoutRoute: typeof PaymentsMockCheckoutRoute
   PaymentsReturnRoute: typeof PaymentsReturnRoute
+  ApiMapsOperationRoute: typeof ApiMapsOperationRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1617,6 +1630,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RunnerOnboardingBankingRouteImport
       parentRoute: typeof RunnerRoute
     }
+    '/api/maps/$operation': {
+      id: '/api/maps/$operation'
+      path: '/api/maps/$operation'
+      fullPath: '/api/maps/$operation'
+      preLoaderRoute: typeof ApiMapsOperationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1803,6 +1823,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthVerifyPhoneRoute: AuthVerifyPhoneRoute,
   PaymentsMockCheckoutRoute: PaymentsMockCheckoutRoute,
   PaymentsReturnRoute: PaymentsReturnRoute,
+  ApiMapsOperationRoute: ApiMapsOperationRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

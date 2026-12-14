@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { mapsRequest, webMapsKey, type Suggestion } from "@/lib/google/maps-client";
 import type { LatLng } from "./types";
 
 export interface AddressResult {
@@ -16,40 +17,61 @@ interface NominatimItem {
   address?: { suburb?: string; city?: string; town?: string; village?: string };
 }
 
-/**
- * Free OpenStreetMap Nominatim geocoder.
- * Debounced, biased toward the user's current location.
- * No API key required. Polite usage: ≤1 req/sec, custom UA recommended.
- */
-export function useAddressSearch(query: string, near: LatLng | null) {
-  const [results, setResults] = useState<AddressResult[]>([]);
+type SearchResult = AddressResult | (Suggestion & { shortLabel: string });
+
+// Fetch place details only for the selected prediction.
+export function useAddressSearch(query: string, near: LatLng | null, field?: string | null) {
+  const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const selection = useRef<AbortController | null>(null);
+  const lat = webMapsKey ? undefined : near?.lat;
+  const lng = webMapsKey ? undefined : near?.lng;
+
+  async function select(result: SearchResult, onPick: (address: AddressResult) => void) {
+    if ("coord" in result) return onPick(result);
+    selection.current?.abort();
+    const controller = new AbortController();
+    selection.current = controller;
+    setLoading(true);
+    const place = await mapsRequest("place", { placeId: result.placeId }, controller.signal);
+    if (controller.signal.aborted) return;
+    setLoading(false);
+    if (place) onPick({ ...place, shortLabel: result.shortLabel });
+    else setResults([]);
+  }
 
   useEffect(() => {
     const q = (query ?? "").trim();
+    setResults([]);
     if (q.length < 3) {
-      setResults([]);
       setLoading(false);
       return;
     }
     setLoading(true);
     const ctrl = new AbortController();
-    const fetchTimeout = setTimeout(() => ctrl.abort(), 15_000);
+    const fetchTimeout = setTimeout(() => {
+      ctrl.abort();
+      setLoading(false);
+    }, 15_000);
     const timer = setTimeout(async () => {
       try {
+        if (webMapsKey) {
+          const data = await mapsRequest("autocomplete", { query: q }, ctrl.signal);
+          if (!ctrl.signal.aborted) {
+            setResults((data?.suggestions ?? []).map((s) => ({ ...s, shortLabel: s.label })));
+          }
+          return;
+        }
         const params = new URLSearchParams({
           q,
           format: "json",
           addressdetails: "1",
           limit: "6",
         });
-        if (near) {
+        if (lat !== undefined && lng !== undefined) {
           // 0.5° box around the user (~55km) — soft viewbox bias
           const d = 0.5;
-          params.set(
-            "viewbox",
-            `${near.lng - d},${near.lat + d},${near.lng + d},${near.lat - d}`,
-          );
+          params.set("viewbox", `${lng - d},${lat + d},${lng + d},${lat - d}`);
           params.set("bounded", "0");
         }
         const res = await fetch(
@@ -71,21 +93,22 @@ export function useAddressSearch(query: string, near: LatLng | null) {
             coord: { lat: parseFloat(it.lat), lng: parseFloat(it.lon) },
           };
         });
-        setResults(mapped);
+        if (!ctrl.signal.aborted) setResults(mapped);
       } catch (e) {
         if ((e as Error).name !== "AbortError") setResults([]);
       } finally {
         clearTimeout(fetchTimeout);
-        setLoading(false);
+        if (!ctrl.signal.aborted) setLoading(false);
       }
     }, 350);
 
     return () => {
+      selection.current?.abort();
       ctrl.abort();
       clearTimeout(timer);
       clearTimeout(fetchTimeout);
     };
-  }, [query, near?.lat, near?.lng]);
+  }, [query, lat, lng, field]);
 
-  return { results, loading };
+  return { results, loading, select };
 }

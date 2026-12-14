@@ -16,6 +16,7 @@ function git(args: string): string {
   }
 }
 
+const androidMapsKey = process.env.GOOGLE_MAPS_ANDROID_KEY?.trim();
 const config: ExpoConfig = {
   name: "Lotto Runners",
   slug: "lottorunners-mobile",
@@ -60,6 +61,7 @@ const config: ExpoConfig = {
     bundleIdentifier: "com.lottorunners.mobile",
   },
   android: {
+    ...(androidMapsKey && { config: { googleMaps: { apiKey: androidMapsKey } } }),
     package: "com.lottorunners.mobile",
     softwareKeyboardLayoutMode: "resize",
     adaptiveIcon: {
@@ -69,6 +71,7 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: false,
   },
   extra: {
+    androidMapsEnabled: Boolean(androidMapsKey),
     gitBranch: git("rev-parse --abbrev-ref HEAD"),
     gitSha: git("rev-parse --short HEAD"),
     eas: {

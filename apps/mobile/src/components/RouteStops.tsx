@@ -1,12 +1,87 @@
 import { ErrorText, useAction } from "../ui/Forms";
 import { LoadState } from "../ui/LoadState";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
 import type { Stop, Stops } from "../data";
-import { Map } from "./Map";
+import { canPickOnMap, Map } from "./Map";
 import { useStore } from "../store";
 import { Body, Button, ListRow } from "../ui";
 import { colors, fonts } from "../ui/theme";
+import { localEndpoint } from "../supabase";
+
+const api = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
+type Prediction = { label: string; placeId: string };
+
+function AddressMatches({ query, choose }: { query: string; choose: (stop: Stop) => void }) {
+  const { account } = useStore();
+  const session = account.session;
+  const [matches, setMatches] = useState<Prediction[]>([]);
+  const [message, setMessage] = useState("Searching…");
+  const current = useRef<AbortController | null>(null);
+
+  async function request(path: "autocomplete" | "place", body: object) {
+    current.current?.abort();
+    const controller = new AbortController();
+    current.current = controller;
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      if (!session || !api || !(/^https:\/\//i.test(api) || (__DEV__ && localEndpoint(api)))) {
+        throw new Error();
+      }
+      const response = await fetch(api + "/api/maps/" + path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + session.access_token,
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (current.current !== controller) return;
+      if (path === "autocomplete") {
+        setMatches(data.suggestions);
+        setMessage(data.suggestions.length ? "" : "No matching addresses.");
+      } else {
+        choose({ label: data.label, point: data.coord });
+      }
+    } catch {
+      if (current.current === controller)
+        setMessage("Address search unavailable. Try a saved place.");
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(() => void request("autocomplete", { query }), 350);
+    return () => {
+      clearTimeout(timer);
+      current.current?.abort();
+      current.current = null;
+    };
+  }, [query, session]);
+
+  return (
+    <View>
+      {!!message && <Body muted>{message}</Body>}
+      {matches.map((match) => (
+        <ListRow
+          key={match.placeId}
+          icon="location-outline"
+          title={match.label}
+          onPress={() => {
+            setMessage("Finding address…");
+            void request("place", { placeId: match.placeId });
+          }}
+        />
+      ))}
+      {!!matches.length && <Body muted>Google Maps</Body>}
+    </View>
+  );
+}
+
 export function RouteStops({
   stops,
   onChange,
@@ -58,6 +133,7 @@ export function RouteStops({
                 {key === "pickup" ? pickupLabel : destinationLabel}
               </Text>
               <TextInput
+                maxLength={200}
                 accessibilityLabel={key === "pickup" ? pickupLabel : destinationLabel}
                 style={styles.input}
                 placeholderTextColor={colors.body}
@@ -89,9 +165,14 @@ export function RouteStops({
       <ErrorText message={gps.error} />
       {active && (
         <View style={styles.group}>
+          {api && query.trim().length >= 3 && (
+            <AddressMatches key={active + query} query={query.trim()} choose={choose} />
+          )}
           <LoadState
             state={saved}
-            empty={!matches.length && "No matching saved places. Choose a point on the map."}
+            empty={
+              !matches.length && !api && "No matching saved places. Choose a point on the map."
+            }
           >
             {matches.map((place) => (
               <ListRow
@@ -103,7 +184,7 @@ export function RouteStops({
               />
             ))}
           </LoadState>
-          {!onFocusStop && (
+          {canPickOnMap && !onFocusStop && (
             <>
               <Button
                 variant="subtle"

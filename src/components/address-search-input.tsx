@@ -1,6 +1,7 @@
 import { MapPin, Search } from "lucide-react";
 import { useState } from "react";
 import { useAddressSearch } from "@/lib/use-address-search";
+import { webMapsKey } from "@/lib/google/maps-client";
 import { cn } from "@/lib/utils";
 import type { LatLng } from "@/lib/types";
 
@@ -19,7 +20,12 @@ export function AddressSearchInput({
   variant?: "default" | "inline";
 }) {
   const [q, setQ] = useState("");
-  const { results, loading } = useAddressSearch(q, near);
+  const { results, loading, select } = useAddressSearch(q, near, field);
+  const pick = (result: (typeof results)[number]) =>
+    select(result, (address) => {
+      onPick(address);
+      setQ("");
+    });
 
   const isInline = variant === "inline";
   const showResultsPanel = results.length > 0 || (q.length >= 3 && !loading);
@@ -59,10 +65,7 @@ export function AddressSearchInput({
               <button
                 key={i}
                 type="button"
-                onClick={() => {
-                  onPick(r);
-                  setQ("");
-                }}
+                onClick={() => void pick(r)}
                 className="flex w-full items-center gap-2 border-b border-border/40 px-3 py-2.5 text-left last:border-b-0 hover:bg-muted/50 active:bg-muted/70"
               >
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80" aria-hidden />
@@ -80,10 +83,7 @@ export function AddressSearchInput({
             <button
               key={i}
               type="button"
-              onClick={() => {
-                onPick(r);
-                setQ("");
-              }}
+              onClick={() => void pick(r)}
               className="flex w-full items-start gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-secondary/80"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary/90 text-muted-foreground">
@@ -106,6 +106,9 @@ export function AddressSearchInput({
             </p>
           )}
         </div>
+      )}
+      {webMapsKey && results.length > 0 && (
+        <p className="px-2 py-1 text-right text-xs text-muted-foreground">Google Maps</p>
       )}
     </div>
   );
