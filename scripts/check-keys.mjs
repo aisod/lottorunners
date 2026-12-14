@@ -1,9 +1,8 @@
 // Run with Node 20.12+ against a file chosen by the operator. Never load ambient credentials.
 import { readFile } from "node:fs/promises";
-import { connect } from "node:net";
-import { connect as startTls } from "node:tls";
 import { pathToFileURL } from "node:url";
 import { parseEnv } from "node:util";
+import { brevoSmtp } from "./brevo-smtp.mjs";
 
 const timeout = 10_000;
 
@@ -76,62 +75,9 @@ async function payToday(fetch, handle, key) {
   return typeof access === "string" && access.trim().length > 0;
 }
 
-// Wait for the final "xyz " line of a potentially fragmented, multiline SMTP reply.
-function reply(socket, command) {
-  return new Promise((resolve, reject) => {
-    let text = "";
-    const timer = setTimeout(failed, timeout);
-    function cleanup() {
-      clearTimeout(timer);
-      socket.off("data", receive);
-      socket.off("error", failed);
-      socket.off("close", failed);
-    }
-    function failed() {
-      cleanup();
-      reject(new Error("SMTP connection failed"));
-    }
-    function receive(chunk) {
-      text += chunk.toString("ascii");
-      if (/^\d{3} [^\r\n]*\r\n$/m.test(text)) {
-        cleanup();
-        resolve(text.trimEnd());
-      }
-    }
-    socket.on("data", receive);
-    socket.once("error", failed);
-    socket.once("close", failed);
-    if (command) socket.write(command + "\r\n");
-  });
-}
-
-async function brevo(open, upgrade, login, key) {
-  const host = "smtp-relay.brevo.com";
-  const raw = open({ host, port: 587 });
-  let socket = raw;
-  const hello = "EHLO localhost";
-  const encode = (value) => Buffer.from(value).toString("base64");
-  try {
-    if (!(await reply(raw)).startsWith("220")) return false;
-    if (!/^250[ -]STARTTLS\s*$/im.test(await reply(raw, hello))) return false;
-    if (!(await reply(raw, "STARTTLS")).startsWith("220")) return false;
-    socket = upgrade({ socket: raw, servername: host, rejectUnauthorized: true });
-    if (!(await reply(socket, hello)).startsWith("250")) return false;
-    const accepted =
-      (await reply(socket, "AUTH LOGIN")).startsWith("334") &&
-      (await reply(socket, encode(login))).startsWith("334") &&
-      (await reply(socket, encode(key))).startsWith("235");
-    await reply(socket, "QUIT");
-    return accepted;
-  } finally {
-    socket.destroy();
-    if (raw !== socket) raw.destroy();
-  }
-}
-
 export async function checkKeys(
   file = ".env.local",
-  { read = readFile, fetch = globalThis.fetch, open = connect, upgrade = startTls } = {},
+  { read = readFile, fetch = globalThis.fetch, open, upgrade } = {},
 ) {
   let env;
   try {
@@ -153,7 +99,7 @@ export async function checkKeys(
   return Promise.all([
     check("Google", ["GOOGLE_MAPS_SERVER_KEY"], (key) => google(fetch, key)),
     check("Brevo", ["BREVO_SMTP_LOGIN", "BREVO_SMTP_KEY"], (login, key) =>
-      retry(() => brevo(open, upgrade, login, key)),
+      retry(async () => (await brevoSmtp(login, key, { open, upgrade })).accepted),
     ),
     check("PayToday", ["PAYTODAY_SHOP_HANDLE", "PAYTODAY_SHOP_KEY"], (handle, key) =>
       payToday(fetch, handle, key),

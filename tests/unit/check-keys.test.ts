@@ -13,6 +13,14 @@ type Check = (
 ) => Promise<string[]>;
 
 const { checkKeys } = await vi.importActual<{ checkKeys: Check }>("../../scripts/check-keys.mjs");
+type SendTestMail = (
+  to: string | undefined,
+  file: string | undefined,
+  io: ReturnType<typeof fakes>,
+) => Promise<string>;
+const { sendTestMail } = await vi.importActual<{ sendTestMail: SendTestMail }>(
+  "../../scripts/send-test-mail.mjs",
+);
 
 class FakeSocket extends EventEmitter {
   commands: string[] = [];
@@ -31,9 +39,16 @@ class FakeSocket extends EventEmitter {
   }
 }
 
-function fakes(source: string) {
+function fakes(source: string, delivery: string[] = []) {
   const raw = new FakeSocket(["250-test\r\n250-STARTTLS\r\n250 OK", "220 ready"]);
-  const tls = new FakeSocket(["250 AUTH LOGIN", "334 login", "334 key", "235 OK", "221 bye"]);
+  const tls = new FakeSocket([
+    "250 AUTH LOGIN",
+    "334 login",
+    "334 key",
+    "235 OK",
+    ...delivery,
+    "221 bye",
+  ]);
   const open = vi.fn(() => {
     queueMicrotask(() => raw.emit("data", Buffer.from("220 hello\r\n")));
     return raw;
@@ -176,5 +191,96 @@ describe("offline service checks", () => {
     ]);
     expect(io.upgrade).not.toHaveBeenCalled();
     expect(raw.commands).toEqual(["EHLO localhost\r\n"]);
+  });
+});
+
+describe("offline Brevo test mail", () => {
+  const to = "inbox+test@example.com";
+  const accepted = ["250 sender", "250 recipient", "354 continue", "250 queued"];
+
+  it("sends one plain-text message to self over STARTTLS with the default file", async () => {
+    const io = fakes(smtp + "\nBREVO_SENDER=", accepted);
+    expect(await sendTestMail(to, undefined, io)).toBe("sent");
+    expect(io.read).toHaveBeenCalledWith(".env.local", "utf8");
+    expect(io.open).toHaveBeenCalledWith({ host: "smtp-relay.brevo.com", port: 587 });
+    expect(io.raw.commands).toEqual(["EHLO localhost\r\n", "STARTTLS\r\n"]);
+    expect(io.tls.commands.slice(4)).toEqual([
+      "MAIL FROM:<" + to + ">\r\n",
+      "RCPT TO:<" + to + ">\r\n",
+      "DATA\r\n",
+      expect.stringContaining("From: <" + to + ">\r\nTo: <" + to + ">\r\n"),
+      "QUIT\r\n",
+    ]);
+    const message = io.tls.commands[7];
+    expect(message).toContain("Subject: Lotto Runners test email\r\n");
+    expect(message).toMatch(
+      /Content-Type: text\/plain; charset=us-ascii\r\n\r\n[^\r\n]+\r\n\.\r\n$/,
+    );
+    expect(message).not.toContain("synthetic");
+    expect(io.open).toHaveBeenCalledOnce();
+    expect(io.tls.destroy).toHaveBeenCalledOnce();
+    expect(io.raw.destroy).toHaveBeenCalledOnce();
+  });
+
+  it("uses the selected file and sender in the envelope and header", async () => {
+    const io = fakes(smtp + "\nBREVO_SENDER=sender@example.org", accepted);
+    expect(await sendTestMail(to, "fixture", io)).toBe("sent");
+    expect(io.read).toHaveBeenCalledWith("fixture", "utf8");
+    expect(io.tls.commands[4]).toBe("MAIL FROM:<sender@example.org>\r\n");
+    expect(io.tls.commands[5]).toBe("RCPT TO:<" + to + ">\r\n");
+    expect(io.tls.commands[7]).toContain("From: <sender@example.org>\r\n");
+  });
+
+  it("does not connect for missing input", async () => {
+    const io = fakes("BREVO_SMTP_LOGIN=example");
+    expect(await sendTestMail(undefined, undefined, io)).toBe("missing");
+    expect(io.read).not.toHaveBeenCalled();
+    io.read.mockRejectedValueOnce({ code: "ENOENT" });
+    expect(await sendTestMail(to, undefined, io)).toBe("missing");
+    expect(await sendTestMail(to, "fixture", io)).toBe("missing");
+    expect(io.open).not.toHaveBeenCalled();
+  });
+
+  it.each(["\r", "\n", "\r\nBcc: other@example.com"])(
+    "rejects line breaks in either address before connecting (%j)",
+    async (suffix) => {
+      const io = fakes(smtp + '\nBREVO_SENDER="' + to + suffix + '"');
+      expect(await sendTestMail(to + suffix, "fixture", io)).toBe("rejected");
+      expect(await sendTestMail(to, "fixture", io)).toBe("rejected");
+      expect(io.open).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [0, 550],
+    [1, 553],
+    [2, 451],
+    [3, 554],
+  ])("stops at delivery step %i and reports only the status code", async (step, code) => {
+    const io = fakes(smtp, [...accepted.slice(0, step), code + " synthetic private text"]);
+    expect(await sendTestMail(to, "fixture", io)).toBe("rejected " + code);
+    expect(io.tls.commands).toHaveLength(4 + step + 2);
+    expect(io.tls.commands.at(-1)).toBe("QUIT\r\n");
+    expect(io.open).toHaveBeenCalledOnce();
+  });
+
+  it("never submits mail on failed authentication", async () => {
+    const io = fakes(smtp);
+    const denied = new FakeSocket(["250 OK", "334 login", "334 key", "535 private", "221 bye"]);
+    io.upgrade.mockReturnValueOnce(denied);
+    expect(await sendTestMail(to, "fixture", io)).toBe("rejected 535");
+    expect(denied.commands.slice(4)).toEqual(["QUIT\r\n"]);
+  });
+
+  it.each([7, 8])("never retries on disconnect at command %i", async (index) => {
+    const io = fakes(smtp, accepted);
+    const write = io.tls.write.bind(io.tls);
+    vi.spyOn(io.tls, "write").mockImplementation((line) => {
+      if (io.tls.commands.length === index) io.tls.emit("close");
+      else write(line);
+    });
+    expect(await sendTestMail(to, "fixture", io)).toBe(index === 7 ? "rejected" : "sent");
+    expect(io.open).toHaveBeenCalledOnce();
+    expect(io.tls.destroy).toHaveBeenCalledOnce();
   });
 });
