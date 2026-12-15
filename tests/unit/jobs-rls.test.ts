@@ -1,57 +1,13 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createTestDatabase } from "../helpers/pglite";
+import {
+  asUser,
+  createAuthUser,
+  createMigratedDatabase,
+  type TestDatabase,
+  type TestUser,
+} from "../helpers/pglite-supabase";
 
-type TestDatabase = ReturnType<typeof createTestDatabase>;
-type TestUser = { id: string; email: string };
 type Attempt = { rows: number; error: string | null };
-
-const MIGRATIONS_DIR = join(process.cwd(), "supabase", "migrations");
-
-// Storage needs Supabase's storage schema, which has nothing to do with jobs.
-const SKIPPED_MIGRATIONS = new Set([
-  "20260519160000_storage_uploads_bucket.sql",
-  "20261212010000_mobile_private_images.sql",
-  "20261212020000_mobile_private_image_rules.sql",
-]);
-
-// The parts of Supabase that the migrations expect to exist already.
-const SUPABASE_STUBS = `
-  create role anon nologin;
-  create role authenticated nologin;
-  create role service_role nologin bypassrls;
-
-  create schema auth;
-  create table auth.users (
-    id uuid primary key,
-    email text,
-    raw_user_meta_data jsonb not null default '{}'::jsonb,
-    created_at timestamptz not null default now()
-  );
-  create function auth.jwt() returns jsonb language sql stable as $$
-    select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
-  $$;
-  create function auth.uid() returns uuid language sql stable as $$
-    select nullif(auth.jwt() ->> 'sub', '')::uuid
-  $$;
-
-  grant usage on schema public, auth to anon, authenticated, service_role;
-  grant execute on all functions in schema auth to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-
-  create publication supabase_realtime;
-
-  create table public.runner_locations (
-    runner_id text primary key,
-    lat double precision not null,
-    lng double precision not null,
-    heading double precision,
-    updated_at timestamptz not null default now()
-  );
-`;
 
 const user = (n: number, email: string): TestUser => ({
   id: `00000000-0000-4000-8000-00000000010${n}`,
@@ -74,39 +30,11 @@ const JOB = {
   completed: "job-completed",
 };
 
-function migrationFiles(): string[] {
-  return readdirSync(MIGRATIONS_DIR)
-    .filter((name) => name.endsWith(".sql") && !SKIPPED_MIGRATIONS.has(name))
-    .sort();
-}
-
-async function createAuthUser(db: TestDatabase, who: TestUser, meta: Record<string, string>) {
-  await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [
-    who.id,
-    who.email,
-    JSON.stringify(meta),
-  ]);
-}
-
 async function insertJob(db: TestDatabase, id: string, payload: Record<string, unknown>) {
   await db.query("insert into public.marketplace_jobs (id, payload) values ($1, $2)", [
     id,
     JSON.stringify({ id, serviceType: "errand", description: "Original", ...payload }),
   ]);
-}
-
-/** Runs `fn` as a signed-in Supabase user, then rolls back so tests stay independent. */
-async function asUser<T>(db: TestDatabase, who: TestUser, fn: () => Promise<T>): Promise<T> {
-  await db.exec("begin");
-  try {
-    await db.exec("set local role authenticated");
-    await db.query("select set_config('request.jwt.claims', $1, true)", [
-      JSON.stringify({ sub: who.id, email: who.email, role: "authenticated" }),
-    ]);
-    return await fn();
-  } finally {
-    await db.exec("rollback");
-  }
 }
 
 /** One statement as `who`; reports rows touched or the database error instead of throwing. */
@@ -146,15 +74,7 @@ describe("marketplace_jobs update rules (migrations on PGlite)", () => {
   let db: TestDatabase;
 
   beforeAll(async () => {
-    db = createTestDatabase();
-    await db.exec(SUPABASE_STUBS);
-    for (const file of migrationFiles()) {
-      try {
-        await db.exec(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
-      } catch (error) {
-        throw new Error(`Migration ${file} failed: ${(error as Error).message}`);
-      }
-    }
+    db = await createMigratedDatabase();
 
     await createAuthUser(db, CUSTOMER, { roles: "customer", primary_role: "customer" });
     await createAuthUser(db, STRANGER, { roles: "customer", primary_role: "customer" });
