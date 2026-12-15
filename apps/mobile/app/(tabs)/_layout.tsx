@@ -2,6 +2,8 @@ import { ScreenData } from "../../src/components/ScreenData";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
+import { useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { colors, fonts } from "../../src/ui/theme";
 import { useStore } from "../../src/store";
@@ -15,6 +17,8 @@ const icon = (name: IconName) =>
 
 export default function TabsLayout() {
   const { role } = useStore();
+  const { fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenLayout={({ route, children }) => (
@@ -24,7 +28,11 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.body,
         tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 12 },
-        tabBarStyle: { backgroundColor: colors.canvas, borderTopColor: colors.hairline },
+        tabBarStyle: {
+          backgroundColor: colors.canvas,
+          borderTopColor: colors.hairline,
+          height: 49 + insets.bottom + 12 * fontScale,
+        },
       }}
     >
       <Tabs.Screen

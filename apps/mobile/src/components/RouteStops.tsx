@@ -48,7 +48,11 @@ function AddressMatches({ query, choose }: { query: string; choose: (stop: Stop)
       }
     } catch {
       if (current.current === controller)
-        setMessage("Address search unavailable. Try a saved place.");
+        setMessage(
+          canPickOnMap
+            ? "Address search unavailable. Try a saved place or choose on the map."
+            : "Address search unavailable. Try a saved place.",
+        );
     } finally {
       clearTimeout(timeout);
     }
@@ -99,14 +103,19 @@ export function RouteStops({
   const [active, setActive] = useState<keyof Stops | null>(null);
   const [query, setQuery] = useState("");
   const [showMap, setShowMap] = useState(false);
-  const gps = useAction(async () => {
-    const pickup = await currentPickup();
-    setStops((previous) => ({ ...previous, pickup }));
-    onFocusStop?.("destination");
-    setActive(null);
-    setShowMap(false);
-    Keyboard.dismiss();
-  }, "Could not find your location. Choose your pickup on the map.");
+  const gps = useAction(
+    async () => {
+      const pickup = await currentPickup();
+      setStops((previous) => ({ ...previous, pickup }));
+      onFocusStop?.("destination");
+      setActive(null);
+      setShowMap(false);
+      Keyboard.dismiss();
+    },
+    canPickOnMap
+      ? "Could not find your location. Choose your pickup on the map."
+      : "Could not find your location. Search for your pickup or choose a saved place.",
+  );
   function choose(stop: Stop) {
     if (!active) return;
     onChange({ ...stops, [active]: stop });
@@ -171,7 +180,11 @@ export function RouteStops({
           <LoadState
             state={saved}
             empty={
-              !matches.length && !api && "No matching saved places. Choose a point on the map."
+              !matches.length &&
+              !api &&
+              (canPickOnMap
+                ? "No matching saved places. Choose a point on the map."
+                : "No matching saved places.")
             }
           >
             {matches.map((place) => (
@@ -184,11 +197,17 @@ export function RouteStops({
               />
             ))}
           </LoadState>
-          {canPickOnMap && !onFocusStop && (
+          {canPickOnMap && (
             <>
               <Button
                 variant="subtle"
-                label={showMap ? "Hide map" : "Choose on map"}
+                label={
+                  showMap
+                    ? "Hide map"
+                    : active === "pickup"
+                      ? "Choose pickup on map"
+                      : "Choose destination on map"
+                }
                 onPress={() => {
                   Keyboard.dismiss();
                   setShowMap(!showMap);

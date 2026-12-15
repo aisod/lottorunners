@@ -1,4 +1,5 @@
 import { Image } from "react-native";
+import type { ServiceType } from "../data";
 
 const illustrations = {
   logo: require("../../assets/lotto-runners-logo.png"),
@@ -12,6 +13,12 @@ const illustrations = {
   pensioner: require("../../assets/elderly.png"),
   special: require("../../assets/special.png"),
 };
+const serviceTiles = {
+  ride: require("../../assets/home-ride.png"),
+  delivery: require("../../assets/home-delivery.png"),
+  truck: require("../../assets/home-truck.png"),
+  errand: require("../../assets/home-errand.png"),
+};
 
 export function BrandArt({ name, size }: { name: keyof typeof illustrations; size: number }) {
   return (
@@ -21,6 +28,17 @@ export function BrandArt({ name, size }: { name: keyof typeof illustrations; siz
       accessibilityLabel={name === "logo" ? "Lotto Runners" : undefined}
       resizeMode="contain"
       style={{ width: size, height: size }}
+    />
+  );
+}
+
+export function ServiceTileArt({ service }: { service: ServiceType }) {
+  return (
+    <Image
+      source={serviceTiles[service]}
+      accessible={false}
+      resizeMode="contain"
+      style={{ width: 44, height: 44 }}
     />
   );
 }

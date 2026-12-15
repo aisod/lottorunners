@@ -73,7 +73,10 @@ export function SavedPlaces() {
               editable={!busy}
               keyboardType={i > 1 ? "numbers-and-punctuation" : "default"}
               value={form[field]}
-              onChangeText={(v) => setForm({ ...form, [field]: v })}
+              onChangeText={(v) => {
+                clearError();
+                setForm({ ...form, [field]: v });
+              }}
             />
           ))}
           <Button
@@ -87,6 +90,7 @@ export function SavedPlaces() {
               center={home.point}
               runners={[]}
               onPick={(point) => {
+                clearError();
                 setForm({ ...form, lat: String(point.lat), lng: String(point.lng) });
                 setShowMap(false);
               }}

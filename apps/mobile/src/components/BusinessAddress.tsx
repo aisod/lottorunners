@@ -1,5 +1,5 @@
 import type { MapPoint } from "../data";
-import { Map } from "./Map";
+import { canPickOnMap, Map } from "./Map";
 import { Button, Body } from "../ui";
 import { Keyboard } from "react-native";
 import { LoadState } from "../ui/LoadState";
@@ -35,15 +35,17 @@ export function BusinessAddress({
           setOpen(true);
         }}
       />
-      <Button
-        variant="subtle"
-        label={mapOpen ? "Close map" : point ? "Adjust pin" : "Choose on map"}
-        onPress={() => {
-          Keyboard.dismiss();
-          setMapOpen(!mapOpen);
-          setOpen(false);
-        }}
-      />
+      {canPickOnMap && (
+        <Button
+          variant="subtle"
+          label={mapOpen ? "Close map" : point ? "Adjust pin" : "Choose on map"}
+          onPress={() => {
+            Keyboard.dismiss();
+            setMapOpen(!mapOpen);
+            setOpen(false);
+          }}
+        />
+      )}
       {mapOpen && (
         <>
           <Body muted>Tap the location for {label.toLowerCase()}.</Body>
@@ -69,7 +71,9 @@ export function BusinessAddress({
             !matches.length &&
             (places.length
               ? "No matching saved addresses."
-              : "Choose a pin or save a dispatch address in Business settings.")
+              : canPickOnMap
+                ? "Choose a pin or save a dispatch address in Business settings."
+                : "Save a dispatch address in Business settings.")
           }
         >
           {matches.map((p) => (

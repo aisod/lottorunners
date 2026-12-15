@@ -37,6 +37,14 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
 }
 
 type Icon = ComponentProps<typeof Ionicons>["name"];
+const buttonColors = {
+  primary: { idle: colors.primary, pressed: colors.primaryPressed },
+  secondary: { idle: colors.canvas, pressed: colors.primarySoft },
+  subtle: { idle: colors.soft, pressed: colors.primarySoft },
+  floating: { idle: colors.canvas, pressed: colors.primarySoft },
+  danger: { idle: colors.danger, pressed: colors.dangerPressed },
+};
+
 export function Card({
   children,
   variant = "plain",
@@ -74,6 +82,7 @@ export function Button({
   variant?: "primary" | "secondary" | "subtle" | "floating" | "danger";
 }) {
   const dark = variant === "primary" || variant === "danger";
+  const background = buttonColors[variant];
   return (
     <Pressable
       onPress={onPress}
@@ -89,16 +98,7 @@ export function Button({
           gap: 8,
         },
         {
-          backgroundColor:
-            variant === "primary"
-              ? pressed
-                ? colors.primaryPressed
-                : colors.primary
-              : variant === "danger"
-                ? colors.danger
-                : variant === "subtle"
-                  ? colors.soft
-                  : colors.canvas,
+          backgroundColor: pressed && !disabled ? background.pressed : background.idle,
           opacity: disabled ? 0.4 : 1,
         },
         variant === "secondary" && { borderWidth: 1, borderColor: colors.hairline },
@@ -213,8 +213,8 @@ export function StatusPill({ status }: { status: JobStatus }) {
 }
 export function Avatar({ name }: { name: string }) {
   return (
-    <View style={styles.circle}>
-      <Text style={styles.small}>
+    <View style={[styles.circle, styles.avatar]}>
+      <Text style={[styles.small, styles.avatarInitials]}>
         {name
           .trim()
           .split(/\s+/)
@@ -340,4 +340,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: colors.soft,
   },
+  avatar: { backgroundColor: colors.primary },
+  avatarInitials: { color: colors.canvas },
 });

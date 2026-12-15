@@ -1,35 +1,24 @@
-import type { MapPoint, Stop } from "../../src/data";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, ErrorText, useAction } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
-import { LoadState } from "../../src/ui/LoadState";
 import { BusinessAddress } from "../../src/components/BusinessAddress";
+import { canPickOnMap } from "../../src/components/Map";
 import { legDistance } from "../../src/business";
+import { resolveDispatchAddresses } from "../../src/dispatch-addresses";
 export default function BulkReview() {
   const s = useStore();
   const b = s.batch;
 
   const rows = b.stops.filter((r) => r.address.trim());
-  function locate(text: string, point?: MapPoint): Stop | undefined {
-    if (point) return { label: text.trim(), point };
-    return s.places.find((p) => p.label.toLowerCase() === text.trim().toLowerCase());
-  }
-  function buildDraft() {
-    const pickup = locate(b.pickup, b.pickupPoint);
-    if (!pickup) throw new Error("Choose a saved pickup address or pin it on the map.");
-    if (!rows.length) throw new Error("Draft expired. Go back and enter your stops again.");
+  const addresses = resolveDispatchAddresses(b, s.places, canPickOnMap);
+  function buildDraft({ pickup, stops: routeStops }: Exclude<typeof addresses, { error: string }>) {
     let from = pickup;
     let fare = 0;
-    const routeStops: (typeof pickup)[] = [];
     let distanceKm = 0;
     let etaMin = 0;
     const [base, rate] = s.rates[b.service];
-    for (const [i, row] of rows.entries()) {
-      const stop = locate(row.address, row.point);
-      if (!stop)
-        throw new Error("Stop " + (i + 1) + ": edit stops and choose an address or map pin.");
-      routeStops.push(stop);
+    for (const stop of routeStops) {
       const km = legDistance(from.point, stop.point);
       distanceKm += km;
       etaMin += s.eta[b.service] + Math.round(km * 2);
@@ -52,13 +41,8 @@ export default function BulkReview() {
       stopNotes: rows.map((r) => r.notes),
     };
   }
-  let draft: ReturnType<typeof buildDraft> | undefined;
-  let validation = "";
-  try {
-    draft = buildDraft();
-  } catch (cause) {
-    validation = cause instanceof Error ? cause.message : "Check dispatch addresses.";
-  }
+  const draft = "error" in addresses ? undefined : buildDraft(addresses);
+  const validation = "error" in addresses ? addresses.error : "";
   const {
     run: submit,
     busy,
@@ -73,7 +57,7 @@ export default function BulkReview() {
     router.dismissTo("/");
   }, "Could not save this batch.");
   return (
-    <Page step="Bulk dispatch · 3 of 3" title="Review bulk request">
+    <Page step="Bulk dispatch · 2 of 2" title="Review bulk request">
       <Title>{b.name}</Title>
       {rows.map((r, i) => (
         <Card key={i}>
@@ -92,17 +76,15 @@ export default function BulkReview() {
         point={b.pickupPoint}
         onChange={(pickup, pickupPoint) => s.updateBatch({ pickup, pickupPoint })}
       />
-      <Body>Input source · {b.imported ? "Spreadsheet" : "Manual entry"}</Body>
+      <Body>Started from {b.imported ? "a spreadsheet" : "manual entry"}</Body>
       <Body>Stops in batch · {rows.length}</Body>
       {draft && <Body>Estimated batch fare · N$ {draft.fareNad.toFixed(2)}</Body>}
-      <LoadState state={s.saved}>
-        <ErrorText message={validation} />
-      </LoadState>
+      <ErrorText message={validation} />
       <ErrorText message={error} />
       <Button
         disabled={busy}
         label="Edit stops"
-        onPress={() => router.replace("/business/bulk-request")}
+        onPress={() => router.dismissTo("/business/bulk-request")}
       />
       <Button
         disabled={!draft || busy}
