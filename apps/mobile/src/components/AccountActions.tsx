@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useStore } from "../store";
 import { Button } from "../ui";
 import { useAction, ErrorText } from "../ui/Forms";
+import { AccountDeletion } from "./AccountDeletion";
 
 export function AccountActions({
   signOutOnly = false,
@@ -65,6 +66,7 @@ export function AccountActions({
         }
       />
       <ErrorText message={error} />
+      {!signOutOnly && <AccountDeletion />}
     </>
   );
 }

@@ -148,6 +148,14 @@ export function CustomerProfilePage() {
           </li>
           <li>
             <Link
+              to="/delete-account"
+              className="block rounded-2xl border p-4 font-semibold text-destructive"
+            >
+              Request account deletion
+            </Link>
+          </li>
+          <li>
+            <Link
               to="/logout"
               className="flex w-full items-center justify-between rounded-2xl border border-border bg-card p-4 text-left text-destructive"
             >

@@ -19,6 +19,7 @@ import { Route as PaymentMethodsRouteImport } from './routes/payment-methods'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as LogoutRouteImport } from './routes/logout'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as CustomerRouteImport } from './routes/customer'
 import { Route as BusinessRouteImport } from './routes/business'
 import { Route as AdminRouteImport } from './routes/admin'
@@ -144,6 +145,11 @@ const LogoutRoute = LogoutRouteImport.update({
 const HelpRoute = HelpRouteImport.update({
   id: '/help',
   path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeleteAccountRoute = DeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CustomerRoute = CustomerRouteImport.update({
@@ -541,6 +547,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/business': typeof BusinessRouteWithChildren
   '/customer': typeof CustomerRouteWithChildren
+  '/delete-account': typeof DeleteAccountRoute
   '/help': typeof HelpRoute
   '/logout': typeof LogoutRoute
   '/notifications': typeof NotificationsRoute
@@ -629,6 +636,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRouteWithChildren
   '/business': typeof BusinessRouteWithChildren
   '/customer': typeof CustomerRouteWithChildren
+  '/delete-account': typeof DeleteAccountRoute
   '/help': typeof HelpRoute
   '/logout': typeof LogoutRoute
   '/notifications': typeof NotificationsRoute
@@ -718,6 +726,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/business': typeof BusinessRouteWithChildren
   '/customer': typeof CustomerRouteWithChildren
+  '/delete-account': typeof DeleteAccountRoute
   '/help': typeof HelpRoute
   '/logout': typeof LogoutRoute
   '/notifications': typeof NotificationsRoute
@@ -808,6 +817,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/business'
     | '/customer'
+    | '/delete-account'
     | '/help'
     | '/logout'
     | '/notifications'
@@ -896,6 +906,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/business'
     | '/customer'
+    | '/delete-account'
     | '/help'
     | '/logout'
     | '/notifications'
@@ -984,6 +995,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/business'
     | '/customer'
+    | '/delete-account'
     | '/help'
     | '/logout'
     | '/notifications'
@@ -1073,6 +1085,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   BusinessRoute: typeof BusinessRouteWithChildren
   CustomerRoute: typeof CustomerRouteWithChildren
+  DeleteAccountRoute: typeof DeleteAccountRoute
   HelpRoute: typeof HelpRoute
   LogoutRoute: typeof LogoutRoute
   NotificationsRoute: typeof NotificationsRoute
@@ -1161,6 +1174,13 @@ declare module '@tanstack/react-router' {
       path: '/help'
       fullPath: '/help'
       preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delete-account': {
+      id: '/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof DeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/customer': {
@@ -1871,6 +1891,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   BusinessRoute: BusinessRouteWithChildren,
   CustomerRoute: CustomerRouteWithChildren,
+  DeleteAccountRoute: DeleteAccountRoute,
   HelpRoute: HelpRoute,
   LogoutRoute: LogoutRoute,
   NotificationsRoute: NotificationsRoute,
