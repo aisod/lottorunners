@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
-  Bell,
   Camera,
   Clock3,
   Layers3,
@@ -172,6 +171,7 @@ function RunnerActiveJobPage() {
   } satisfies Record<RunnerPhase, PhaseConfig>)[jobPhase];
 
   const customerPhone = job?.customerPhone;
+  const target = job?.status === "in_progress" || stopNumber > 1 ? destination : pickup;
 
   const openCustomerChat = () => {
     if (!openPhoneSms(customerPhone)) {
@@ -248,15 +248,17 @@ function RunnerActiveJobPage() {
             </div>
             <h1 className="truncate text-lg font-semibold text-primary sm:text-[22px]">Active job</h1>
           </div>
-          <button
-            type="button"
-            className="flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-full text-muted-foreground opacity-50"
-            aria-label="Notifications"
-            disabled
-            title="Notifications are not available yet"
-          >
-            <Bell className="h-5 w-5" />
-          </button>
+          {target && (
+            <Button asChild className="h-11 shrink-0">
+              <a
+                href={`https://www.google.com/maps/dir/?api=1&destination=${target.lat},${target.lng}&travelmode=driving`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Navigation aria-hidden /> Navigate
+              </a>
+            </Button>
+          )}
         </div>
       </header>
 

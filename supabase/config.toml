@@ -19,3 +19,37 @@ port = 54407
 
 [db.pooler]
 port = 54409
+
+[auth]
+site_url = "http://localhost:8080"
+additional_redirect_urls = [
+  "http://localhost:8080/customer/verify",
+  "http://localhost:8080/customer/reset-password",
+  "http://127.0.0.1:8080/customer/verify",
+  "http://127.0.0.1:8080/customer/reset-password",
+  # The local setup guide runs the app on 8082.
+  "http://localhost:8082/customer/verify",
+  "http://localhost:8082/customer/reset-password",
+  "http://127.0.0.1:8082/customer/verify",
+  "http://127.0.0.1:8082/customer/reset-password",
+  "lottorunners://customer/signin",
+  "lottorunners://customer/reset-password",
+  "exp://**/--/customer/signin",
+  "exp://**/--/customer/reset-password"
+]
+
+[auth.email]
+enable_confirmations = true
+otp_length = 6
+
+[auth.email.template.confirmation]
+subject = "Confirm your Lotto Runners email"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Sign in to Lotto Runners"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.recovery]
+subject = "Reset your Lotto Runners password"
+content_path = "./supabase/templates/recovery.html"

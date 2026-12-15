@@ -12,6 +12,7 @@ export const colors = {
   success: "#16A34A",
   warning: "#F59E0B",
   danger: "#DC2626",
+  dangerPressed: "#B91C1C",
   background: "#FFFFFF",
   card: "#FFFFFF",
   text: "#0F172A",

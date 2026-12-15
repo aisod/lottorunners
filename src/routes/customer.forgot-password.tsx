@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
 import { useState } from "react";
 import logo from "@/assets/lotto-runners-logo.png";
@@ -19,11 +19,10 @@ function CustomerForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const sendResetLink = () => {
     setError(null);
-    setSuccessMessage(null);
 
     const trimmed = email.trim();
     if (!trimmed) {
@@ -39,9 +38,7 @@ function CustomerForgotPasswordPage() {
         return;
       }
 
-      setSuccessMessage(
-        "If an account exists for this email address, a password reset link has been sent. Please check your inbox and spam folder.",
-      );
+      void navigate({ to: result.homePath });
     });
   };
 
@@ -54,7 +51,7 @@ function CustomerForgotPasswordPage() {
               <img src={logo} alt="Lotto Runners" className="mx-auto h-20 w-20 object-contain" />
               <h1 className="mt-4 text-2xl font-bold tracking-tight text-foreground">Forgot your password</h1>
               <p className="mt-1.5 text-sm text-muted-foreground">
-                Enter your email and we’ll send a reset link.
+                Enter your email. If you have an account, we’ll send a reset code and link.
               </p>
             </div>
 
@@ -72,18 +69,12 @@ function CustomerForgotPasswordPage() {
 
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-            {successMessage ? (
-              <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-950">
-                {successMessage}
-              </p>
-            ) : null}
-
             <Button
               className="h-12 w-full rounded-xl text-base font-semibold"
               onClick={sendResetLink}
               disabled={sending}
             >
-              Send Reset Link
+              {sending ? "Sending…" : "Send reset email"}
             </Button>
 
             <p className="text-center text-sm text-muted-foreground">

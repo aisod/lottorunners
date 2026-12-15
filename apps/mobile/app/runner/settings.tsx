@@ -24,6 +24,9 @@ export default function Settings() {
         </Body>
         <Body>Services active · {s.offered.length}</Body>
       </Card>
+      {!onboarding && (
+        <Choice label="Notifications" onPress={() => router.push("/notifications")} />
+      )}
       <Title>Services you offer</Title>
       <Body>Choose at least one service for this shift.</Body>
       {(["ride", "delivery", "errand", "truck"] as const).map((id) => (

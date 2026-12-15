@@ -8,6 +8,8 @@ Use Bun in this directory. Install with `bun install` and start Metro with `bun 
 
 For connected development, follow the repository’s [local database guide](../../docs/LOCAL-DATABASE-SETUP.md). Set `EXPO_PUBLIC_SUPABASE_URL` to the local instance and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to its public client key. The phone needs to be able to reach that address. Use the computer’s private network address on Wi-Fi, or forward ports 54401 and 8081 with adb for an Android USB connection. Restart Metro after changing the settings.
 
+Development builds refuse online databases, with one exception: the test project named in [src/supabase.ts](src/supabase.ts).
+
 ## Permissions and private photos
 
 A customer can grant foreground location access to fill the pickup or choose a pin on the map. While an assigned runner has an active job and the app is open, the app sends their location at most once every 15 seconds. The tracking map displays the last reported position.

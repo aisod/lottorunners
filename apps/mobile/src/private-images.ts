@@ -43,7 +43,7 @@ export async function signedPhoto(uid: string, path: string, assignedCargo = fal
   if (result.error) throw Error("Could not open private photo.");
   return result.data.signedUrl;
 }
-export async function pickPrivatePhoto(uid: string, slot: Slot, camera: boolean) {
+export async function pickJpeg(camera: boolean) {
   if (camera && !(await Picker.requestCameraPermissionsAsync()).granted)
     throw Error("Allow camera access or choose a photo.");
   const options: Picker.ImagePickerOptions = {
@@ -74,6 +74,12 @@ export async function pickPrivatePhoto(uid: string, slot: Slot, camera: boolean)
   }
   if (bytes.byteLength > limit || header[0] !== 255 || header[1] !== 216 || header[2] !== 255)
     throw Error("Choose a JPEG photo under 5 MB.");
+  return bytes;
+}
+
+export async function pickPrivatePhoto(uid: string, slot: Slot, camera: boolean) {
+  const bytes = await pickJpeg(camera);
+  if (!bytes) return;
   const path =
     slot === "cargo"
       ? uid +

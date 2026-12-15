@@ -1,5 +1,5 @@
 import { LoadState } from "../ui/LoadState";
-import { BrandArt } from "./BrandArt";
+import { BrandArt, ServiceTileArt } from "./BrandArt";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
@@ -14,22 +14,15 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import type { ServiceType } from "../data";
+import { customerBookingEntry } from "../customer-booking-entry";
+import { ErrorText } from "../ui/Forms";
 import { useStore } from "../store";
 import { Chip, Card, Button, ListRow, SectionTitle, Screen, Title } from "../ui";
 import { colors, fonts, shadow } from "../ui/theme";
 import { RouteStops } from "./RouteStops";
-import { Map } from "./Map";
+import { canPickOnMap, Map } from "./Map";
 
-const choices: {
-  service: ServiceType;
-  path: `/${string}`;
-}[] = [
-  { service: "errand", path: "/customer/choose-errand-type" },
-  { service: "ride", path: "/customer/choose-service" },
-  { service: "delivery", path: "/customer/delivery-request" },
-  { service: "truck", path: "/customer/truck-size" },
-];
+const choices = ["errand", "ride", "delivery", "truck"] as const;
 
 export function CustomerHome() {
   const {
@@ -51,6 +44,8 @@ export function CustomerHome() {
   } = useStore();
   const { height, fontScale } = useWindowDimensions();
   const service = selectedService ?? "ride";
+  const [showStopError, setShowStopError] = useState(false);
+  const entry = customerBookingEntry(service, stops);
   const [pin, setPin] = useState<"pickup" | "destination">(stops.pickup ? "destination" : "pickup");
   const [stopRevision, resetSearch] = useState(0);
   const unread = notices.data.filter((notice) => !notice.read_at).length;
@@ -121,18 +116,20 @@ export function CustomerHome() {
               pickPlace({ label: point.lat.toFixed(5) + ", " + point.lng.toFixed(5), point });
             }}
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={"Map taps set " + pin + ". Switch stop."}
-            style={styles.mapControl}
-            onPress={() => setPin(pin === "pickup" ? "destination" : "pickup")}
-          >
-            <Ionicons name="pin-outline" size={16} color={colors.primary} />
-            <Text style={styles.controlText}>
-              {pin === "pickup" ? "Pin pickup" : "Pin destination"}
-            </Text>
-            <Ionicons name="swap-vertical" size={16} color={colors.body} />
-          </Pressable>
+          {canPickOnMap && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={"Map taps set " + pin + ". Switch stop."}
+              style={styles.mapControl}
+              onPress={() => setPin(pin === "pickup" ? "destination" : "pickup")}
+            >
+              <Ionicons name="pin-outline" size={16} color={colors.primary} />
+              <Text style={styles.controlText}>
+                {pin === "pickup" ? "Pin pickup" : "Pin destination"}
+              </Text>
+              <Ionicons name="swap-vertical" size={16} color={colors.body} />
+            </Pressable>
+          )}
         </View>
         <View style={styles.booking}>
           <Card variant="booking">
@@ -141,7 +138,7 @@ export function CustomerHome() {
             </Text>
             <RouteStops key={stopRevision} stops={stops} onChange={setStops} onFocusStop={setPin} />
             <View style={styles.services}>
-              {choices.map(({ service: item }) => (
+              {choices.map((item) => (
                 <Pressable
                   key={item}
                   accessibilityRole="radio"
@@ -154,7 +151,7 @@ export function CustomerHome() {
                   ]}
                   onPress={() => selectService(item)}
                 >
-                  <BrandArt name={item === "truck" ? "smallTruck" : item} size={44} />
+                  <ServiceTileArt service={item} />
                   <Text
                     style={[
                       styles.serviceLabel,
@@ -166,12 +163,19 @@ export function CustomerHome() {
                 </Pressable>
               ))}
             </View>
+            {showStopError && entry.error && <ErrorText message={entry.error} />}
             <Button
               forward
               label="See prices"
               onPress={() => {
+                if (!entry.path) {
+                  setShowStopError(true);
+                  setPin(stops.pickup ? "destination" : "pickup");
+                  return;
+                }
+                setShowStopError(false);
                 selectService(service);
-                router.push(choices.find((x) => x.service === service)!.path);
+                router.push(entry.path);
               }}
             />
           </Card>

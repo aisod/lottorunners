@@ -5,11 +5,14 @@ import { useStore } from "../../src/store";
 import { Page, Choice, Field, ErrorText } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
 import { BusinessAddress } from "../../src/components/BusinessAddress";
+import { canPickOnMap } from "../../src/components/Map";
+import { resolveDispatchAddresses } from "../../src/dispatch-addresses";
 export default function BulkRequest() {
   const s = useStore();
   const b = s.batch;
-  const [error, setError] = useState("");
+  const [showErrors, setShowErrors] = useState(false);
   const rows = b.stops;
+  const addresses = showErrors ? resolveDispatchAddresses(b, s.places, canPickOnMap) : undefined;
   function edit(index: number, field: "address" | "notes", text: string, point?: MapPoint) {
     s.updateBatch({
       stops: rows.map((r, i) =>
@@ -18,15 +21,20 @@ export default function BulkRequest() {
     });
   }
   function review() {
-    const valid = rows.filter((r) => r.address.trim().length >= 3);
-    if (!b.pickup.trim()) return setError("Enter a pickup / dispatch origin address.");
-    if (!valid.length || valid.length !== rows.length)
-      return setError("Enter a full address for every stop or remove the unused row.");
-    s.updateBatch({ name: b.name.trim() || "Business batch", stops: valid });
+    const resolved = addresses ?? resolveDispatchAddresses(b, s.places, canPickOnMap);
+    if ("error" in resolved) {
+      setShowErrors(true);
+      return;
+    }
+    s.updateBatch({
+      name: b.name.trim() || "Business batch",
+      pickupPoint: resolved.pickup.point,
+      stops: rows.map((row, index) => ({ ...row, point: resolved.stops[index].point })),
+    });
     router.push("/business/bulk-review");
   }
   return (
-    <Page step="Bulk dispatch · 1 of 3" title="Bulk request">
+    <Page step="Bulk dispatch · 1 of 2" title="Bulk request">
       <Title>Choose service type</Title>
       {(["errand", "delivery", "truck"] as const).map((service) => (
         <Choice
@@ -42,7 +50,11 @@ export default function BulkRequest() {
         point={b.pickupPoint}
         onChange={(pickup, pickupPoint) => s.updateBatch({ pickup, pickupPoint })}
       />
-      <Body muted>Choose a saved address or pin each stop on the map.</Body>
+      <Body muted>
+        {canPickOnMap
+          ? "Choose a saved address or map pin for the pickup and each stop."
+          : "Choose a saved address for the pickup and each stop."}
+      </Body>
       <Choice label="Paste CSV stops" onPress={() => router.push("/business/bulk-import")} />
       <Title>Stops builder</Title>
       <Field label="Batch name" value={b.name} onChangeText={(name) => s.updateBatch({ name })} />
@@ -82,7 +94,7 @@ export default function BulkRequest() {
         </Body>
         <Body>Final fare per stop is calculated at dispatch from distance.</Body>
       </Card>
-      <ErrorText message={error} />
+      <ErrorText message={addresses && "error" in addresses ? addresses.error : ""} />
       <Button label="Continue to review" onPress={review} />
       <Button label="Cancel" onPress={() => router.replace("/business/dashboard")} />
     </Page>

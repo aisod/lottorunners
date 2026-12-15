@@ -127,6 +127,15 @@ function MockCheckoutPage() {
                 >
                   Fail payment
                 </Button>
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() =>
+                    window.location.assign("/payments/return?ref=" + encodeURIComponent(state.ref))
+                  }
+                >
+                  Leave checkout
+                </Button>
               </div>
             ) : (
               <p className="text-center text-sm text-muted-foreground">

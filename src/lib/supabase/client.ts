@@ -20,7 +20,7 @@ export function getSupabaseClient(): SupabaseClient | null {
     global: {
       fetch: async (input, init) => {
         const response = await fetch(input, init);
-        const target = typeof input === "string" ? input : input.url;
+        const target = typeof input === "object" && "url" in input ? input.url : String(input);
         if (target.includes("/auth/v1/token") && response.status === 429) {
           markSupabaseAuthRateLimited();
         }

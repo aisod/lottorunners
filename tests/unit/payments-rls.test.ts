@@ -70,6 +70,21 @@ async function balanceOf(db: TestDatabase, email?: string): Promise<number> {
 describe("payments and withdrawal_requests RLS (migrations on PGlite)", () => {
   let db: TestDatabase;
 
+  it("prevents concurrent full and first-half checkouts from both settling", async () => {
+    await expect(
+      asServiceRole(db, () =>
+        insertPayment(db, {
+          jobId: "job-active",
+          customer: CUSTOMER.email,
+          ref: "conflict",
+          type: "full",
+          amount: 300,
+          status: "completed",
+        }),
+      ),
+    ).rejects.toThrow(/payments_one_initial_settlement/);
+  });
+
   beforeAll(async () => {
     db = await createMigratedDatabase();
 

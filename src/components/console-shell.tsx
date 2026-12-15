@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { RoleSwitcher } from "@/components/role-switcher";
+import { NotificationLink } from "@/components/notification-center";
 import { Button } from "@/components/ui/button";
 import { getAuthSession } from "@/lib/auth-session";
 import { getUserDisplayName } from "@/lib/auth-users";
@@ -51,6 +52,8 @@ const ADMIN_PRIMARY_LINKS: NavItem[] = [
 ];
 
 const ADMIN_SECONDARY_LINKS: NavItem[] = [
+  { to: "/admin/bus-departures", label: "Bus departures", icon: BriefcaseBusiness },
+  { to: "/admin/product-review", label: "Operations review", icon: BriefcaseBusiness },
   { to: "/admin/service-pricing", label: "Service & pricing", icon: SlidersHorizontal },
   { to: "/admin/analytics", label: "Analytics", icon: LineChart },
 ];
@@ -146,6 +149,7 @@ function AdminChrome({ children }: { children: ReactNode }) {
             onNavigate={() => setMobileNavOpen(false)}
             activeClassName="bg-primary text-primary-foreground shadow-sm"
           />
+          <NotificationLink />
           <div className="mt-6 space-y-2">
             <p className="px-4 text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">More</p>
             <ShellNav
@@ -231,6 +235,7 @@ function BusinessChrome({ children }: { children: ReactNode }) {
             onNavigate={() => setMobileNavOpen(false)}
             activeClassName="bg-primary text-primary-foreground shadow-sm"
           />
+          <NotificationLink />
         </div>
         <div className="mt-6 rounded-2xl border border-border bg-secondary/40 p-4 shadow-sm">
           <RoleSwitcher className="mb-4 border-0 bg-transparent p-0" title="Switch workspace" />

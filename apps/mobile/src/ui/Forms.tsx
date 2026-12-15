@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useSegments } from "expo-router";
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -34,20 +35,47 @@ export function Page({
     </SafeAreaView>
   );
 }
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, secureTextEntry, ...props }: TextInputProps & { label: string }) {
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const visibilityAction = passwordVisible ? "Hide" : "Show";
   return (
     <View style={{ gap: 4 }}>
       <Body>{label}</Body>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={colors.mute}
-        {...props}
-        style={[
-          styles.input,
-          props.multiline && { minHeight: 80, textAlignVertical: "top" },
-          props.style,
-        ]}
-      />
+      <View style={secureTextEntry && styles.passwordField}>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={colors.body}
+          autoCapitalize={secureTextEntry ? "none" : undefined}
+          autoCorrect={secureTextEntry ? false : undefined}
+          spellCheck={secureTextEntry ? false : undefined}
+          {...props}
+          secureTextEntry={secureTextEntry && !passwordVisible}
+          style={[
+            styles.input,
+            props.multiline && { minHeight: 80, textAlignVertical: "top" },
+            secureTextEntry && styles.passwordInput,
+            props.style,
+          ]}
+        />
+        {secureTextEntry && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={visibilityAction + " " + label.toLowerCase()}
+            onPress={() => setPasswordVisible((visible) => !visible)}
+            style={({ pressed }) => [
+              styles.passwordToggle,
+              pressed && { backgroundColor: colors.primarySoft },
+            ]}
+          >
+            <Ionicons
+              name={passwordVisible ? "eye-off-outline" : "eye-outline"}
+              size={22}
+              color={colors.body}
+              accessible={false}
+            />
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
@@ -112,6 +140,17 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: 16,
     color: colors.text,
+  },
+  passwordField: { justifyContent: "center" },
+  passwordInput: { paddingEnd: 56 },
+  passwordToggle: {
+    position: "absolute",
+    end: 4,
+    width: 44,
+    height: 44,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 12,
   },
   choice: {
     backgroundColor: colors.soft,

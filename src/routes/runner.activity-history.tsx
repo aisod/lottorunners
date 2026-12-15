@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Bell, Car, Package, ShoppingBasket } from "lucide-react";
+import { ArrowLeft, Car, Package, ShoppingBasket } from "lucide-react";
+import { NotificationLink } from "@/components/notification-center";
 import { RunnerBottomNav } from "@/components/runner-bottom-nav";
 import { Button } from "@/components/ui/button";
 
@@ -31,16 +32,7 @@ function RunnerActivityHistoryPage() {
           </Button>
           <h1 className="text-lg font-bold text-primary">Activity History</h1>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          disabled
-          aria-label="Notifications"
-          title="Notifications are not available yet"
-        >
-          <Bell className="h-5 w-5 text-primary opacity-50" />
-        </Button>
+        <NotificationLink compact />
       </header>
 
       <main className="mx-auto max-w-3xl space-y-3 px-5 pb-28 pt-20">

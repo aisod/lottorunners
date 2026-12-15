@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  APIProvider,
+  Map as GoogleMap,
+  Marker as GoogleMarker,
+  Polyline as GoogleLine,
+  useMap as useGoogleMap,
+} from "@vis.gl/react-google-maps";
+import { mapsRequest, webMapsKey } from "@/lib/google/maps-client";
 import { MapContainer, Marker, Polyline, TileLayer, useMap } from "react-leaflet";
 import type { Map as LMap } from "leaflet";
 import { WINDHOEK } from "@/lib/geo-defaults";
@@ -54,6 +62,48 @@ function FitBounds({ points }: { points: LatLng[] }) {
   return null;
 }
 
+function GoogleViewport({ points, target }: { points: LatLng[]; target?: LatLng | null }) {
+  const map = useGoogleMap();
+  useEffect(() => {
+    if (!map) return;
+    if (points.length >= 2) {
+      const latitudes = points.map((p) => p.lat);
+      const longitudes = points.map((p) => p.lng);
+      map.fitBounds(
+        {
+          north: Math.max(...latitudes),
+          south: Math.min(...latitudes),
+          east: Math.max(...longitudes),
+          west: Math.min(...longitudes),
+        },
+        64,
+      );
+    } else if (target) {
+      map.panTo(target);
+    }
+  }, [map, points, target]);
+  return null;
+}
+
+function DrivingLine({ origin, destination }: { origin: LatLng; destination: LatLng }) {
+  const [path, setPath] = useState<string>();
+  const { lat, lng } = origin;
+  const { lat: endLat, lng: endLng } = destination;
+  useEffect(() => {
+    const controller = new AbortController();
+    setPath(undefined);
+    void mapsRequest(
+      "route",
+      { origin: { lat, lng }, destination: { lat: endLat, lng: endLng } },
+      controller.signal,
+    ).then((route) => {
+      if (!controller.signal.aborted) setPath(route?.encodedPolyline);
+    });
+    return () => controller.abort();
+  }, [lat, lng, endLat, endLng]);
+  return path ? <GoogleLine encodedPath={path} strokeColor="#005d98" strokeWeight={4} /> : null;
+}
+
 export function LiveMap({
   userLocation,
   runners,
@@ -77,6 +127,46 @@ export function LiveMap({
   }, [pickup, destination, activeRunner]);
 
   const mapRef = useRef<LMap | null>(null);
+
+  if (webMapsKey) {
+    return (
+      <APIProvider apiKey={webMapsKey} libraries={["geometry"]}>
+        <GoogleMap
+          className="h-full w-full"
+          defaultCenter={{ lat: center[0], lng: center[1] }}
+          defaultZoom={14}
+          disableDefaultUI
+          gestureHandling="greedy"
+          clickableIcons={false}
+          onClick={({ detail }) => {
+            if (detail.latLng) onMapClick?.(detail.latLng);
+          }}
+        >
+          <GoogleViewport points={fitPoints} target={followLocation ?? userLocation} />
+          {userLocation && <GoogleMarker position={userLocation} label="You" clickable={false} />}
+          {runners.map((runner) => (
+            <GoogleMarker
+              key={runner.id}
+              position={runner.position}
+              label="R"
+              title={runner.name}
+              zIndex={runner.id === activeRunner?.id ? 2 : 1}
+            />
+          ))}
+          {pickup && <GoogleMarker position={pickup} label="A" title="Pickup" />}
+          {destination && <GoogleMarker position={destination} label="B" title="Destination" />}
+          {pickup && destination && <DrivingLine origin={pickup} destination={destination} />}
+          {activeRunner && pickup && (
+            <GoogleLine
+              path={[activeRunner.position, pickup]}
+              strokeColor="#db9000"
+              strokeWeight={4}
+            />
+          )}
+        </GoogleMap>
+      </APIProvider>
+    );
+  }
 
   return (
     <MapContainer

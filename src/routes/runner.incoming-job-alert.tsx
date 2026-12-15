@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Bell, Clock3, MapPin, Wallet } from "lucide-react";
+import { Clock3, MapPin, Wallet } from "lucide-react";
+import { NotificationLink } from "@/components/notification-center";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { waitForSupabaseSessionWithBackoff } from "@/lib/auth/ensure-session";
@@ -151,16 +152,7 @@ function RunnerIncomingJobAlertPage() {
                 Review the request and accept or decline before the timer ends.
               </p>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              type="button"
-              aria-label="Notifications"
-              disabled
-              title="Notifications are not available yet"
-            >
-              <Bell className="h-5 w-5 text-primary opacity-50" />
-            </Button>
+            <NotificationLink compact />
           </div>
 
           <div className="mt-6 rounded-3xl bg-primary p-5 text-primary-foreground">

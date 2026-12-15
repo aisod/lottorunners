@@ -109,7 +109,7 @@ function localUsersToRows(jobs: MarketplaceJob[]): { pending: Row[]; active: Row
         rating: status === "Active" ? runnerAvgRatingFromJobs(user.email, jobs) : "N/A",
         lastActive: "Local session",
         flag: status === "Pending" ? "Pending approval" : "—",
-        rideCategories: normalizeRideCategories(),
+        rideCategories: normalizeRideCategories(undefined),
       };
       if (status === "Pending") pending.push(row);
       else active.push(row);

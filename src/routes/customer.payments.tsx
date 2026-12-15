@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { BottomTabBar } from "@/components/bottom-tab-bar";
+import { BillingDownload } from "@/components/billing-download";
 import { CustomerPageShell } from "@/components/customer-page-shell";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -14,8 +15,8 @@ import {
   PAYMENT_TYPE_LABEL,
   paymentStatusDisplay,
 } from "@/lib/payments/payment-display";
+import { createPayment } from "@/lib/payments/api-client";
 import {
-  createPayment,
   getPaymentsMode,
   listMyPayableJobs,
   listMyPayments,
@@ -45,18 +46,17 @@ function errorMessage(error: unknown): string {
 function CustomerPaymentsPage() {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [testMode, setTestMode] = useState(false);
+  const [available, setAvailable] = useState(false);
   const [paying, setPaying] = useState<string | null>(null);
   const [payError, setPayError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setState({ kind: "loading" });
     try {
-      const [mode, jobs, payments] = await Promise.all([
-        getPaymentsMode(),
-        listMyPayableJobs(),
-        listMyPayments(),
-      ]);
-      setTestMode(mode.testMode);
+      const mode = await getPaymentsMode();
+      setAvailable(mode.available);
+      setTestMode(mode.testMode && mode.available);
+      const [jobs, payments] = await Promise.all([listMyPayableJobs(), listMyPayments()]);
       setState({ kind: "ready", jobs, payments });
     } catch (error) {
       setState({ kind: "error", message: errorMessage(error) });
@@ -71,7 +71,7 @@ function CustomerPaymentsPage() {
     setPaying(`${jobId}:${paymentType}`);
     setPayError(null);
     try {
-      const result = await createPayment({ data: { jobId, paymentType } });
+      const result = await createPayment(jobId, paymentType);
       window.location.assign(result.paymentUrl);
     } catch (error) {
       setPayError(errorMessage(error));
@@ -106,6 +106,11 @@ function CustomerPaymentsPage() {
       </header>
 
       <div className="space-y-6 py-4">
+        {!available && state.kind !== "loading" && (
+          <Alert>
+            <AlertDescription>Online payments are switched off.</AlertDescription>
+          </Alert>
+        )}
         {testMode ? (
           <Alert>
             <AlertDescription>
@@ -171,7 +176,7 @@ function CustomerPaymentsPage() {
                           Paid: {job.paidTypes.map((t) => PAYMENT_TYPE_LABEL[t]).join(", ")}
                         </p>
                       ) : null}
-                      {job.allowed.length > 0 ? (
+                      {available && job.allowed.length > 0 ? (
                         <div className="mt-3 flex flex-col gap-2">
                           {job.allowed.map(({ paymentType, amountNad }) => {
                             const key = `${job.id}:${paymentType}`;
@@ -238,6 +243,9 @@ function CustomerPaymentsPage() {
                               Check status
                             </Link>
                           ) : null}
+                          {(payment.status === "completed" || payment.status === "refunded") && (
+                            <BillingDownload kind="receipt" reference={payment.ref} />
+                          )}
                         </div>
                       </li>
                     );

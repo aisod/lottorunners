@@ -1,26 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { checkoutAvailable } from "./api.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
   buildPaymentCaller,
-  handleCreatePayment,
   handleGetMockCheckout,
   handleListMyPayableJobs,
   handleListMyPayments,
   handleMockCheckoutAction,
-  handleVerifyPayment,
-  parseCreatePaymentInput,
   parseMockCheckoutInput,
-  parseRefInput,
   parseTokenInput,
   toClientError,
   type PaymentCaller,
-  type PaymentHandlerDeps,
 } from "./payment-handlers";
-import { createPaymentService } from "./payment-service";
-import { getMockPaymentProvider, getPaymentProvider, isMockPaymentsMode } from "./provider.server";
+import { getMockPaymentProvider, isMockPaymentsMode } from "./provider.server";
 import { attachSessionToken } from "./session-token.middleware";
 import {
   createSupabasePaymentsStore,
@@ -50,19 +44,6 @@ async function loadCaller(context: {
   return buildPaymentCaller(context.claims.email, profile);
 }
 
-function paymentDeps(): PaymentHandlerDeps {
-  const store = createSupabasePaymentsStore(adminClient());
-  return {
-    store,
-    service: createPaymentService({ provider: getPaymentProvider(), repository: store }),
-  };
-}
-
-function requestOrigin(): string {
-  const request = getRequest();
-  return new URL(request.url).origin;
-}
-
 async function run<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work();
@@ -74,27 +55,8 @@ async function run<T>(work: () => Promise<T>): Promise<T> {
 /** Whether payments run against the dev mock (for "test mode" labels). No secrets returned. */
 export const getPaymentsMode = createServerFn({ method: "GET" }).handler(async () => ({
   testMode: isMockPaymentsMode(),
+  available: checkoutAvailable(),
 }));
-
-export const createPayment = createServerFn({ method: "POST" })
-  .middleware([...authed])
-  .inputValidator(parseCreatePaymentInput)
-  .handler(async ({ data, context }) =>
-    run(async () => {
-      const caller = await loadCaller(context);
-      return handleCreatePayment(caller, data, { ...paymentDeps(), origin: requestOrigin() });
-    }),
-  );
-
-export const verifyPayment = createServerFn({ method: "POST" })
-  .middleware([...authed])
-  .inputValidator(parseRefInput)
-  .handler(async ({ data, context }) =>
-    run(async () => {
-      const caller = await loadCaller(context);
-      return handleVerifyPayment(caller, data, paymentDeps());
-    }),
-  );
 
 export const listMyPayments = createServerFn({ method: "GET" })
   .middleware([...authed])

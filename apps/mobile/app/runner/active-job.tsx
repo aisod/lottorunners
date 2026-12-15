@@ -1,6 +1,7 @@
 import { LoadState } from "../../src/ui/LoadState";
 import { StatusPill } from "../../src/ui";
 import { useState } from "react";
+import { Alert, Linking } from "react-native";
 import { JobCall } from "../../src/components/JobCall";
 import { PhotoPreview } from "../../src/components/PrivatePhoto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -31,6 +32,11 @@ export default function ActiveJob() {
   const stop = (job.stopIndex ?? 0) + 1;
   const total = job.dropoffs?.length ?? 1;
   const drop = job.dropoffs?.[stop - 1] ?? job.to;
+  const delivering = job.status === "in_progress" || stop > 1;
+  const target = delivering
+    ? (job.routeStops?.[stop - 1]?.point ?? job.stops?.destination?.point)
+    : job.stops?.pickup?.point;
+  const destination = target ? target.lat + "," + target.lng : delivering ? drop : job.from;
   const action =
     job.status === "accepted"
       ? "Head to pickup"
@@ -47,6 +53,18 @@ export default function ActiveJob() {
         Step {["accepted", "en_route", "arrived", "in_progress"].indexOf(job.status) + 1} of 4
       </Body>
       <StatusPill status={job.status} />
+      <Button
+        variant="secondary"
+        label="Navigate"
+        disabled={!destination}
+        onPress={() => {
+          const url =
+            "https://www.google.com/maps/dir/?api=1&destination=" +
+            encodeURIComponent(destination) +
+            "&travelmode=driving";
+          void Linking.openURL(url).catch(() => Alert.alert("Could not open Google Maps."));
+        }}
+      />
       <Map
         center={
           (preview

@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { ArrowLeft, Bell, ChevronRight, Clock3, Wallet } from "lucide-react";
+import { ArrowLeft, ChevronRight, Clock3, Wallet } from "lucide-react";
+import { NotificationLink } from "@/components/notification-center";
 import { RunnerBottomNav } from "@/components/runner-bottom-nav";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,16 +44,7 @@ function RunnerEarningsPage() {
           </Button>
           <h1 className="text-lg font-bold text-primary">Runner Earnings</h1>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          disabled
-          aria-label="Notifications"
-          title="Notifications are not available yet"
-        >
-          <Bell className="h-5 w-5 text-primary opacity-50" />
-        </Button>
+        <NotificationLink compact />
       </header>
 
       <main className="mx-auto max-w-4xl space-y-5 px-5 pb-28 pt-20">

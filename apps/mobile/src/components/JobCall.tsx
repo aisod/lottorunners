@@ -1,4 +1,5 @@
 import { Linking } from "react-native";
+import { router } from "expo-router";
 import type { Job } from "../data";
 import { useStore } from "../store";
 import { Button, Body } from "../ui";
@@ -18,22 +19,30 @@ export function JobCall({ job }: { job: Job }) {
   const contact = useAction(async (scheme: "tel:" | "sms:") => {
     await Linking.openURL(scheme + number);
   }, "Could not open the phone app.");
-  if (!recipient || !/^\+?\d{6,15}$/.test(number))
-    return <Body muted>Call · Not available yet</Body>;
+  if (!recipient) return <Body muted>Contact · Not available yet</Body>;
   return (
     <>
       <Button
         variant="secondary"
-        label={"Call " + recipient}
-        disabled={contact.busy}
-        onPress={() => contact.run("tel:")}
+        label={"Chat with " + recipient}
+        onPress={() => router.push({ pathname: "/booking-chat", params: { id: job.id } })}
       />
-      <Button
-        variant="subtle"
-        label={"Message " + recipient}
-        disabled={contact.busy}
-        onPress={() => contact.run("sms:")}
-      />
+      {/^\+?\d{6,15}$/.test(number) && (
+        <>
+          <Button
+            variant="secondary"
+            label={"Call " + recipient}
+            disabled={contact.busy}
+            onPress={() => contact.run("tel:")}
+          />
+          <Button
+            variant="subtle"
+            label={"Send SMS to " + recipient}
+            disabled={contact.busy}
+            onPress={() => contact.run("sms:")}
+          />
+        </>
+      )}
       <ErrorText message={contact.error} />
     </>
   );

@@ -1,5 +1,6 @@
 import type { AddressResult } from "./use-address-search";
 import type { LatLng } from "./types";
+import { mapsRequest, webMapsKey } from "@/lib/google/maps-client";
 
 export type RouteStop = { coord: LatLng; label: string };
 
@@ -38,10 +39,14 @@ function mapNominatimItem(it: NominatimItem): AddressResult {
 
 const GEOCODE_TIMEOUT_MS = 15_000;
 
-/** Geocode a free-text address via Nominatim (returns first match). */
+/** Use the same provider as the live map. */
 export async function geocodeAddress(query: string, near?: LatLng | null): Promise<AddressResult | null> {
   const q = query.trim();
   if (q.length < 3) return null;
+  if (webMapsKey) {
+    const result = await mapsRequest("geocode", { query: q });
+    return result && isValidLatLng(result.coord) ? { ...result, shortLabel: result.label } : null;
+  }
 
   const params = new URLSearchParams({
     q,

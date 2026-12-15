@@ -94,3 +94,12 @@ insert into public.business_profiles (user_id, company, billing_email)
 select u.id, 'Test Business', u.email from auth.users u
 where u.email = 'business@lr.test'
 on conflict (user_id) do nothing;
+
+-- Prices the apps read before showing any fare. Same numbers as the defaults in
+-- src/lib/platform-pricing.ts. Without this row the phone says it could not load pricing.
+insert into public.app_config (key, value)
+values (
+  'marketplace_pricing',
+  '{"errand":{"baseFare":25,"perKm":8,"etaMin":4},"ride":{"baseFare":30,"perKm":12,"etaMin":5},"delivery":{"baseFare":20,"perKm":10,"etaMin":3},"truck":{"baseFare":120,"perKm":22,"etaMin":12},"truckSizeBase":{"small":250,"medium":850,"large":1950},"truckExtraHelperFee":80,"platformFeePercent":33.33}'
+)
+on conflict (key) do nothing;

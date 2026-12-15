@@ -19,6 +19,7 @@ import { Route as PaymentMethodsRouteImport } from './routes/payment-methods'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as LogoutRouteImport } from './routes/logout'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as CustomerRouteImport } from './routes/customer'
 import { Route as BusinessRouteImport } from './routes/business'
 import { Route as AdminRouteImport } from './routes/admin'
@@ -78,19 +79,24 @@ import { Route as BusinessBulkRequestRouteImport } from './routes/business.bulk-
 import { Route as BusinessBulkImportRouteImport } from './routes/business.bulk-import'
 import { Route as AuthVerifyPhoneRouteImport } from './routes/auth.verify-phone'
 import { Route as AuthVerifyRouteImport } from './routes/auth.verify'
+import { Route as ApiBillingDocumentRouteImport } from './routes/api.billing-document'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminServicePricingRouteImport } from './routes/admin.service-pricing'
+import { Route as AdminProductReviewRouteImport } from './routes/admin.product-review'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminOverviewRouteImport } from './routes/admin.overview'
 import { Route as AdminJobsRouteImport } from './routes/admin.jobs'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
+import { Route as AdminBusDeparturesRouteImport } from './routes/admin.bus-departures'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
 import { Route as RunnerOnboardingVerificationRouteImport } from './routes/runner.onboarding.verification'
 import { Route as RunnerOnboardingVehicleRouteImport } from './routes/runner.onboarding.vehicle'
 import { Route as RunnerOnboardingTrainingRouteImport } from './routes/runner.onboarding.training'
 import { Route as RunnerOnboardingDocumentsRouteImport } from './routes/runner.onboarding.documents'
 import { Route as RunnerOnboardingBankingRouteImport } from './routes/runner.onboarding.banking'
+import { Route as ApiPaymentsOperationRouteImport } from './routes/api.payments.$operation'
+import { Route as ApiMapsOperationRouteImport } from './routes/api.maps.$operation'
 
 const WalletRoute = WalletRouteImport.update({
   id: '/wallet',
@@ -140,6 +146,11 @@ const LogoutRoute = LogoutRouteImport.update({
 const HelpRoute = HelpRouteImport.update({
   id: '/help',
   path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeleteAccountRoute = DeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CustomerRoute = CustomerRouteImport.update({
@@ -442,6 +453,11 @@ const AuthVerifyRoute = AuthVerifyRouteImport.update({
   path: '/auth/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBillingDocumentRoute = ApiBillingDocumentRouteImport.update({
+  id: '/api/billing-document',
+  path: '/api/billing-document',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -455,6 +471,11 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
 const AdminServicePricingRoute = AdminServicePricingRouteImport.update({
   id: '/service-pricing',
   path: '/service-pricing',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProductReviewRoute = AdminProductReviewRouteImport.update({
+  id: '/product-review',
+  path: '/product-review',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
@@ -475,6 +496,11 @@ const AdminJobsRoute = AdminJobsRouteImport.update({
 const AdminDashboardRoute = AdminDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBusDeparturesRoute = AdminBusDeparturesRouteImport.update({
+  id: '/bus-departures',
+  path: '/bus-departures',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
@@ -510,6 +536,16 @@ const RunnerOnboardingBankingRoute = RunnerOnboardingBankingRouteImport.update({
   path: '/onboarding/banking',
   getParentRoute: () => RunnerRoute,
 } as any)
+const ApiPaymentsOperationRoute = ApiPaymentsOperationRouteImport.update({
+  id: '/api/payments/$operation',
+  path: '/api/payments/$operation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMapsOperationRoute = ApiMapsOperationRouteImport.update({
+  id: '/api/maps/$operation',
+  path: '/api/maps/$operation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -517,6 +553,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/business': typeof BusinessRouteWithChildren
   '/customer': typeof CustomerRouteWithChildren
+  '/delete-account': typeof DeleteAccountRoute
   '/help': typeof HelpRoute
   '/logout': typeof LogoutRoute
   '/notifications': typeof NotificationsRoute
@@ -528,13 +565,16 @@ export interface FileRoutesByFullPath {
   '/subscription-packages': typeof SubscriptionPackagesRoute
   '/wallet': typeof WalletRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/bus-departures': typeof AdminBusDeparturesRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/overview': typeof AdminOverviewRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/product-review': typeof AdminProductReviewRoute
   '/admin/service-pricing': typeof AdminServicePricingRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/billing-document': typeof ApiBillingDocumentRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/auth/verify-phone': typeof AuthVerifyPhoneRoute
   '/business/bulk-import': typeof BusinessBulkImportRoute
@@ -589,6 +629,8 @@ export interface FileRoutesByFullPath {
   '/runner/service-selection': typeof RunnerServiceSelectionRoute
   '/runner/settings': typeof RunnerSettingsRoute
   '/runner/support-help': typeof RunnerSupportHelpRoute
+  '/api/maps/$operation': typeof ApiMapsOperationRoute
+  '/api/payments/$operation': typeof ApiPaymentsOperationRoute
   '/runner/onboarding/banking': typeof RunnerOnboardingBankingRoute
   '/runner/onboarding/documents': typeof RunnerOnboardingDocumentsRoute
   '/runner/onboarding/training': typeof RunnerOnboardingTrainingRoute
@@ -601,6 +643,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRouteWithChildren
   '/business': typeof BusinessRouteWithChildren
   '/customer': typeof CustomerRouteWithChildren
+  '/delete-account': typeof DeleteAccountRoute
   '/help': typeof HelpRoute
   '/logout': typeof LogoutRoute
   '/notifications': typeof NotificationsRoute
@@ -612,13 +655,16 @@ export interface FileRoutesByTo {
   '/subscription-packages': typeof SubscriptionPackagesRoute
   '/wallet': typeof WalletRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/bus-departures': typeof AdminBusDeparturesRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/overview': typeof AdminOverviewRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/product-review': typeof AdminProductReviewRoute
   '/admin/service-pricing': typeof AdminServicePricingRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/billing-document': typeof ApiBillingDocumentRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/auth/verify-phone': typeof AuthVerifyPhoneRoute
   '/business/bulk-import': typeof BusinessBulkImportRoute
@@ -673,6 +719,8 @@ export interface FileRoutesByTo {
   '/runner/service-selection': typeof RunnerServiceSelectionRoute
   '/runner/settings': typeof RunnerSettingsRoute
   '/runner/support-help': typeof RunnerSupportHelpRoute
+  '/api/maps/$operation': typeof ApiMapsOperationRoute
+  '/api/payments/$operation': typeof ApiPaymentsOperationRoute
   '/runner/onboarding/banking': typeof RunnerOnboardingBankingRoute
   '/runner/onboarding/documents': typeof RunnerOnboardingDocumentsRoute
   '/runner/onboarding/training': typeof RunnerOnboardingTrainingRoute
@@ -686,6 +734,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/business': typeof BusinessRouteWithChildren
   '/customer': typeof CustomerRouteWithChildren
+  '/delete-account': typeof DeleteAccountRoute
   '/help': typeof HelpRoute
   '/logout': typeof LogoutRoute
   '/notifications': typeof NotificationsRoute
@@ -697,13 +746,16 @@ export interface FileRoutesById {
   '/subscription-packages': typeof SubscriptionPackagesRoute
   '/wallet': typeof WalletRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/bus-departures': typeof AdminBusDeparturesRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/overview': typeof AdminOverviewRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/product-review': typeof AdminProductReviewRoute
   '/admin/service-pricing': typeof AdminServicePricingRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/billing-document': typeof ApiBillingDocumentRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/auth/verify-phone': typeof AuthVerifyPhoneRoute
   '/business/bulk-import': typeof BusinessBulkImportRoute
@@ -758,6 +810,8 @@ export interface FileRoutesById {
   '/runner/service-selection': typeof RunnerServiceSelectionRoute
   '/runner/settings': typeof RunnerSettingsRoute
   '/runner/support-help': typeof RunnerSupportHelpRoute
+  '/api/maps/$operation': typeof ApiMapsOperationRoute
+  '/api/payments/$operation': typeof ApiPaymentsOperationRoute
   '/runner/onboarding/banking': typeof RunnerOnboardingBankingRoute
   '/runner/onboarding/documents': typeof RunnerOnboardingDocumentsRoute
   '/runner/onboarding/training': typeof RunnerOnboardingTrainingRoute
@@ -772,6 +826,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/business'
     | '/customer'
+    | '/delete-account'
     | '/help'
     | '/logout'
     | '/notifications'
@@ -783,13 +838,16 @@ export interface FileRouteTypes {
     | '/subscription-packages'
     | '/wallet'
     | '/admin/analytics'
+    | '/admin/bus-departures'
     | '/admin/dashboard'
     | '/admin/jobs'
     | '/admin/overview'
     | '/admin/payments'
+    | '/admin/product-review'
     | '/admin/service-pricing'
     | '/admin/settings'
     | '/admin/users'
+    | '/api/billing-document'
     | '/auth/verify'
     | '/auth/verify-phone'
     | '/business/bulk-import'
@@ -844,6 +902,8 @@ export interface FileRouteTypes {
     | '/runner/service-selection'
     | '/runner/settings'
     | '/runner/support-help'
+    | '/api/maps/$operation'
+    | '/api/payments/$operation'
     | '/runner/onboarding/banking'
     | '/runner/onboarding/documents'
     | '/runner/onboarding/training'
@@ -856,6 +916,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/business'
     | '/customer'
+    | '/delete-account'
     | '/help'
     | '/logout'
     | '/notifications'
@@ -867,13 +928,16 @@ export interface FileRouteTypes {
     | '/subscription-packages'
     | '/wallet'
     | '/admin/analytics'
+    | '/admin/bus-departures'
     | '/admin/dashboard'
     | '/admin/jobs'
     | '/admin/overview'
     | '/admin/payments'
+    | '/admin/product-review'
     | '/admin/service-pricing'
     | '/admin/settings'
     | '/admin/users'
+    | '/api/billing-document'
     | '/auth/verify'
     | '/auth/verify-phone'
     | '/business/bulk-import'
@@ -928,6 +992,8 @@ export interface FileRouteTypes {
     | '/runner/service-selection'
     | '/runner/settings'
     | '/runner/support-help'
+    | '/api/maps/$operation'
+    | '/api/payments/$operation'
     | '/runner/onboarding/banking'
     | '/runner/onboarding/documents'
     | '/runner/onboarding/training'
@@ -940,6 +1006,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/business'
     | '/customer'
+    | '/delete-account'
     | '/help'
     | '/logout'
     | '/notifications'
@@ -951,13 +1018,16 @@ export interface FileRouteTypes {
     | '/subscription-packages'
     | '/wallet'
     | '/admin/analytics'
+    | '/admin/bus-departures'
     | '/admin/dashboard'
     | '/admin/jobs'
     | '/admin/overview'
     | '/admin/payments'
+    | '/admin/product-review'
     | '/admin/service-pricing'
     | '/admin/settings'
     | '/admin/users'
+    | '/api/billing-document'
     | '/auth/verify'
     | '/auth/verify-phone'
     | '/business/bulk-import'
@@ -1012,6 +1082,8 @@ export interface FileRouteTypes {
     | '/runner/service-selection'
     | '/runner/settings'
     | '/runner/support-help'
+    | '/api/maps/$operation'
+    | '/api/payments/$operation'
     | '/runner/onboarding/banking'
     | '/runner/onboarding/documents'
     | '/runner/onboarding/training'
@@ -1025,6 +1097,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   BusinessRoute: typeof BusinessRouteWithChildren
   CustomerRoute: typeof CustomerRouteWithChildren
+  DeleteAccountRoute: typeof DeleteAccountRoute
   HelpRoute: typeof HelpRoute
   LogoutRoute: typeof LogoutRoute
   NotificationsRoute: typeof NotificationsRoute
@@ -1035,10 +1108,13 @@ export interface RootRouteChildren {
   SplashRoute: typeof SplashRoute
   SubscriptionPackagesRoute: typeof SubscriptionPackagesRoute
   WalletRoute: typeof WalletRoute
+  ApiBillingDocumentRoute: typeof ApiBillingDocumentRoute
   AuthVerifyRoute: typeof AuthVerifyRoute
   AuthVerifyPhoneRoute: typeof AuthVerifyPhoneRoute
   PaymentsMockCheckoutRoute: typeof PaymentsMockCheckoutRoute
   PaymentsReturnRoute: typeof PaymentsReturnRoute
+  ApiMapsOperationRoute: typeof ApiMapsOperationRoute
+  ApiPaymentsOperationRoute: typeof ApiPaymentsOperationRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1111,6 +1187,13 @@ declare module '@tanstack/react-router' {
       path: '/help'
       fullPath: '/help'
       preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delete-account': {
+      id: '/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof DeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/customer': {
@@ -1526,6 +1609,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/billing-document': {
+      id: '/api/billing-document'
+      path: '/api/billing-document'
+      fullPath: '/api/billing-document'
+      preLoaderRoute: typeof ApiBillingDocumentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/users'
@@ -1545,6 +1635,13 @@ declare module '@tanstack/react-router' {
       path: '/service-pricing'
       fullPath: '/admin/service-pricing'
       preLoaderRoute: typeof AdminServicePricingRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/product-review': {
+      id: '/admin/product-review'
+      path: '/product-review'
+      fullPath: '/admin/product-review'
+      preLoaderRoute: typeof AdminProductReviewRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/payments': {
@@ -1573,6 +1670,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/admin/dashboard'
       preLoaderRoute: typeof AdminDashboardRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/bus-departures': {
+      id: '/admin/bus-departures'
+      path: '/bus-departures'
+      fullPath: '/admin/bus-departures'
+      preLoaderRoute: typeof AdminBusDeparturesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/analytics': {
@@ -1617,15 +1721,31 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RunnerOnboardingBankingRouteImport
       parentRoute: typeof RunnerRoute
     }
+    '/api/payments/$operation': {
+      id: '/api/payments/$operation'
+      path: '/api/payments/$operation'
+      fullPath: '/api/payments/$operation'
+      preLoaderRoute: typeof ApiPaymentsOperationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/maps/$operation': {
+      id: '/api/maps/$operation'
+      path: '/api/maps/$operation'
+      fullPath: '/api/maps/$operation'
+      preLoaderRoute: typeof ApiMapsOperationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AdminRouteChildren {
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
+  AdminBusDeparturesRoute: typeof AdminBusDeparturesRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
   AdminJobsRoute: typeof AdminJobsRoute
   AdminOverviewRoute: typeof AdminOverviewRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminProductReviewRoute: typeof AdminProductReviewRoute
   AdminServicePricingRoute: typeof AdminServicePricingRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminUsersRoute: typeof AdminUsersRoute
@@ -1633,10 +1753,12 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAnalyticsRoute: AdminAnalyticsRoute,
+  AdminBusDeparturesRoute: AdminBusDeparturesRoute,
   AdminDashboardRoute: AdminDashboardRoute,
   AdminJobsRoute: AdminJobsRoute,
   AdminOverviewRoute: AdminOverviewRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminProductReviewRoute: AdminProductReviewRoute,
   AdminServicePricingRoute: AdminServicePricingRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminUsersRoute: AdminUsersRoute,
@@ -1789,6 +1911,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   BusinessRoute: BusinessRouteWithChildren,
   CustomerRoute: CustomerRouteWithChildren,
+  DeleteAccountRoute: DeleteAccountRoute,
   HelpRoute: HelpRoute,
   LogoutRoute: LogoutRoute,
   NotificationsRoute: NotificationsRoute,
@@ -1799,10 +1922,13 @@ const rootRouteChildren: RootRouteChildren = {
   SplashRoute: SplashRoute,
   SubscriptionPackagesRoute: SubscriptionPackagesRoute,
   WalletRoute: WalletRoute,
+  ApiBillingDocumentRoute: ApiBillingDocumentRoute,
   AuthVerifyRoute: AuthVerifyRoute,
   AuthVerifyPhoneRoute: AuthVerifyPhoneRoute,
   PaymentsMockCheckoutRoute: PaymentsMockCheckoutRoute,
   PaymentsReturnRoute: PaymentsReturnRoute,
+  ApiMapsOperationRoute: ApiMapsOperationRoute,
+  ApiPaymentsOperationRoute: ApiPaymentsOperationRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

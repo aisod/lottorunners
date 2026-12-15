@@ -1,11 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
 import type { Profile } from "./account";
 import { db } from "./supabase";
+import { showLocalAlert } from "./local-alerts";
 import type { Stop } from "./data";
 import * as mock from "./mock";
 
 export type SavedPlace = Stop & { id: string; nickname: string };
-type Plan = { id: string; title: string; price: number; perks: string; period: string };
+type Plan = {
+  id: string;
+  title: string;
+  price: number;
+  perks: string;
+  period: string;
+  termDays?: number;
+  coveredService?: string;
+  bookings?: number;
+  maxMembers?: number;
+};
 type Notice = {
   id: string;
   title: string;
@@ -13,7 +25,16 @@ type Notice = {
   read_at: string | null;
   created_at: string;
 };
-type Transaction = { id: string; label: string; date: string; amount: number };
+type Transaction = {
+  id: string;
+  label: string;
+  date: string;
+  amount: number;
+  jobId?: string;
+  paymentType?: "full" | "first_half" | "second_half";
+  ref?: string;
+  status?: "pending" | "processing" | "completed" | "failed" | "refunded" | "expired";
+};
 type Company = { company: string; billingEmail: string; costCenter: string; policy: string };
 const blankCompany: Company = { company: "", billingEmail: "", costCenter: "", policy: "" };
 const placeColumns = "id,label,address,lat,lng";
@@ -44,7 +65,7 @@ async function savedPlaces(client: Client, profile: Profile) {
 async function packages(client: Client) {
   const { data, error } = await client
     .from("subscription_packages")
-    .select("id,name,price_nad,perks,period")
+    .select("*")
     .eq("active", true)
     .order("sort_order");
   if (error) throw error;
@@ -54,6 +75,10 @@ async function packages(client: Client) {
     price: Number(r.price_nad),
     perks: r.perks,
     period: r.period,
+    termDays: r.term_days ?? undefined,
+    coveredService: r.covered_service ?? undefined,
+    bookings: r.covered_bookings ?? undefined,
+    maxMembers: r.max_members ?? undefined,
   })) as Plan[];
 }
 async function notifications(client: Client, profile: Profile) {
@@ -65,6 +90,60 @@ async function notifications(client: Client, profile: Profile) {
   if (error) throw error;
   return data as Notice[];
 }
+function useNotices(profile: Profile | null) {
+  const notices = useResource(profile, notifications, (): Notice[] =>
+    db ? [] : mock.CUSTOMER_NOTICES,
+  );
+  const [live, setLive] = useState(false);
+  const { retry, update } = notices;
+  const userId = profile?.id;
+  // Subscribe only after a successful first read. Deployments without the table
+  // get one quiet read failure, not a loop of failed channel joins.
+  const available = !!userId && notices.loaded && !notices.error;
+  useEffect(() => {
+    if (!db || !available || !userId) return;
+    const client = db;
+    let active = true;
+    const seen = new Set<string>();
+    const resume = AppState.addEventListener("change", (state) => {
+      if (state === "active") void retry();
+    });
+    const channel = client
+      .channel("mobile-notifications-" + userId)
+      .on<Notice & { user_id: string }>(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "notifications", filter: "user_id=eq." + userId },
+        (event) => {
+          if (!active || event.eventType === "DELETE" || event.new.user_id !== userId) return;
+          const row = event.new;
+          if (event.eventType === "INSERT" && !row.read_at && !seen.has(row.id)) {
+            void showLocalAlert(row, () => active);
+          }
+          seen.add(row.id);
+          update((previous) => {
+            if (previous.find((notice) => notice.id === row.id)?.read_at) return previous;
+            return [row, ...previous.filter((notice) => notice.id !== row.id)].sort(
+              (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+            );
+          });
+        },
+      )
+      .on("system", {}, (message) => {
+        if (active && message?.extension === "postgres_changes") setLive(message.status === "ok");
+      })
+      .subscribe((status) => {
+        if (!active) return;
+        setLive(status === "SUBSCRIBED");
+        if (status === "SUBSCRIBED") void retry();
+      });
+    return () => {
+      active = false;
+      resume.remove();
+      void client.removeChannel(channel).catch(() => {});
+    };
+  }, [available, userId, retry, update]);
+  return useMemo(() => ({ ...notices, live: available && live }), [notices, available, live]);
+}
 async function finance(client: Client, profile: Profile) {
   const email = profile.email.trim().toLowerCase();
   const runner = profile.activeRole === "runner";
@@ -73,7 +152,10 @@ async function finance(client: Client, profile: Profile) {
         .from("withdrawal_requests")
         .select("id,amount_nad,status,created_at")
         .eq("runner_email", email)
-    : client.from("payments").select("id,amount_nad,status,created_at").eq("customer_email", email);
+    : client
+        .from("payments")
+        .select("id,amount_nad,status,created_at,job_id,payment_type,ref")
+        .eq("customer_email", email);
   const { data, error } = await request.order("created_at", { ascending: false });
   if (error) throw error;
   return data.map((r) => ({
@@ -81,6 +163,9 @@ async function finance(client: Client, profile: Profile) {
     label: (runner ? "Payout" : "Payment") + " · " + r.status,
     date: new Date(r.created_at).toLocaleDateString(),
     amount: (runner || r.status === "refunded" ? 1 : -1) * Number(r.amount_nad),
+    ...("job_id" in r
+      ? { jobId: r.job_id, paymentType: r.payment_type, ref: r.ref, status: r.status }
+      : {}),
   })) as Transaction[];
 }
 async function companyProfile(client: Client, profile: Profile): Promise<Company> {
@@ -98,12 +183,13 @@ async function companyProfile(client: Client, profile: Profile): Promise<Company
   };
 }
 // Each query owns its error, retry and revision. A late read cannot overwrite an acknowledged write.
-function useResource<T>(
+export function useResource<T>(
   profile: Profile | null,
   load: (client: Client, profile: Profile) => Promise<T>,
   initial: () => T,
 ) {
   const [data, setData] = useState(initial),
+    [loaded, setLoaded] = useState(false),
     [loading, setLoading] = useState(!!db),
     [error, setError] = useState("");
   const version = useRef(0);
@@ -117,7 +203,10 @@ function useResource<T>(
     setError("");
     try {
       const next = await load(db, profile);
-      if (ticket === version.current) setData(next);
+      if (ticket === version.current) {
+        setData(next);
+        setLoaded(true);
+      }
     } catch {
       if (ticket === version.current) setError("Could not load this information.");
     } finally {
@@ -138,8 +227,8 @@ function useResource<T>(
     setLoading(false);
   }, []);
   return useMemo(
-    () => ({ data, loading, error, retry, update }),
-    [data, loading, error, retry, update],
+    () => ({ data, loaded, loading, error, retry, update }),
+    [data, loaded, loading, error, retry, update],
   );
 }
 export function useWorkspaceData(profile: Profile | null) {
@@ -151,9 +240,7 @@ export function useWorkspaceData(profile: Profile | null) {
   const plans = useResource(profile, packages, (): Plan[] =>
     db ? [] : mock.PACKAGES.map((p) => ({ ...p, id: p.title, period: "month" })),
   );
-  const notices = useResource(profile, notifications, (): Notice[] =>
-    db ? [] : mock.CUSTOMER_NOTICES,
-  );
+  const notices = useNotices(profile);
   const wallet = useResource(
     profile && ["customer", "runner"].includes(profile.activeRole) ? profile : null,
     finance,

@@ -356,7 +356,9 @@ export async function signUpRemote(
   email: string,
   password: string,
   profile: RemoteProfileInput,
-): Promise<{ ok: true; userId: string } | { ok: false; error: string }> {
+): Promise<
+  { ok: true; userId: string; needsConfirmation: boolean } | { ok: false; error: string }
+> {
   if (!isSupabaseConfigured()) {
     return { ok: false, error: "Supabase is not configured." };
   }
@@ -367,7 +369,10 @@ export async function signUpRemote(
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: profileToAuthMetadata(profile) },
+    options: {
+      data: profileToAuthMetadata(profile),
+      emailRedirectTo: `${getAppPublicOrigin()}/customer/verify`,
+    },
   });
   if (error) return { ok: false, error: error.message };
   if (!data.user) return { ok: false, error: "Sign up did not return a user." };
@@ -397,7 +402,7 @@ export async function signUpRemote(
   }
 
   // Email confirmation on: no session yet — DB trigger should create the profile after auth insert.
-  return { ok: true, userId };
+  return { ok: true, userId, needsConfirmation: !data.session };
 }
 
 export async function signInRemote(

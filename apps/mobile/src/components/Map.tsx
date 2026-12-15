@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Platform, Pressable, Text, View } from "react-native";
+import Constants, { ExecutionEnvironment } from "expo-constants";
+import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 
 import type { MapPoint } from "../data";
@@ -14,6 +16,63 @@ type MapProps = {
   onPick?: (point: MapPoint) => void;
   runners: { point: MapPoint }[];
 };
+
+function coordinate(point: MapPoint) {
+  return { latitude: point.lat, longitude: point.lng };
+}
+
+// Standalone Android builds need a native key. Expo Go supplies its own.
+const nativeMap =
+  Platform.OS === "ios" ||
+  (Platform.OS === "android" &&
+    (Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+      Constants.expoConfig?.extra?.androidMapsEnabled));
+export const canPickOnMap = nativeMap || !process.env.EXPO_PUBLIC_API_URL?.trim();
+
+export function Map(props: MapProps) {
+  if (!nativeMap) {
+    // Never put API results on the keyless OpenStreetMap fallback.
+    if (!canPickOnMap) {
+      return <Body muted>Map unavailable in this build. Use address search or saved places.</Body>;
+    }
+    return <KeylessMap {...props} />;
+  }
+  return <NativeMap {...props} />;
+}
+
+function NativeMap({ center, runners, destination, focus, onPick, height = 320 }: MapProps) {
+  const map = useRef<MapView>(null);
+  const { lat, lng } = focus ?? center;
+  useEffect(() => {
+    map.current?.animateCamera({ center: coordinate({ lat, lng }) }, { duration: 300 });
+  }, [lat, lng]);
+
+  return (
+    <View style={{ height, overflow: "hidden", borderRadius: 12 }}>
+      <MapView
+        ref={map}
+        provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
+        style={{ flex: 1 }}
+        initialRegion={{ ...coordinate({ lat, lng }), latitudeDelta: 0.012, longitudeDelta: 0.012 }}
+        zoomControlEnabled={!!onPick}
+        toolbarEnabled={false}
+        accessibilityLabel="Map with pickup and nearby runners"
+        onPress={({ nativeEvent }) => {
+          const { latitude, longitude } = nativeEvent.coordinate;
+          onPick?.({ lat: latitude, lng: longitude });
+        }}
+      >
+        <Marker coordinate={coordinate(center)} title="Pickup" pinColor={colors.primary} />
+        {destination && (
+          <Marker coordinate={coordinate(destination)} title="Destination" pinColor="#F59E0B" />
+        )}
+        {runners.map(({ point }, index) => (
+          <Marker key={index} coordinate={coordinate(point)} title="Runner" pinColor={colors.ink} />
+        ))}
+      </MapView>
+    </View>
+  );
+}
 
 // Project coordinates into OpenStreetMap's tile grid.
 function tilePosition(point: MapPoint, zoom: number) {
@@ -52,7 +111,7 @@ function mapDocument({ center, runners, destination, focus }: MapProps, zoom: nu
     });</script></body></html>`;
 }
 
-export function Map({ center, runners, destination, focus, onPick, height = 320 }: MapProps) {
+function KeylessMap({ center, runners, destination, focus, onPick, height = 320 }: MapProps) {
   const [zoom, setZoom] = useState(15);
   const source = useMemo(
     () => ({ html: mapDocument({ center, runners, destination, focus }, zoom) }),
