@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { RouteStops } from "../../src/components/RouteStops";
 import { Page, Choice, ErrorText } from "../../src/ui/Forms";
-import { Body, SectionTitle } from "../../src/ui";
+import { Body, Button, SectionTitle } from "../../src/ui";
 export default function ChooseService() {
   const store = useStore();
   const { ride, setRide, stops, setStops } = store;
@@ -36,6 +36,10 @@ export default function ChooseService() {
           <Body>Base fare · N$ {store.rates.ride[0].toFixed(2)}</Body>
         </Choice>
       ))}
+      <Button label="Book bus seats" variant="secondary"
+        onPress={() => router.push({ pathname: "/customer/travel", params: { kind: "bus" } })} />
+      <Button label="Plan recurring rides" variant="secondary"
+        onPress={() => router.push({ pathname: "/customer/travel", params: { kind: "contract" } })} />
     </Page>
   );
 }

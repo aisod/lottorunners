@@ -81,10 +81,12 @@ import { Route as AuthVerifyRouteImport } from './routes/auth.verify'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminServicePricingRouteImport } from './routes/admin.service-pricing'
+import { Route as AdminProductReviewRouteImport } from './routes/admin.product-review'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminOverviewRouteImport } from './routes/admin.overview'
 import { Route as AdminJobsRouteImport } from './routes/admin.jobs'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
+import { Route as AdminBusDeparturesRouteImport } from './routes/admin.bus-departures'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
 import { Route as RunnerOnboardingVerificationRouteImport } from './routes/runner.onboarding.verification'
 import { Route as RunnerOnboardingVehicleRouteImport } from './routes/runner.onboarding.vehicle'
@@ -459,6 +461,11 @@ const AdminServicePricingRoute = AdminServicePricingRouteImport.update({
   path: '/service-pricing',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminProductReviewRoute = AdminProductReviewRouteImport.update({
+  id: '/product-review',
+  path: '/product-review',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
@@ -477,6 +484,11 @@ const AdminJobsRoute = AdminJobsRouteImport.update({
 const AdminDashboardRoute = AdminDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBusDeparturesRoute = AdminBusDeparturesRouteImport.update({
+  id: '/bus-departures',
+  path: '/bus-departures',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
@@ -540,10 +552,12 @@ export interface FileRoutesByFullPath {
   '/subscription-packages': typeof SubscriptionPackagesRoute
   '/wallet': typeof WalletRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/bus-departures': typeof AdminBusDeparturesRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/overview': typeof AdminOverviewRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/product-review': typeof AdminProductReviewRoute
   '/admin/service-pricing': typeof AdminServicePricingRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -626,10 +640,12 @@ export interface FileRoutesByTo {
   '/subscription-packages': typeof SubscriptionPackagesRoute
   '/wallet': typeof WalletRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/bus-departures': typeof AdminBusDeparturesRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/overview': typeof AdminOverviewRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/product-review': typeof AdminProductReviewRoute
   '/admin/service-pricing': typeof AdminServicePricingRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -713,10 +729,12 @@ export interface FileRoutesById {
   '/subscription-packages': typeof SubscriptionPackagesRoute
   '/wallet': typeof WalletRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
+  '/admin/bus-departures': typeof AdminBusDeparturesRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/overview': typeof AdminOverviewRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/product-review': typeof AdminProductReviewRoute
   '/admin/service-pricing': typeof AdminServicePricingRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -801,10 +819,12 @@ export interface FileRouteTypes {
     | '/subscription-packages'
     | '/wallet'
     | '/admin/analytics'
+    | '/admin/bus-departures'
     | '/admin/dashboard'
     | '/admin/jobs'
     | '/admin/overview'
     | '/admin/payments'
+    | '/admin/product-review'
     | '/admin/service-pricing'
     | '/admin/settings'
     | '/admin/users'
@@ -887,10 +907,12 @@ export interface FileRouteTypes {
     | '/subscription-packages'
     | '/wallet'
     | '/admin/analytics'
+    | '/admin/bus-departures'
     | '/admin/dashboard'
     | '/admin/jobs'
     | '/admin/overview'
     | '/admin/payments'
+    | '/admin/product-review'
     | '/admin/service-pricing'
     | '/admin/settings'
     | '/admin/users'
@@ -973,10 +995,12 @@ export interface FileRouteTypes {
     | '/subscription-packages'
     | '/wallet'
     | '/admin/analytics'
+    | '/admin/bus-departures'
     | '/admin/dashboard'
     | '/admin/jobs'
     | '/admin/overview'
     | '/admin/payments'
+    | '/admin/product-review'
     | '/admin/service-pricing'
     | '/admin/settings'
     | '/admin/users'
@@ -1573,6 +1597,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminServicePricingRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/product-review': {
+      id: '/admin/product-review'
+      path: '/product-review'
+      fullPath: '/admin/product-review'
+      preLoaderRoute: typeof AdminProductReviewRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/payments': {
       id: '/admin/payments'
       path: '/payments'
@@ -1599,6 +1630,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/admin/dashboard'
       preLoaderRoute: typeof AdminDashboardRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/bus-departures': {
+      id: '/admin/bus-departures'
+      path: '/bus-departures'
+      fullPath: '/admin/bus-departures'
+      preLoaderRoute: typeof AdminBusDeparturesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/analytics': {
@@ -1662,10 +1700,12 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
+  AdminBusDeparturesRoute: typeof AdminBusDeparturesRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
   AdminJobsRoute: typeof AdminJobsRoute
   AdminOverviewRoute: typeof AdminOverviewRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminProductReviewRoute: typeof AdminProductReviewRoute
   AdminServicePricingRoute: typeof AdminServicePricingRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
   AdminUsersRoute: typeof AdminUsersRoute
@@ -1673,10 +1713,12 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAnalyticsRoute: AdminAnalyticsRoute,
+  AdminBusDeparturesRoute: AdminBusDeparturesRoute,
   AdminDashboardRoute: AdminDashboardRoute,
   AdminJobsRoute: AdminJobsRoute,
   AdminOverviewRoute: AdminOverviewRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminProductReviewRoute: AdminProductReviewRoute,
   AdminServicePricingRoute: AdminServicePricingRoute,
   AdminSettingsRoute: AdminSettingsRoute,
   AdminUsersRoute: AdminUsersRoute,

@@ -5,7 +5,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatPaymentAmount, paymentStatusDisplay } from "@/lib/payments/payment-display";
-import { verifyPayment } from "@/lib/payments/api-client";
+import { verifyPayment, verifyProductPayment } from "@/lib/payments/api-client";
+import { BillingDownload } from "@/components/billing-download";
 import type { PaymentStatus } from "@/lib/payments/types";
 
 /**
@@ -13,8 +14,9 @@ import type { PaymentStatus } from "@/lib/payments/types";
  * `?status=` value is ignored and the server looks the payment up itself.
  */
 export const Route = createFileRoute("/payments/return")({
-  validateSearch: (search: Record<string, unknown>): { ref: string } => ({
+  validateSearch: (search: Record<string, unknown>): { ref: string; product?: boolean } => ({
     ref: typeof search.ref === "string" ? search.ref : "",
+    product: search.product === true || search.product === 1 || search.product === "1",
   }),
   head: () => ({ meta: [{ title: "Payment result — Lotto Runners" }] }),
   component: PaymentReturnPage,
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/payments/return")({
 type ReturnState =
   | { kind: "checking" }
   | { kind: "error"; message: string; signIn: boolean }
+  | { kind: "review" }
   | { kind: "done"; status: PaymentStatus; amountNad: number };
 
 const RESULT_COPY: Record<
@@ -39,7 +42,7 @@ const RESULT_COPY: Record<
 };
 
 function PaymentReturnPage() {
-  const { ref } = Route.useSearch();
+  const { ref, product } = Route.useSearch();
   const [state, setState] = useState<ReturnState>({ kind: "checking" });
 
   const check = useCallback(async () => {
@@ -49,8 +52,22 @@ function PaymentReturnPage() {
     }
     setState({ kind: "checking" });
     try {
-      const result = await verifyPayment(ref);
-      setState({ kind: "done", status: result.status, amountNad: result.amountNad });
+      if (product) {
+        const result = await verifyProductPayment(ref);
+        if (result.status === "refund_review") setState({ kind: "review" });
+        else {
+          const status =
+            result.status === "confirmed"
+              ? "completed"
+              : result.status === "failed" || result.status === "refunded"
+                ? result.status
+                : "pending";
+          setState({ kind: "done", status, amountNad: result.amountNad });
+        }
+      } else {
+        const result = await verifyPayment(ref);
+        setState({ kind: "done", status: result.status, amountNad: result.amountNad });
+      }
     } catch (error) {
       const message = error instanceof Error && error.message ? error.message : "";
       const signIn = message.startsWith("Unauthorized");
@@ -62,7 +79,7 @@ function PaymentReturnPage() {
         signIn,
       });
     }
-  }, [ref]);
+  }, [ref, product]);
 
   useEffect(() => {
     void check();
@@ -94,8 +111,12 @@ function PaymentReturnPage() {
               {formatPaymentAmount(state.amountNad)}
             </div>
             <p className="text-sm text-muted-foreground">{copy.body}</p>
+            {state.status === "completed" && <BillingDownload kind="receipt" reference={ref} />}
           </div>
         ) : null}
+        {state.kind === "review" && (
+          <p role="status">Payment received. Operations will review your refund.</p>
+        )}
 
         <div className="flex flex-col gap-2">
           {(state.kind === "done" && display?.tone === "pending") ||

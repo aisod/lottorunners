@@ -2,7 +2,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import type { handleCreatePayment, handleVerifyPayment } from "./payment-handlers";
 import type { PaymentType } from "./types";
 
-async function post<T>(operation: "create" | "verify", body: object): Promise<T> {
+async function post<T>(operation: "create" | "verify" | "product", body: object): Promise<T> {
   const session = (await getSupabaseClient()?.auth.getSession())?.data.session;
   if (!session) throw new Error("Unauthorized");
   const response = await fetch("/api/payments/" + operation, {
@@ -26,4 +26,11 @@ export function createPayment(jobId: string, paymentType: PaymentType) {
 
 export function verifyPayment(ref: string) {
   return post<Awaited<ReturnType<typeof handleVerifyPayment>>>("verify", { ref });
+}
+
+export function verifyProductPayment(id: string) {
+  return post<{ id: string; status: string; amountNad: number }>("product", {
+    action: "verify",
+    id,
+  });
 }

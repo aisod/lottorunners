@@ -52,6 +52,8 @@ const ADMIN_PRIMARY_LINKS: NavItem[] = [
 ];
 
 const ADMIN_SECONDARY_LINKS: NavItem[] = [
+  { to: "/admin/bus-departures", label: "Bus departures", icon: BriefcaseBusiness },
+  { to: "/admin/product-review", label: "Operations review", icon: BriefcaseBusiness },
   { to: "/admin/service-pricing", label: "Service & pricing", icon: SlidersHorizontal },
   { to: "/admin/analytics", label: "Analytics", icon: LineChart },
 ];

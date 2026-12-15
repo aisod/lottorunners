@@ -11,6 +11,7 @@ import {
 import { createPaymentService, PaymentError } from "./payment-service";
 import { getPaymentProvider, isMockPaymentsMode, PAYTODAY_LIVE_ENABLED } from "./provider.server";
 import { createSupabasePaymentsStore, fetchCallerProfile } from "./supabase-repository.server";
+import { handleProductPayment } from "./product-api.server";
 
 // Same per-worker lifecycle as the maps API. Limit both operations together.
 const usage = new Map<string, { until: number; count: number }>();
@@ -25,7 +26,7 @@ function allow(id: string) {
   return ++entry.count <= 30;
 }
 
-async function readInput(request: Request, operation: string) {
+async function readPaymentBody(request: Request): Promise<unknown> {
   const limit = 2048;
   if (!request.body || Number(request.headers.get("content-length")) > limit) return null;
   const reader = request.body.getReader();
@@ -42,7 +43,12 @@ async function readInput(request: Request, operation: string) {
     }
     text += decoder.decode(value, { stream: true });
   }
-  const body = JSON.parse(text + decoder.decode());
+  return JSON.parse(text + decoder.decode());
+}
+
+async function readInput(request: Request, operation: string) {
+  const body = await readPaymentBody(request);
+  if (body === null || typeof body !== "object") return null;
   const parsed = operation === "create" ? parseCreatePaymentInput(body) : parseRefInput(body);
   return Object.keys(body).length === Object.keys(parsed).length ? parsed : null;
 }
@@ -62,6 +68,14 @@ export async function handlePaymentRequest(request: Request, operation: string) 
   const user = await requireApiUser(request, true);
   if (user instanceof Response) return user;
   if (!allow(user.id)) return apiError(429, "Too many requests. Try again in a minute.");
+  if (operation === "product") {
+    if (!checkoutAvailable()) return apiError(503, "Online payments are switched off.");
+    return handleProductPayment(
+      user,
+      new URL(request.url).origin,
+      await readPaymentBody(request).catch(() => null),
+    );
+  }
   if (operation !== "create" && operation !== "verify") return apiError(404, "Unknown operation.");
   const input = await readInput(request, operation).catch(() => null);
   if (!input) return apiError(400, "Invalid payment request.");

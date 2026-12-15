@@ -27,6 +27,10 @@ function releaseEndpoint(value: string) {
     return false;
   }
 }
+const productApi = process.env.EXPO_PUBLIC_API_URL?.trim();
+export const productApiOrigin = productApi && (__DEV__ ? localEndpoint(productApi) : releaseEndpoint(productApi))
+  ? new URL(productApi).origin
+  : null;
 // The only online database a development build may use. Never add the live project here.
 const testProject = "https://vafmmfjwohhazwnqrtio.supabase.co";
 export const blocked = __DEV__

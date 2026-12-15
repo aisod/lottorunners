@@ -7,7 +7,17 @@ import type { Stop } from "./data";
 import * as mock from "./mock";
 
 export type SavedPlace = Stop & { id: string; nickname: string };
-type Plan = { id: string; title: string; price: number; perks: string; period: string };
+type Plan = {
+  id: string;
+  title: string;
+  price: number;
+  perks: string;
+  period: string;
+  termDays?: number;
+  coveredService?: string;
+  bookings?: number;
+  maxMembers?: number;
+};
 type Notice = {
   id: string;
   title: string;
@@ -55,7 +65,7 @@ async function savedPlaces(client: Client, profile: Profile) {
 async function packages(client: Client) {
   const { data, error } = await client
     .from("subscription_packages")
-    .select("id,name,price_nad,perks,period")
+    .select("*")
     .eq("active", true)
     .order("sort_order");
   if (error) throw error;
@@ -65,6 +75,10 @@ async function packages(client: Client) {
     price: Number(r.price_nad),
     perks: r.perks,
     period: r.period,
+    termDays: r.term_days ?? undefined,
+    coveredService: r.covered_service ?? undefined,
+    bookings: r.covered_bookings ?? undefined,
+    maxMembers: r.max_members ?? undefined,
   })) as Plan[];
 }
 async function notifications(client: Client, profile: Profile) {
@@ -169,7 +183,7 @@ async function companyProfile(client: Client, profile: Profile): Promise<Company
   };
 }
 // Each query owns its error, retry and revision. A late read cannot overwrite an acknowledged write.
-function useResource<T>(
+export function useResource<T>(
   profile: Profile | null,
   load: (client: Client, profile: Profile) => Promise<T>,
   initial: () => T,
