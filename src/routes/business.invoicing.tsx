@@ -1,9 +1,11 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createFileRoute } from "@tanstack/react-router";
-import { CreditCard, Download, Landmark } from "lucide-react";
-import { useMemo } from "react";
+import { CreditCard, Landmark } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { PortalPageIntro, PortalSection, StatusPill } from "@/components/portal-primitives";
-import { Button } from "@/components/ui/button";
+import { BillingDownload } from "@/components/billing-download";
 import { buildBusinessInvoices, formatNad } from "@/lib/portal-analytics";
+import { getSupabaseClient } from "@/lib/supabase/client";
 import { useBusinessJobs } from "@/lib/use-business-jobs";
 
 export const Route = createFileRoute("/business/invoicing")({
@@ -12,6 +14,21 @@ export const Route = createFileRoute("/business/invoicing")({
 
 function BusinessInvoicingPage() {
   const jobs = useBusinessJobs();
+  const [periods, setPeriods] = useState<{ period: string }[] | null>(null);
+  const [periodError, setPeriodError] = useState(false);
+  useEffect(() => {
+    const client = getSupabaseClient() as SupabaseClient | null;
+    let active = true;
+    void (async () => {
+      const result = await client?.rpc("my_billing_periods");
+      if (!active) return;
+      if (result?.data) setPeriods(result.data);
+      else setPeriodError(true);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
   const invoices = useMemo(() => buildBusinessInvoices(jobs), [jobs]);
 
   const outstanding = useMemo(() => {
@@ -52,7 +69,7 @@ function BusinessInvoicingPage() {
           </PortalSection>
         </div>
 
-        <PortalSection title="Invoice history" description="One row per calendar month with dispatches.">
+        <PortalSection title="Dispatch estimates" description="Estimated fares by dispatch month.">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] text-sm">
               <thead className="bg-secondary/50 text-left text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
@@ -61,14 +78,13 @@ function BusinessInvoicingPage() {
                   <th className="px-4 py-3">Billing period</th>
                   <th className="px-4 py-3">Amount</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Export</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {invoices.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                      No dispatches yet — invoices appear after your first bulk batch.
+                    <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
+                      No dispatches yet.
                     </td>
                   </tr>
                 ) : (
@@ -79,12 +95,6 @@ function BusinessInvoicingPage() {
                       <td className="px-4 py-3 font-semibold">{invoice.amount}</td>
                       <td className="px-4 py-3">
                         <StatusPill tone={invoice.tone}>{invoice.status}</StatusPill>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button type="button" variant="ghost" size="sm" className="gap-1" disabled>
-                          <Download className="h-4 w-4" />
-                          PDF
-                        </Button>
                       </td>
                     </tr>
                   ))
@@ -103,6 +113,22 @@ function BusinessInvoicingPage() {
           </div>
         </PortalSection>
       </div>
+      <PortalSection
+        title="Verified invoices"
+        description="Closed billing periods with verified payments."
+      >
+        {periodError && <p role="alert">Could not load invoice periods.</p>}
+        {!periodError && !periods && <p role="status">Loading invoice periods…</p>}
+        {periods?.length === 0 && <p>No verified invoices yet.</p>}
+        <ul className="divide-y divide-border">
+          {periods?.map(({ period }) => (
+            <li key={period} className="flex flex-wrap items-center justify-between gap-2 py-3">
+              <span>{period}</span>
+              <BillingDownload kind="invoice" reference={period} />
+            </li>
+          ))}
+        </ul>
+      </PortalSection>
     </div>
   );
 }

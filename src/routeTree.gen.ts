@@ -79,6 +79,7 @@ import { Route as BusinessBulkRequestRouteImport } from './routes/business.bulk-
 import { Route as BusinessBulkImportRouteImport } from './routes/business.bulk-import'
 import { Route as AuthVerifyPhoneRouteImport } from './routes/auth.verify-phone'
 import { Route as AuthVerifyRouteImport } from './routes/auth.verify'
+import { Route as ApiBillingDocumentRouteImport } from './routes/api.billing-document'
 import { Route as AdminUsersRouteImport } from './routes/admin.users'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
 import { Route as AdminServicePricingRouteImport } from './routes/admin.service-pricing'
@@ -452,6 +453,11 @@ const AuthVerifyRoute = AuthVerifyRouteImport.update({
   path: '/auth/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBillingDocumentRoute = ApiBillingDocumentRouteImport.update({
+  id: '/api/billing-document',
+  path: '/api/billing-document',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminUsersRoute = AdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -568,6 +574,7 @@ export interface FileRoutesByFullPath {
   '/admin/service-pricing': typeof AdminServicePricingRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/billing-document': typeof ApiBillingDocumentRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/auth/verify-phone': typeof AuthVerifyPhoneRoute
   '/business/bulk-import': typeof BusinessBulkImportRoute
@@ -657,6 +664,7 @@ export interface FileRoutesByTo {
   '/admin/service-pricing': typeof AdminServicePricingRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/billing-document': typeof ApiBillingDocumentRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/auth/verify-phone': typeof AuthVerifyPhoneRoute
   '/business/bulk-import': typeof BusinessBulkImportRoute
@@ -747,6 +755,7 @@ export interface FileRoutesById {
   '/admin/service-pricing': typeof AdminServicePricingRoute
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/users': typeof AdminUsersRoute
+  '/api/billing-document': typeof ApiBillingDocumentRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/auth/verify-phone': typeof AuthVerifyPhoneRoute
   '/business/bulk-import': typeof BusinessBulkImportRoute
@@ -838,6 +847,7 @@ export interface FileRouteTypes {
     | '/admin/service-pricing'
     | '/admin/settings'
     | '/admin/users'
+    | '/api/billing-document'
     | '/auth/verify'
     | '/auth/verify-phone'
     | '/business/bulk-import'
@@ -927,6 +937,7 @@ export interface FileRouteTypes {
     | '/admin/service-pricing'
     | '/admin/settings'
     | '/admin/users'
+    | '/api/billing-document'
     | '/auth/verify'
     | '/auth/verify-phone'
     | '/business/bulk-import'
@@ -1016,6 +1027,7 @@ export interface FileRouteTypes {
     | '/admin/service-pricing'
     | '/admin/settings'
     | '/admin/users'
+    | '/api/billing-document'
     | '/auth/verify'
     | '/auth/verify-phone'
     | '/business/bulk-import'
@@ -1096,6 +1108,7 @@ export interface RootRouteChildren {
   SplashRoute: typeof SplashRoute
   SubscriptionPackagesRoute: typeof SubscriptionPackagesRoute
   WalletRoute: typeof WalletRoute
+  ApiBillingDocumentRoute: typeof ApiBillingDocumentRoute
   AuthVerifyRoute: typeof AuthVerifyRoute
   AuthVerifyPhoneRoute: typeof AuthVerifyPhoneRoute
   PaymentsMockCheckoutRoute: typeof PaymentsMockCheckoutRoute
@@ -1596,6 +1609,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/billing-document': {
+      id: '/api/billing-document'
+      path: '/api/billing-document'
+      fullPath: '/api/billing-document'
+      preLoaderRoute: typeof ApiBillingDocumentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/users': {
       id: '/admin/users'
       path: '/users'
@@ -1902,6 +1922,7 @@ const rootRouteChildren: RootRouteChildren = {
   SplashRoute: SplashRoute,
   SubscriptionPackagesRoute: SubscriptionPackagesRoute,
   WalletRoute: WalletRoute,
+  ApiBillingDocumentRoute: ApiBillingDocumentRoute,
   AuthVerifyRoute: AuthVerifyRoute,
   AuthVerifyPhoneRoute: AuthVerifyPhoneRoute,
   PaymentsMockCheckoutRoute: PaymentsMockCheckoutRoute,

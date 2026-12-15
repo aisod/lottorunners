@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { BottomTabBar } from "@/components/bottom-tab-bar";
+import { BillingDownload } from "@/components/billing-download";
 import { CustomerPageShell } from "@/components/customer-page-shell";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -242,6 +243,9 @@ function CustomerPaymentsPage() {
                               Check status
                             </Link>
                           ) : null}
+                          {(payment.status === "completed" || payment.status === "refunded") && (
+                            <BillingDownload kind="receipt" reference={payment.ref} />
+                          )}
                         </div>
                       </li>
                     );
