@@ -11,8 +11,13 @@ const customer = { id: "00000000-0000-4000-8000-000000000031", email: "owner@exa
 const runner = { id: "00000000-0000-4000-8000-000000000032", email: "runner@example.test" };
 let db: TestDatabase;
 beforeAll(async () => {
-  db = await createMigratedDatabase();
-  await db.exec(readFileSync("supabase/migrations/20261215100000_job_notifications.sql", "utf8"));
+  db = await createMigratedDatabase(async (database, file) => {
+    if (file === "20261215100000_job_notifications.sql") {
+      await database.exec(
+        readFileSync("supabase/migrations/20261215100000_job_notifications.sql", "utf8"),
+      );
+    }
+  });
   await createAuthUser(db, customer, { roles: "customer" });
   await createAuthUser(db, runner, { roles: "customer,runner" });
 });
@@ -49,6 +54,7 @@ it("publishes once and handles real job transitions without duplicating updates"
       .sort(),
   ).toEqual(
     [
+      "Booking request submitted",
       "Runner accepted your job",
       "Runner is on the way",
       "Runner has arrived",

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { SchedulerWarning, type SchedulerStatus } from "@/components/scheduler-warning";
 import { getSupabaseClient } from "@/lib/supabase/client";
 
 export const Route = createFileRoute("/admin/product-review")({ component: ProductReview });
@@ -12,6 +13,7 @@ function ProductReview() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [scheduler, setScheduler] = useState<SchedulerStatus>("loading");
   const refresh = useCallback(async () => {
     const client = getSupabaseClient() as SupabaseClient | null;
     const result = await client?.rpc("admin_product_review");
@@ -21,6 +23,25 @@ function ProductReview() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const result = await getSupabaseClient()?.rpc("admin_product_scheduler_health");
+        const value = result?.data?.[0]?.status;
+        const valid = ["healthy", "missing", "waiting", "stale", "failed"];
+        if (active)
+          setScheduler(
+            !result?.error && valid.includes(value) ? (value as SchedulerStatus) : "unknown",
+          );
+      } catch {
+        if (active) setScheduler("unknown");
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function review(id: string) {
     setBusy(true);
@@ -40,9 +61,36 @@ function ProductReview() {
     }
   }
 
+  async function recordRefund(id: string) {
+    if (
+      busy ||
+      !window.confirm(
+        "Have you independently confirmed this bus refund was paid? This only records the result; it does not send money.",
+      )
+    )
+      return;
+    setBusy(true);
+    setStatus("");
+    try {
+      const client = getSupabaseClient() as SupabaseClient | null;
+      const result = await client?.rpc("admin_record_confirmed_product_refund", {
+        p_id: id,
+        p_confirmed: true,
+      });
+      if (!result || result.error || !result.data) throw Error("Refund unavailable");
+      await refresh();
+      setStatus("Confirmed bus refund recorded.");
+    } catch {
+      setStatus("Could not record the refund. A verified bus refund obligation is required.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="space-y-4">
       <h1 className="text-2xl font-bold">Operations review</h1>
+      <SchedulerWarning status={scheduler} />
       {status && <p role="status">{status}</p>}
       <Button type="button" variant="outline" onClick={() => void refresh()}>
         Refresh queue
@@ -64,6 +112,16 @@ function ProductReview() {
               onClick={() => void review(entry.id)}
             >
               Check open activity
+            </Button>
+          )}
+          {entry.kind === "refund" && entry.detail.startsWith("bus: ") && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => void recordRefund(entry.id)}
+            >
+              Record confirmed bus refund
             </Button>
           )}
         </article>

@@ -4,13 +4,28 @@ import * as Location from "expo-location";
 import { db } from "./supabase";
 
 export async function currentPickup() {
-  const permission = await Location.requestForegroundPermissionsAsync();
+  let permission: Awaited<ReturnType<typeof Location.requestForegroundPermissionsAsync>>;
+  try {
+    permission = await Location.requestForegroundPermissionsAsync();
+  } catch {
+    throw new Error("Could not find your location. Check location settings or choose a saved place.");
+  }
   if (!permission.granted)
     throw Error("Location permission is off. Choose your pickup on the map.");
-  const { coords } = await Location.getCurrentPositionAsync({
-    accuracy: Location.Accuracy.Balanced,
-  });
-  return { label: "Current location", point: { lat: coords.latitude, lng: coords.longitude } };
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const { coords } = await Promise.race([
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error("Location timeout")), 15000);
+      }),
+    ]);
+    return { label: "Current location", point: { lat: coords.latitude, lng: coords.longitude } };
+  } catch {
+    throw new Error("Could not find your location. Check location settings or choose a saved place.");
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
 }
 
 export function useRunnerLocation(runner: string | null, jobId?: string) {
@@ -47,7 +62,7 @@ export function useRunnerLocation(runner: string | null, jobId?: string) {
         setMessage("Waiting for your location…");
         const subscription = await Location.watchPositionAsync(
           { accuracy: Location.Accuracy.Balanced, distanceInterval: 10, timeInterval: 15000 },
-          async ({ coords }) => {
+          async ({ coords, timestamp }) => {
             if (!active() || writing || Date.now() - lastSent < 15000) return;
             writing = true;
             lastSent = Date.now();
@@ -55,8 +70,11 @@ export function useRunnerLocation(runner: string | null, jobId?: string) {
               const result = await client!.from("runner_locations").upsert(
                 {
                   runner_id: runnerId,
+                  job_id: jobId,
                   lat: coords.latitude,
                   lng: coords.longitude,
+                  accuracy: coords.accuracy,
+                  recorded_at: new Date(timestamp).toISOString(),
                   updated_at: new Date().toISOString(),
                 },
                 { onConflict: "runner_id" },

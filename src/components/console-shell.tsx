@@ -54,6 +54,7 @@ const ADMIN_PRIMARY_LINKS: NavItem[] = [
 const ADMIN_SECONDARY_LINKS: NavItem[] = [
   { to: "/admin/bus-departures", label: "Bus departures", icon: BriefcaseBusiness },
   { to: "/admin/product-review", label: "Operations review", icon: BriefcaseBusiness },
+  { to: "/admin/chat-reports", label: "Chat reports", icon: BriefcaseBusiness },
   { to: "/admin/service-pricing", label: "Service & pricing", icon: SlidersHorizontal },
   { to: "/admin/analytics", label: "Analytics", icon: LineChart },
 ];
@@ -62,7 +63,7 @@ const BUSINESS_LINKS: NavItem[] = [
   { to: "/business/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { to: "/business/team", label: "Team", icon: Users },
   { to: "/business/spending-analytics", label: "Spending", icon: LineChart },
-  { to: "/business/invoicing", label: "Invoicing", icon: CreditCard },
+  { to: "/business/invoicing", label: "Statements", icon: CreditCard },
   { to: "/business/settings", label: "Profile", icon: Settings },
 ];
 

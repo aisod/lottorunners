@@ -75,6 +75,22 @@ describe("profiles RLS and role escalation (migrations on PGlite)", () => {
     expect(profile.runner_status).not.toBe("approved");
   });
 
+  it("stores the name supplied for a new business profile", async () => {
+    const business: TestUser = {
+      id: "00000000-0000-4000-8000-000000000010",
+      email: "business-name@test.local",
+    };
+    await createAuthUser(db, business, {
+      roles: "customer,business",
+      primary_role: "business",
+      display_name: "Example Company",
+    });
+    const profile = await db.query("select display_name from public.profiles where id = $1", [
+      business.id,
+    ]);
+    expect(profile.rows).toEqual([{ display_name: "Example Company" }]);
+  });
+
   it("a user can update their own display name without a policy recursion error", async () => {
     const updated = await asUser(db, CUSTOMER, () =>
       db.query("update public.profiles set display_name = 'New Name' where id = $1 returning id", [

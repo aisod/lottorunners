@@ -51,9 +51,9 @@ function RunnerEarningsPage() {
         <section className="rounded-xl border bg-primary p-5 text-primary-foreground">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm opacity-90">This week</p>
+              <p className="text-sm opacity-90">Estimated runner share this week</p>
               <h2 className="mt-1 text-3xl font-bold">N$ {weeklyTotal.toFixed(2)}</h2>
-              <p className="mt-1 text-sm opacity-90">Weekly performance charts and payout history</p>
+              <p className="mt-1 text-sm opacity-90">Estimates only. Confirmed earnings are unavailable; completed jobs may not be paid yet.</p>
             </div>
             <div className="rounded-2xl bg-primary-foreground/10 p-3">
               <Wallet className="h-6 w-6" />
@@ -71,7 +71,7 @@ function RunnerEarningsPage() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-semibold">Weekly performance</h2>
-              <p className="text-sm text-muted-foreground">Track daily earnings across the current payout cycle.</p>
+              <p className="text-sm text-muted-foreground">Estimated shares for completed jobs; payments are not verified.</p>
             </div>
             <button
               type="button"
@@ -107,7 +107,7 @@ function RunnerEarningsPage() {
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="font-semibold">Per-job breakdown</h2>
-              <p className="text-sm text-muted-foreground">Net earnings after platform commission for your latest jobs.</p>
+              <p className="text-sm text-muted-foreground">Estimated shares after commission for your latest jobs.</p>
             </div>
           </div>
 
@@ -132,9 +132,9 @@ function RunnerEarningsPage() {
                       <p className="font-semibold text-primary">N$ {row.net.toFixed(2)}</p>
                     </div>
                     <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
-                      <MiniStat label="Gross" value={`N$ ${row.gross.toFixed(2)}`} />
-                      <MiniStat label="Platform fee" value={`N$ ${row.fee.toFixed(2)}`} />
-                      <MiniStat label="Net" value={`N$ ${row.net.toFixed(2)}`} />
+                      <MiniStat label="Estimated fare" value={`N$ ${row.gross.toFixed(2)}`} />
+                      <MiniStat label="Estimated fee" value={`N$ ${row.fee.toFixed(2)}`} />
+                      <MiniStat label="Estimated share" value={`N$ ${row.net.toFixed(2)}`} />
                     </div>
                   </div>
                 );

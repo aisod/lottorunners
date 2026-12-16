@@ -96,7 +96,7 @@ export default function BulkRequest() {
       </Card>
       <ErrorText message={addresses && "error" in addresses ? addresses.error : ""} />
       <Button label="Continue to review" onPress={review} />
-      <Button label="Cancel" onPress={() => router.replace("/business/dashboard")} />
+      <Button variant="secondary" label="Cancel" onPress={() => router.dismissTo("/")} />
     </Page>
   );
 }

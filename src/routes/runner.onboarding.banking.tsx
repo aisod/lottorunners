@@ -41,7 +41,7 @@ function RunnerOnboardingBankingPage() {
         <div>
           <h2 className="text-2xl font-bold">Payout account details</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Add the bank account Lotto Runners will use for weekly payouts and bonus transfers.
+            Add the bank account details for future payout processing.
           </p>
         </div>
 
@@ -53,9 +53,9 @@ function RunnerOnboardingBankingPage() {
               <BadgeDollarSign className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-semibold">Weekly payout schedule</h3>
+              <h3 className="font-semibold">Payout availability</h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Approved runners receive automatic weekly payouts every Friday, with a full payout history visible in earnings.
+                Payout processing is not connected yet. Confirmed transfers will appear when it is available.
               </p>
             </div>
           </div>
@@ -114,7 +114,7 @@ function RunnerOnboardingBankingPage() {
             <div>
               <h3 className="font-semibold">Payout security</h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                Double-check your account details before submission. Incorrect details can delay Friday payouts.
+                Double-check your account details before submission. Incorrect details can delay future payouts.
               </p>
             </div>
           </div>

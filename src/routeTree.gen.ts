@@ -88,6 +88,7 @@ import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminOverviewRouteImport } from './routes/admin.overview'
 import { Route as AdminJobsRouteImport } from './routes/admin.jobs'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
+import { Route as AdminChatReportsRouteImport } from './routes/admin.chat-reports'
 import { Route as AdminBusDeparturesRouteImport } from './routes/admin.bus-departures'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
 import { Route as RunnerOnboardingVerificationRouteImport } from './routes/runner.onboarding.verification'
@@ -498,6 +499,11 @@ const AdminDashboardRoute = AdminDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminChatReportsRoute = AdminChatReportsRouteImport.update({
+  id: '/chat-reports',
+  path: '/chat-reports',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminBusDeparturesRoute = AdminBusDeparturesRouteImport.update({
   id: '/bus-departures',
   path: '/bus-departures',
@@ -566,6 +572,7 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof WalletRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/bus-departures': typeof AdminBusDeparturesRoute
+  '/admin/chat-reports': typeof AdminChatReportsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/overview': typeof AdminOverviewRoute
@@ -656,6 +663,7 @@ export interface FileRoutesByTo {
   '/wallet': typeof WalletRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/bus-departures': typeof AdminBusDeparturesRoute
+  '/admin/chat-reports': typeof AdminChatReportsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/overview': typeof AdminOverviewRoute
@@ -747,6 +755,7 @@ export interface FileRoutesById {
   '/wallet': typeof WalletRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/bus-departures': typeof AdminBusDeparturesRoute
+  '/admin/chat-reports': typeof AdminChatReportsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/jobs': typeof AdminJobsRoute
   '/admin/overview': typeof AdminOverviewRoute
@@ -839,6 +848,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/analytics'
     | '/admin/bus-departures'
+    | '/admin/chat-reports'
     | '/admin/dashboard'
     | '/admin/jobs'
     | '/admin/overview'
@@ -929,6 +939,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/analytics'
     | '/admin/bus-departures'
+    | '/admin/chat-reports'
     | '/admin/dashboard'
     | '/admin/jobs'
     | '/admin/overview'
@@ -1019,6 +1030,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/admin/analytics'
     | '/admin/bus-departures'
+    | '/admin/chat-reports'
     | '/admin/dashboard'
     | '/admin/jobs'
     | '/admin/overview'
@@ -1672,6 +1684,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/chat-reports': {
+      id: '/admin/chat-reports'
+      path: '/chat-reports'
+      fullPath: '/admin/chat-reports'
+      preLoaderRoute: typeof AdminChatReportsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/bus-departures': {
       id: '/admin/bus-departures'
       path: '/bus-departures'
@@ -1741,6 +1760,7 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   AdminBusDeparturesRoute: typeof AdminBusDeparturesRoute
+  AdminChatReportsRoute: typeof AdminChatReportsRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
   AdminJobsRoute: typeof AdminJobsRoute
   AdminOverviewRoute: typeof AdminOverviewRoute
@@ -1754,6 +1774,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAnalyticsRoute: AdminAnalyticsRoute,
   AdminBusDeparturesRoute: AdminBusDeparturesRoute,
+  AdminChatReportsRoute: AdminChatReportsRoute,
   AdminDashboardRoute: AdminDashboardRoute,
   AdminJobsRoute: AdminJobsRoute,
   AdminOverviewRoute: AdminOverviewRoute,

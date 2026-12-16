@@ -17,12 +17,7 @@ import { getRunnerEarningsSummary } from "@/lib/runner-earnings";
 import { useNearbyRunners } from "@/lib/use-nearby-runners";
 import { useRunnerJobFeed } from "@/lib/use-marketplace-job";
 import { useRunnerOnboardingStatus } from "@/lib/use-runner-onboarding-status";
-import {
-  getRunnerBankDetails,
-  getRunnerOnline,
-  maskAccountNumber,
-  setRunnerOnline,
-} from "@/lib/runner-workflow";
+import { getRunnerOnline, setRunnerOnline } from "@/lib/runner-workflow";
 import { SERVICES } from "@/lib/services";
 import { setStoredRunnerStage } from "@/lib/store";
 import { waitForGeolocationFix } from "@/lib/geolocation-utils";
@@ -104,7 +99,6 @@ function RunnerDashboardPage() {
       : null;
   const mapRunners = selfMarker ? [selfMarker, ...nearbyRunners] : nearbyRunners;
   const zoneLabel = formatMapZoneLabel(userLocation);
-  const payoutDetails = getRunnerBankDetails();
 
   useEffect(() => {
     setStoredRunnerStage("dashboard");
@@ -246,7 +240,12 @@ function RunnerDashboardPage() {
             <div className="absolute right-3 top-3 text-primary/10">
               <WalletGlyph />
             </div>
-            <p className="text-sm font-semibold text-muted-foreground">Today&apos;s earnings</p>
+            <p className="text-sm font-semibold text-muted-foreground">
+              Estimated runner share today
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Estimates only. Confirmed earnings are unavailable; completed jobs may not be paid yet.
+            </p>
             <div className="mt-1 flex flex-wrap items-baseline gap-2">
               <p className="text-3xl font-bold text-primary">N$ {earnings.today.toFixed(2)}</p>
               {earnings.tripCount > 0 ? (
@@ -326,7 +325,7 @@ function RunnerDashboardPage() {
                   value={demandNearby > 0 ? `${demandNearby} nearby` : "None nearby"}
                 />
                 <OverlayBadge title="Nearby runners" value={`${nearbyRunners.length} online`} />
-                <OverlayBadge title="Next payout" value={`Fri -> ${maskAccountNumber(payoutDetails.accountNumber)}`} />
+                <OverlayBadge title="Payout status" value="Unavailable" />
               </div>
             </div>
           </section>

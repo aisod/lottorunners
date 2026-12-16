@@ -3,10 +3,9 @@ import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
-import { earnings, netFare } from "../../src/earnings";
+import { netFare } from "../../src/earnings";
 export default function Earnings() {
   const s = useStore();
-  const summary = earnings(s.runnerCompleted, s.platformFeePercent);
   const start = new Date();
   start.setHours(0, 0, 0, 0);
   start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
@@ -14,11 +13,8 @@ export default function Earnings() {
   return (
     <Page title="Runner Earnings">
       <Card>
-        <Body>This week</Body>
-        <Title>N$ {summary.week.toFixed(2)}</Title>
-        <Body>Today · N$ {summary.today.toFixed(2)}</Body>
-        <Body>This month · N$ {summary.month.toFixed(2)}</Body>
-        <Body>Avg per trip · N$ {summary.average.toFixed(2)}</Body>
+        <Title>Confirmed earnings</Title>
+        <Body>Confirmed earnings are unavailable. Completed jobs may not be paid yet.</Body>
       </Card>
       <Title>Weekly performance</Title>
       {days.map((day, i) => {
@@ -29,19 +25,18 @@ export default function Earnings() {
         );
         return (
           <Body key={day}>
-            {day} · {jobs.length} trips · N${" "}
-            {jobs.reduce((a, j) => a + netFare(j, s.platformFeePercent), 0).toFixed(2)}
+            {day} · {jobs.length} trips
           </Body>
         );
       })}
       <Button label="Performance" onPress={() => router.push("/runner/performance")} />
-      <Title>Per-job breakdown</Title>
+      <Title>Completed job estimates</Title>
       {s.runnerCompleted.slice(0, 20).map((j) => (
         <Card key={j.id}>
           <Title>{s.services[j.service].label}</Title>
-          <Body>Gross · N$ {j.fareNad.toFixed(2)}</Body>
-          <Body>Platform fee · N$ {(j.fareNad - netFare(j, s.platformFeePercent)).toFixed(2)}</Body>
-          <Body>Net · N$ {netFare(j, s.platformFeePercent).toFixed(2)}</Body>
+          <Body>Estimated fare · N$ {j.fareNad.toFixed(2)}</Body>
+          <Body>Estimated platform fee · N$ {(j.fareNad - netFare(j, s.platformFeePercent)).toFixed(2)}</Body>
+          <Body>Estimated runner share · N$ {netFare(j, s.platformFeePercent).toFixed(2)}</Body>
         </Card>
       ))}
       {!s.runnerCompleted.length && (

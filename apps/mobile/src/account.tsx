@@ -5,6 +5,7 @@ import * as SecureStore from "expo-secure-store";
 import type { Session } from "@supabase/supabase-js";
 import { ROLES, type Role } from "./data";
 import { db, blocked, storageKey } from "./supabase";
+import { signupProfile } from "./signup-profile";
 type AccountProfile = {
   id: string;
   email: string;
@@ -205,17 +206,14 @@ export function useAccount() {
         password: string,
         phone: string,
         role: Exclude<Role, "admin">,
+        name: string,
       ) => {
         const { data, error } = await authClient().signUp({
           email,
           password,
           options: {
             emailRedirectTo: createURL("/customer/signin"),
-            data: {
-              phone,
-              roles: role === "customer" ? role : "customer," + role,
-              primary_role: role,
-            },
+            data: signupProfile(name, phone, role),
           },
         });
         if (error) throw error;

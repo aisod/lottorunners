@@ -12,12 +12,20 @@ export default function RateRunner() {
   const s = useStore();
   const job = useCustomerJob();
   const [rating, setRating] = useState(job?.rating ?? 0);
+  const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAction(async () => {
     if (!job || !rating) return;
     if (!(await s.rateJob(job.id, rating)))
       throw new Error("Could not save your rating. Try again.");
-    router.replace("/activity");
+    setSaved(true);
   }, "Could not save your rating.");
+  if (saved)
+    return (
+      <Page title="Thank you">
+        <Body>Your rating has been saved.</Body>
+        <Button label="Back to bookings" onPress={() => router.replace("/activity")} />
+      </Page>
+    );
   if (!job || job.status !== "completed" || job.rating) return <Redirect href="/activity" />;
   return (
     <Page title="Rate your runner">

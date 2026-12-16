@@ -1,4 +1,5 @@
 import type { ServiceConfig, ServiceType, TruckSizeId } from "./types";
+import { isValidRouteStop, type RouteStop } from "./geocode-address";
 import {
   getPlatformPricing,
   getServices,
@@ -54,6 +55,15 @@ export function haversine(a: { lat: number; lng: number }, b: { lat: number; lng
     Math.sin(dLat / 2) ** 2 +
     Math.sin(dLng / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2);
   return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export function rideQuoteForStops(pickup: RouteStop | null, destination: RouteStop | null) {
+  if (!pickup || !destination || !isValidRouteStop(pickup) || !isValidRouteStop(destination))
+    return null;
+  const distanceKm = haversine(pickup.coord, destination.coord);
+  const baseFare = getServices().ride.baseFare;
+  const fare = estimateFare("ride", distanceKm);
+  return { distanceKm, baseFare, fare, distanceFee: fare - baseFare };
 }
 
 export {

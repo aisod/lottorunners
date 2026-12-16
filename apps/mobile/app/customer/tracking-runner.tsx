@@ -1,6 +1,6 @@
 import { LoadState } from "../../src/ui/LoadState";
 import { StatusPill, Sheet, Avatar } from "../../src/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CancelBooking } from "../../src/components/CancelBooking";
 import { JobCall } from "../../src/components/JobCall";
 import { Alert, Share } from "react-native";
@@ -15,12 +15,18 @@ export default function TrackingRunner() {
   const s = useStore();
   const job = useCustomerJob();
   const [notice, setNotice] = useState("");
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   if (!job || job.status === "cancelled") return <Redirect href="/" />;
   if (job.status === "completed")
     return <Redirect href={{ pathname: "/customer/rate-runner", params: { id: job.id } }} />;
   if (job.status === "pending")
     return <Redirect href={{ pathname: "/customer/matching-runner", params: { id: job.id } }} />;
-  const markers = s.locationFor(job.runner, job.acceptedAt ?? job.createdAt);
+  const markers = s.locationFor(job.id, job.runner, job.acceptedAt ?? job.createdAt);
+  const age = markers[0] ? Math.max(0, Math.floor((now - markers[0].updatedAt) / 1000)) : null;
   const shareTrip = () =>
     Share.share({
       message: [
@@ -46,9 +52,11 @@ export default function TrackingRunner() {
         <LoadState state={s.locationState} />
         <Body muted>
           {s.account.configured
-            ? markers.length
-              ? "Last reported runner location"
-              : "Runner location unavailable."
+            ? age === null
+              ? "Runner location unavailable."
+              : age >= s.locationFreshnessSeconds
+                ? "Runner location is stale."
+                : "Last seen " + age + "s ago"
             : "Demo runner location."}
         </Body>
         <Avatar name={job.runnerName ?? "Runner"} />

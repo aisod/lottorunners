@@ -2,7 +2,8 @@ import { ErrorText, useAction } from "../ui/Forms";
 import { LoadState } from "../ui/LoadState";
 import { useEffect, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
-import type { Stop, Stops } from "../data";
+import type { MapPoint, Stop, Stops } from "../data";
+import { MapAddressPrompt } from "./MapAddressPrompt";
 import { canPickOnMap, Map } from "./Map";
 import { useStore } from "../store";
 import { Body, Button, ListRow } from "../ui";
@@ -103,6 +104,7 @@ export function RouteStops({
   const [active, setActive] = useState<keyof Stops | null>(null);
   const [query, setQuery] = useState("");
   const [showMap, setShowMap] = useState(false);
+  const [mapPoint, setMapPoint] = useState<MapPoint | null>(null);
   const gps = useAction(
     async () => {
       const pickup = await currentPickup();
@@ -129,6 +131,14 @@ export function RouteStops({
   );
   return (
     <View style={styles.group}>
+      <MapAddressPrompt
+        point={mapPoint}
+        onCancel={() => setMapPoint(null)}
+        onChoose={(stop) => {
+          choose(stop);
+          setMapPoint(null);
+        }}
+      />
       <View style={styles.stops}>
         <View pointerEvents="none" style={styles.rail}>
           <View style={styles.pickup} />
@@ -192,7 +202,11 @@ export function RouteStops({
                 key={place.id}
                 icon="location-outline"
                 title={place.nickname}
-                subtitle={place.label}
+                subtitle={
+                  place.nickname.trim().toLowerCase() === place.label.trim().toLowerCase()
+                    ? undefined
+                    : place.label
+                }
                 onPress={() => choose(place)}
               />
             ))}
@@ -222,12 +236,7 @@ export function RouteStops({
                     height={208}
                     center={stops[active]?.point ?? stops.pickup?.point ?? home.point}
                     runners={[]}
-                    onPick={(point) =>
-                      choose({
-                        label: point.lat.toFixed(5) + ", " + point.lng.toFixed(5),
-                        point,
-                      })
-                    }
+                    onPick={setMapPoint}
                   />
                 </>
               )}

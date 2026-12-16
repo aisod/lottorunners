@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PortalPageIntro, PortalSection, PortalStatTile, StatusPill } from "@/components/portal-primitives";
 import { adminAssignJob, jobStatusLabel } from "@/lib/jobs-service";
-import { RIDE_CATEGORY_LABELS, type RideCategoryId } from "@/lib/ride-categories";
+import { jobDisplayName, RIDE_CATEGORY_LABELS, type RideCategoryId } from "@/lib/ride-categories";
 import { useAdminProfiles } from "@/lib/use-admin-profiles";
 import { useAllMarketplaceJobs } from "@/lib/use-all-marketplace-jobs";
 import { SERVICES } from "@/lib/services";
@@ -121,7 +121,7 @@ function AdminJobsPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        {SERVICES[job.serviceType].label} · #{job.id.slice(-8)}
+                        {jobDisplayName(job, SERVICES[job.serviceType].label)} · {job.id}
                       </p>
                       <h3 className="mt-1 line-clamp-2 font-semibold">{job.description ?? SERVICES[job.serviceType].label}</h3>
                       <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">

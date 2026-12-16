@@ -36,6 +36,7 @@ const jobScreens = [
   "invoicing",
   "spending-analytics",
   "bulk-review",
+  "dispatch-detail",
 ];
 
 // Keep each navigator mounted while its current screen waits for a data dependency.

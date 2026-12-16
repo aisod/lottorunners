@@ -165,13 +165,14 @@ function Thread({ jobId, userId }: { jobId: string; userId: string }) {
       setMore(items.length === 30);
     }
   }, "Could not load earlier messages.");
-  const moderate = useAction(async (message?: number) => {
+  const moderate = useAction(async (message?: number, reason?: "unsafe" | "spam" | "other") => {
     if (message === undefined) {
       await rpc("booking_chat_block", { p_thread: thread });
       if (thread === currentThread.current) setOpen(false);
     } else {
-      await rpc("booking_chat_report", { p_thread: thread, p_message: message });
-      Alert.alert("Message reported", "Support can review this report.");
+      if (!reason) throw Error("Select a report reason.");
+      await rpc("booking_chat_report_reason", { p_thread: thread, p_message: message, p_reason: reason });
+      Alert.alert("Message reported", "Your report was saved with this booking.");
     }
   }, "Could not save your request.");
   const items = [...new Map([...latest, ...archive].map((row) => [row.id, row])).values()].sort(
@@ -245,7 +246,13 @@ function Thread({ jobId, userId }: { jobId: string; userId: string }) {
           />
         </Card>
       )}
-      {!open && !!thread && <Body muted>This chat is read-only.</Body>}
+      {!open && !!thread && (
+        <Body muted>
+          You can't send messages in this chat. It is closed, or one of you has blocked the other.
+          Earlier messages stay visible.
+        </Body>
+      )}
+      {!!thread && <Body muted>Messages refresh about every 4 seconds.</Body>}
       {items.map((message) => (
         <Card key={message.id}>
           <Body muted>
@@ -271,7 +278,15 @@ function Thread({ jobId, userId }: { jobId: string; userId: string }) {
               label="Report message"
               variant="subtle"
               disabled={moderate.busy}
-              onPress={() => moderate.run(message.id)}
+              onPress={() => Alert.alert("Report message", "Why are you reporting this message?", [
+                { text: "Unsafe or harassment", onPress: () => void moderate.run(message.id, "unsafe") },
+                { text: "Spam or other", onPress: () => Alert.alert("Choose a reason", undefined, [
+                  { text: "Spam", onPress: () => void moderate.run(message.id, "spam") },
+                  { text: "Other", onPress: () => void moderate.run(message.id, "other") },
+                  { text: "Cancel", style: "cancel" },
+                ]) },
+                { text: "Cancel", style: "cancel" },
+              ])}
             />
           )}
         </Card>

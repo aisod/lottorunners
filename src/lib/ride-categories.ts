@@ -14,6 +14,17 @@ export const RIDE_CATEGORY_LABELS: Record<RideCategoryId, string> = {
 
 export const ALL_RIDE_CATEGORIES: RideCategoryId[] = [...RIDE_CATEGORY_IDS];
 
+export function jobDisplayName(
+  job: Pick<MarketplaceJob, "serviceType" | "subType" | "batchName">,
+  serviceLabel: string,
+): string {
+  if (job.batchName?.trim()) return job.batchName.trim();
+  if (job.serviceType === "ride" && job.subType) {
+    return RIDE_CATEGORY_LABELS[job.subType as RideCategoryId] ?? job.subType;
+  }
+  return serviceLabel;
+}
+
 export function isRideCategoryId(value: string): value is RideCategoryId {
   return (RIDE_CATEGORY_IDS as readonly string[]).includes(value);
 }

@@ -12,6 +12,8 @@ const art = {
   other: "special",
   queue_sitting: "queue",
   documents: "document",
+  licence_disc: "document",
+  elderly_assistance: "pensioner",
   pharmacy_runs: "delivery",
   special_runs: "pensioner",
 } as const;
@@ -27,9 +29,12 @@ export default function ChooseErrandType() {
     store.selectService("errand");
     router.push("/customer/errand-details");
   }
-  const options = store.errands.filter((item) =>
-    (item.label + " " + item.description).toLowerCase().includes(query.trim().toLowerCase()),
+  const options = store.errands.filter(
+    (item) =>
+      item.id !== "delivery" &&
+      (item.label + " " + item.description).toLowerCase().includes(query.trim().toLowerCase()),
   );
+  const shopping = selected.id === "personal_shopper" || selected.id === "pharmacy_runs";
   return (
     <Page
       title="Choose an errand"
@@ -38,7 +43,12 @@ export default function ChooseErrandType() {
         <BookingFareBar service="errand" label="Enter errand details" onPress={continueBooking} />
       }
     >
-      <RouteStops stops={store.stops} onChange={store.setStops} />
+      <RouteStops
+        stops={store.stops}
+        onChange={store.setStops}
+        pickupLabel={shopping ? "Shop or pharmacy" : "Pick up"}
+        destinationLabel={shopping ? "Deliver to" : "Destination"}
+      />
       <ErrorText message={error} />
       <Field
         label="Search services"

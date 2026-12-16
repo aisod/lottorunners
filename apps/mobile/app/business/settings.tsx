@@ -12,6 +12,7 @@ export default function BusinessSettings() {
   return (
     <Page title="Business profile">
       <Choice label="Notifications" onPress={() => router.push("/notifications")} />
+      <Choice label="Help" onPress={() => router.push("/help")} />
       <LoadState state={organization}>
         <BusinessForm />
       </LoadState>

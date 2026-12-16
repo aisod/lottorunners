@@ -1,12 +1,12 @@
 import { LoadState } from "../../src/ui/LoadState";
 import { useEffect, useRef } from "react";
 import { useIsFocused } from "@react-navigation/native";
-import { Switch } from "react-native";
+import { Switch, View } from "react-native";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
-import { earnings, netFare } from "../../src/earnings";
+import { netFare } from "../../src/earnings";
 import { Map } from "../../src/components/Map";
 export default function RunnerDashboard() {
   const s = useStore();
@@ -26,7 +26,6 @@ export default function RunnerDashboard() {
       router.push({ pathname: "/runner/incoming-job-alert", params: { id: next.id } });
     }
   }, [focused, next?.id, s.online, s.approval]);
-  const totals = earnings(s.runnerCompleted, s.platformFeePercent);
   return (
     <Page title="Runner dashboard">
       <Card>
@@ -49,11 +48,8 @@ export default function RunnerDashboard() {
         )}
       </Card>
       <Card>
-        <Title>Today's earnings</Title>
-        <Title>N$ {totals.today.toFixed(2)}</Title>
-        <Body>This week · N$ {totals.week.toFixed(2)}</Body>
-        <Body>This month · N$ {totals.month.toFixed(2)}</Body>
-        <Body>Avg per trip · N$ {totals.average.toFixed(2)}</Body>
+        <Title>Confirmed earnings</Title>
+        <Body>Confirmed earnings are unavailable. Completed jobs may not be paid yet.</Body>
         <Button label="Open earnings and payouts" onPress={() => router.push("/runner/earnings")} />
       </Card>
       <Title>Incoming request</Title>
@@ -77,7 +73,9 @@ export default function RunnerDashboard() {
         <Body>No pending customer requests right now. Stay online to receive new jobs.</Body>
       )}
       <Title>Runner map</Title>
-      <Map center={s.home.point} runners={s.nearbyRunners} />
+      <View pointerEvents="none">
+        <Map center={s.home.point} runners={s.nearbyRunners} />
+      </View>
       <LoadState state={s.locationState} />
       <Body muted>
         Windhoek · {s.pendingJobs.length} open requests. {s.nearbyRunners.length} runner locations.
@@ -85,7 +83,7 @@ export default function RunnerDashboard() {
       <Title>Recent activity</Title>
       {s.runnerCompleted.slice(0, 3).map((j) => (
         <Body key={j.id}>
-          {s.services[j.service].label} · N$ {netFare(j, s.platformFeePercent).toFixed(2)}
+          {s.services[j.service].label} · Estimated pay N$ {netFare(j, s.platformFeePercent).toFixed(2)}
         </Body>
       ))}
       {!s.runnerCompleted.length && (

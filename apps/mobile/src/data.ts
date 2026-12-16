@@ -6,6 +6,10 @@ export type Role = (typeof ROLES)[number];
 
 export type ServiceType = "errand" | "ride" | "delivery" | "truck";
 
+export function isShoppingErrand(id: string): boolean {
+  return id === "personal_shopper" || id === "pharmacy_runs";
+}
+
 export type JobStatus =
   | "pending"
   | "accepted"
@@ -112,6 +116,20 @@ export const ERRANDS = [
       "Submission, verification and collection at Home Affairs, NATIS, NAMRA and more. Handled with care.",
     label: "Document Services",
     description: "Secure pickup, submission, or stamping of important paperwork.",
+  },
+  {
+    id: "licence_disc",
+    label: "Licence-disc assistance",
+    description: "Help with vehicle licence-disc collection or renewal.",
+    overview: "Describe the licence-disc task and where the runner should go.",
+    hint: "e.g. Collect a renewed licence disc from the licensing office.",
+  },
+  {
+    id: "elderly_assistance",
+    label: "Elderly assistance",
+    description: "Help with a practical task for an older person.",
+    overview: "Describe the task, the address and any timing needs.",
+    hint: "e.g. Help collect groceries and bring them to the address.",
   },
   {
     id: "pharmacy_runs",

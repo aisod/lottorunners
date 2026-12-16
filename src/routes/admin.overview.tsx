@@ -14,7 +14,6 @@ import {
   buildAdminActivityFeed,
   buildTopRunners,
   computeAdminPlatformStats,
-  formatNad,
 } from "@/lib/portal-analytics";
 import { useAdminProfiles } from "@/lib/use-admin-profiles";
 import { useAllMarketplaceJobs } from "@/lib/use-all-marketplace-jobs";
@@ -88,7 +87,7 @@ function AdminOverviewPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-6 lg:col-span-8">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
           <PortalSection
             title="Live map & activity"
             description="Runner locations when online, plus open job demand."
@@ -152,7 +151,7 @@ function AdminOverviewPage() {
           </PortalSection>
         </div>
 
-        <div className="space-y-6 lg:col-span-4">
+        <div className="min-w-0 space-y-6 lg:col-span-4">
           <PortalStatTile
             icon={Truck}
             label="Active jobs"
@@ -163,8 +162,8 @@ function AdminOverviewPage() {
           <PortalStatTile
             icon={CreditCard}
             label="Revenue today"
-            value={formatNad(stats.revenueToday)}
-            meta="From completed jobs today"
+            value="Unavailable"
+            meta="Confirmed revenue unavailable"
           />
           <PortalStatTile
             icon={UserCheck}

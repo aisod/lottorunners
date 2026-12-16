@@ -95,5 +95,5 @@ it("reclaims an interrupted cleanup step without advancing it twice", async () =
   ]);
   expect(
     (await db.query("select status, user_id, step from account_deletion_requests")).rows,
-  ).toEqual([{ status: "completed", user_id: null, step: 3 }]);
+  ).toEqual([{ status: "account_removed_retention_pending", user_id: null, step: 3 }]);
 });

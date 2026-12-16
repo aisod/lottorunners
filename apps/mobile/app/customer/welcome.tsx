@@ -11,6 +11,7 @@ export default function Welcome() {
   const s = useStore();
   const [role, setRole] = useState<"customer" | "runner" | "business">("customer");
   const [message, setMessage] = useState("");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState(""),
     [phone, setPhone] = useState(""),
     [password, setPassword] = useState(""),
@@ -26,7 +27,7 @@ export default function Welcome() {
     if (password.length < 8 || password !== confirm)
       throw new Error("Enter matching passwords of at least eight characters.");
     setMessage("");
-    const signedIn = await s.account.register(email.trim(), password, mobile, role);
+    const signedIn = await s.account.register(email.trim(), password, mobile, role, name);
     setPassword("");
     setConfirm("");
     if (!signedIn) setMessage("Check your email to confirm your account.");
@@ -45,6 +46,17 @@ export default function Welcome() {
         ))}
       </View>
 
+      <Field
+        label={role === "business" ? "Company name" : "Full name"}
+        autoComplete={role === "business" ? undefined : "name"}
+        maxLength={120}
+        value={name}
+        editable={s.account.configured && !busy}
+        onChangeText={setName}
+      />
+      <ErrorText
+        message={error.startsWith("Enter your") || error.startsWith("Name must") ? error : ""}
+      />
       <Field
         label="Email address"
         autoComplete="email"
@@ -83,9 +95,9 @@ export default function Welcome() {
       />
       <ErrorText message={error.startsWith("Enter matching") ? error : ""} />
       {!s.account.configured && (
-        <Body muted>Account creation requires a local server connection.</Body>
+        <Body muted>Account creation is currently unavailable. Please try again later.</Body>
       )}
-      <ErrorText message={error.startsWith("Enter ") ? "" : error} />
+      <ErrorText message={error.startsWith("Enter ") || error.startsWith("Name must") ? "" : error} />
       {!!message && <Body>{message}</Body>}
       <Button
         forward
@@ -97,7 +109,7 @@ export default function Welcome() {
         label="Already have an account? Sign in"
         onPress={() => router.dismissTo("/customer/signin")}
       />
-      <EntryLink label="Back to landing" onPress={() => router.dismissTo("/customer/landing")} />
+      <EntryLink label="Back" onPress={() => router.dismissTo("/customer/landing")} />
     </AccountEntry>
   );
 }

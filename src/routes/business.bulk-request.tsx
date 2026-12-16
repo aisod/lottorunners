@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, MapPin, PackageCheck, Plus, Trash2, Truck, Upload } from "lucide-react";
 import { useState } from "react";
 import { AddressSearchInput } from "@/components/address-search-input";
+import { PricingAvailabilityMessage } from "@/components/pricing-availability";
+import { usePricingAvailability } from "@/lib/use-pricing-availability";
 import { Button } from "@/components/ui/button";
 import { BusinessRequestStepper, PortalPageIntro, PortalSection, StatusPill } from "@/components/portal-primitives";
 import { saveBusinessBulkDraft } from "@/lib/business-bulk-draft";
@@ -16,6 +18,7 @@ type StopRow = { id: string; address: string; notes: string };
 
 function BusinessBulkRequestPage() {
   const navigate = useNavigate();
+  const pricingState = usePricingAvailability();
   const [batchName, setBatchName] = useState("Weekly pharmacy circuit");
   const [pickupAddress, setPickupAddress] = useState("");
   const [serviceType, setServiceType] = useState<ServiceType>("delivery");
@@ -241,7 +244,11 @@ function BusinessBulkRequestPage() {
               <div className="border-t border-dashed border-border pt-4">
                 <div className="flex items-center justify-between">
                   <p className="font-semibold">Estimated cost</p>
-                  <p className="text-2xl font-black text-primary">N$ {estimatedTotal.toFixed(2)}</p>
+                  <p className="text-2xl font-black text-primary">
+                    {pricingState === "ready"
+                      ? `N$ ${estimatedTotal.toFixed(2)}`
+                      : "Estimate unavailable"}
+                  </p>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">Final fare per stop is calculated at dispatch from distance.</p>
               </div>
@@ -266,7 +273,8 @@ function BusinessBulkRequestPage() {
         <Button variant="secondary" asChild>
           <Link to="/business/dashboard">Cancel</Link>
         </Button>
-        <Button type="button" onClick={continueToReview}>
+        <PricingAvailabilityMessage state={pricingState} />
+        <Button type="button" onClick={continueToReview} disabled={pricingState !== "ready"}>
           Continue to review
         </Button>
       </div>

@@ -178,8 +178,15 @@ function useWorkspace(account: Account) {
   );
   const [locationState, setLocationState] = useState({ loading: !!db, error: "" });
   const [locationAttempt, retryLocations] = useState(0);
+  const [locationFreshnessSeconds, setLocationFreshnessSeconds] = useState(60);
+  const trackedJobIds = JSON.stringify(
+    jobs
+      .filter((job) => job.runner && ["accepted", "en_route", "arrived", "in_progress"].includes(job.status))
+      .map((job) => job.id)
+      .sort(),
+  );
   const [locations, setLocations] = useState<
-    ((typeof mock.NEARBY_RUNNERS)[number] & { updatedAt: number })[]
+    ((typeof mock.NEARBY_RUNNERS)[number] & { jobId: string; updatedAt: number })[]
   >([]);
   const { rates, platformFeePercent, helperFee, pricingState, eta } = usePricing(
     profile?.id,
@@ -290,6 +297,12 @@ function useWorkspace(account: Account) {
   }, [profile, loadJobs]);
   useEffect(() => {
     if (!db || !profile) return;
+    const jobIds = JSON.parse(trackedJobIds) as string[];
+    setLocations([]);
+    if (!jobIds.length) {
+      setLocationState({ loading: false, error: "" });
+      return;
+    }
     let active = true;
     const client = db;
     let version = 0;
@@ -298,21 +311,27 @@ function useWorkspace(account: Account) {
       const snapshot = ++version;
       const { data, error } = await client
         .from("runner_locations")
-        .select("runner_id,lat,lng,updated_at");
+        .select("runner_id,job_id,lat,lng,recorded_at")
+        .in("job_id", jobIds);
       if (!active || version !== snapshot) return;
       setLocationState({ loading: false, error: error ? "Could not load runner locations." : "" });
-      if (data && !error)
-        setLocations(
-          data
-            .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng))
+      setLocations(
+          (data ?? [])
+            .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng) && Number.isFinite(Date.parse(r.recorded_at)))
             .map((r) => ({
-              updatedAt: Date.parse(r.updated_at),
+              jobId: String(r.job_id),
+              updatedAt: Date.parse(r.recorded_at),
               name: String(r.runner_id).toLowerCase(),
               point: { lat: r.lat, lng: r.lng },
             })),
-        );
+      );
     };
     setLocationState({ loading: true, error: "" });
+    void client.rpc("get_effective_platform_policy").then(({ data }) => {
+      const seconds = data?.values?.locationFreshnessSeconds;
+      if (active && Number.isInteger(seconds) && seconds >= 15 && seconds <= 300)
+        setLocationFreshnessSeconds(seconds);
+    });
     void applyLocations();
     const poll = setInterval(() => {
       if (AppState.currentState === "active") void applyLocations();
@@ -322,21 +341,8 @@ function useWorkspace(account: Account) {
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "runner_locations" },
-        (event) => {
+        () => {
           if (!active) return;
-          version++;
-          const row = event.new;
-          if ("runner_id" in row && Number.isFinite(row.lat) && Number.isFinite(row.lng)) {
-            const name = String(row.runner_id).toLowerCase();
-            setLocations((list) => [
-              ...list.filter((l) => l.name !== name),
-              {
-                name,
-                updatedAt: Date.parse(row.updated_at),
-                point: { lat: row.lat, lng: row.lng },
-              },
-            ]);
-          }
           if (!timer)
             timer = setTimeout(() => {
               timer = undefined;
@@ -351,7 +357,7 @@ function useWorkspace(account: Account) {
       clearInterval(poll);
       void client.removeChannel(subscription);
     };
-  }, [profile, locationAttempt]);
+  }, [profile, locationAttempt, trackedJobIds]);
   useEffect(() => {
     if (!profile) return;
     setLocalApproval(
@@ -651,10 +657,11 @@ function useWorkspace(account: Account) {
       helperFee,
       waitForBooking: (id: string) => writes.current.get(id) ?? Promise.resolve(true),
       rates,
-      locationFor: (id?: string, since = 0) =>
+      locationFor: (jobId: string, runnerId?: string, since = 0) =>
         db
-          ? locations.filter((l) => l.name === id && l.updatedAt >= since)
-          : mock.NEARBY_RUNNERS.slice(0, 1),
+          ? locations.filter((l) => l.jobId === jobId && l.name === runnerId?.toLowerCase() && l.updatedAt >= since)
+          : mock.NEARBY_RUNNERS.slice(0, 1).map((loc) => ({ ...loc, jobId, updatedAt: 0 })),
+      locationFreshnessSeconds,
       ...runnerSetup,
       ...bookingDetails,
       places: remote.saved.data,
@@ -774,6 +781,7 @@ function useWorkspace(account: Account) {
       user.name,
       rates,
       locations,
+      locationFreshnessSeconds,
       locationState,
       publishing,
       approval,

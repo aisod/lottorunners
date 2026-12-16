@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowRight, CheckCircle2, Truck } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
+import { PricingAvailabilityMessage } from "@/components/pricing-availability";
+import { usePricingAvailability } from "@/lib/use-pricing-availability";
 import { CustomerFixedFooter, CustomerPageShell } from "@/components/customer-page-shell";
 import { CustomerFlowHeader } from "@/components/customer-flow-header";
 import { Button } from "@/components/ui/button";
@@ -43,6 +45,7 @@ export const Route = createFileRoute("/customer/truck-size")({
 function CustomerTruckSizePage() {
   const navigate = useNavigate();
   const router = useRouter();
+  const pricingState = usePricingAvailability();
   const {
     truckSizeId,
     setTruckSizeId,
@@ -57,7 +60,7 @@ function CustomerTruckSizePage() {
   }, [setTruckLabour]);
 
   const tier = truckSizeId ?? "small";
-  const subtotal = useMemo(() => getTruckSizeBaseNad()[tier], [tier]);
+  const subtotal = pricingState === "ready" ? getTruckSizeBaseNad()[tier] : null;
 
   return (
     <CustomerPageShell width="lg" variant="plain" className="pb-36">
@@ -72,6 +75,7 @@ function CustomerTruckSizePage() {
       />
 
       <main className="space-y-6 py-6">
+        <PricingAvailabilityMessage state={pricingState} />
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-foreground">Select truck size</h2>
           <p className="mt-1 text-muted-foreground">Choose the best fit for your logistics needs.</p>
@@ -101,9 +105,11 @@ function CustomerTruckSizePage() {
                     <h3 className="text-lg font-semibold">{t.title}</h3>
                   </div>
                   <p className="text-sm text-muted-foreground">{t.description}</p>
-                  <p className="mt-3 text-sm font-semibold text-primary">
-                    Base fare: N$ {getTruckSizeBaseNad()[t.id].toLocaleString()}
-                  </p>
+                  {pricingState === "ready" && (
+                    <p className="mt-3 text-sm font-semibold text-primary">
+                      Base fare: N$ {getTruckSizeBaseNad()[t.id].toLocaleString()}
+                    </p>
+                  )}
                   <p className="text-xs text-muted-foreground">{t.capacity}</p>
                 </div>
                 <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-lg bg-secondary/80">
@@ -118,11 +124,21 @@ function CustomerTruckSizePage() {
       <CustomerFixedFooter width="lg">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-center text-sm text-muted-foreground sm:text-left">
-            Subtotal from <span className="font-semibold text-foreground">N$ {subtotal.toLocaleString()}</span>
+            {subtotal === null ? (
+              "Subtotal unavailable"
+            ) : (
+              <>
+                Subtotal from{" "}
+                <span className="font-semibold text-foreground">
+                  N$ {subtotal.toLocaleString()}
+                </span>
+              </>
+            )}
             <span className="block text-xs">Distance is added on the next step.</span>
           </p>
           <Button
             className="h-12 gap-2 sm:min-w-[240px]"
+            disabled={pricingState !== "ready"}
             onClick={() => {
               if (!selectedService) setSelectedService("truck");
               navigate({ to: "/customer/moving-details" });

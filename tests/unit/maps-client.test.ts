@@ -70,10 +70,34 @@ it("uses Nominatim without a web map key and never calls the Google proxy", asyn
   const { geocodeAddress } = await import("@/lib/geocode-address");
   expect(await geocodeAddress(query)).toMatchObject({ coord, label: query });
   expect(new URL(request.mock.calls[0][0]).hostname).toBe("nominatim.openstreetmap.org");
+  expect(new URL(request.mock.calls[0][0]).searchParams.get("countrycodes")).toBe("na");
   const { mapsRequest } = await import("@/lib/google/maps-client");
   expect(await mapsRequest("reverse", { coord })).toBeNull();
   expect(request).toHaveBeenCalledTimes(1);
   expect(getSession).not.toHaveBeenCalled();
+});
+
+it("restricts Nominatim address suggestions to Namibia", async () => {
+  vi.stubEnv("VITE_GOOGLE_MAPS_API_KEY", "");
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("fetch", request);
+  request.mockResolvedValueOnce(Response.json([]));
+  const { useAddressSearch } = await import("@/lib/use-address-search");
+  function Search() {
+    useAddressSearch("Independence Avenue", null);
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  vi.useFakeTimers();
+  try {
+    await act(() => root.render(createElement(Search)));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(350);
+    });
+    expect(new URL(request.mock.calls[0][0]).searchParams.get("countrycodes")).toBe("na");
+  } finally {
+    await act(() => root.unmount());
+  }
 });
 
 it("uses the signed-in web session and never falls back across providers", async () => {

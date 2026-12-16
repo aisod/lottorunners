@@ -54,7 +54,7 @@ export default function Verification() {
       {(s.approval === "in_progress" || s.approval === "rejected") && !!s.account.profile && (
         <Button label="Submit for review" disabled={busy} onPress={run} />
       )}
-      <Button label="Back to dashboard" onPress={() => router.replace("/runner/dashboard")} />
+      <Button label="Back to dashboard" onPress={() => router.dismissTo("/")} />
     </Page>
   );
 }

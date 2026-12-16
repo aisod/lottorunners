@@ -5,6 +5,7 @@ import {
   SERVICES,
   STATUS_LABEL,
   TRUCKS,
+  isShoppingErrand,
   type Job,
   type User,
   type Role,
@@ -135,7 +136,9 @@ export function newPayload(job: Job, user: User, role: Role) {
     errandCategory: job.service === "errand" ? subtype : undefined,
     description:
       job.service === "errand"
-        ? [job.details?.task, job.details?.storePreference].filter(Boolean).join(" · ")
+        ? [job.details?.task, isShoppingErrand(subtype ?? "") ? job.details?.storePreference : undefined]
+            .filter(Boolean)
+            .join(" · ")
         : job.service === "truck"
           ? job.details?.movingNotes
           : job.service === "delivery"

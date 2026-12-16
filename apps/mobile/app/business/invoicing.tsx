@@ -7,6 +7,7 @@ import { useStore } from "../../src/store";
 import type { db } from "../../src/supabase";
 import { LoadState } from "../../src/ui/LoadState";
 import { useResource } from "../../src/workspace-data";
+import { formatLocalDate } from "../../src/format-date";
 
 async function loadPeriods(client: NonNullable<typeof db>): Promise<{ period: string }[]> {
   const result = await client.rpc("my_billing_periods");
@@ -24,7 +25,7 @@ export default function Invoicing() {
       <Card>
         <Title>Current month estimate</Title>
         <Body>N$ {r.mtdSpend.toFixed(2)}</Body>
-        <Body>All-time dispatch value · N$ {r.total.toFixed(2)}</Body>
+        <Body>All-time dispatch estimates · N$ {r.total.toFixed(2)}</Body>
       </Card>
       <Title>Monthly estimates</Title>
       {!periods.length && (
@@ -36,8 +37,7 @@ export default function Invoicing() {
           <Card key={key}>
             <Title>Statement · {key}</Title>
             <Body>
-              {new Date(y, m - 1, 1).toLocaleDateString()} –{" "}
-              {new Date(y, m, 0).toLocaleDateString()}
+              {formatLocalDate(new Date(y, m - 1, 1))} – {formatLocalDate(new Date(y, m, 0))}
             </Body>
             <Body>N$ {amount.toFixed(2)} · Estimated</Body>
           </Card>

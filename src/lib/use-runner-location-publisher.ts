@@ -3,7 +3,7 @@ import { getVerifiedRunnerId } from "@/lib/auth/get-verified-runner-id";
 import { getAuthSession } from "@/lib/auth-session";
 import { normalizeRunnerId } from "@/lib/supabase/session";
 import { useSupabaseSession } from "@/hooks/useSupabaseSession";
-import { getRunnerActiveJob } from "./jobs-service";
+import { getRunnerActiveJob, subscribeToJobs } from "./jobs-service";
 import { canRunnerAcceptJobs } from "./runner-account";
 import { upsertRunnerLocation } from "./runner-location-service";
 import { isSupabaseConfigured } from "./supabase/config";
@@ -13,13 +13,14 @@ import type { LatLng } from "./types";
 const MIN_UPLOAD_INTERVAL_MS = 10_000;
 
 /**
- * While the runner is online or has an active job, watch GPS and upsert to Supabase.
+ * Share GPS only while the runner has an active job.
  */
 export function useRunnerLocationPublisher(): { publishing: boolean; error: string | null } {
   const { session: supabaseSession } = useSupabaseSession();
   const [error, setError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [online, setOnline] = useState(false);
+  const [activeJobId, setActiveJobId] = useState<string>();
 
   const runnerId = useMemo(() => {
     const email = supabaseSession?.user?.email ?? getAuthSession()?.email;
@@ -28,6 +29,12 @@ export function useRunnerLocationPublisher(): { publishing: boolean; error: stri
     if (app && app.activeRole !== "runner") return null;
     return normalizeRunnerId(email);
   }, [supabaseSession?.user?.email]);
+
+  useEffect(() => {
+    const refresh = () => setActiveJobId(runnerId ? getRunnerActiveJob(runnerId)?.id : undefined);
+    refresh();
+    return subscribeToJobs(refresh);
+  }, [runnerId]);
 
   useEffect(() => {
     setOnline(getRunnerOnline());
@@ -41,8 +48,7 @@ export function useRunnerLocationPublisher(): { publishing: boolean; error: stri
   }, []);
 
   useEffect(() => {
-    const activeJob = runnerId ? getRunnerActiveJob(runnerId) : null;
-    const shouldPublish = Boolean(runnerId && canRunnerAcceptJobs(runnerId) && (online || activeJob));
+    const shouldPublish = Boolean(runnerId && canRunnerAcceptJobs(runnerId) && activeJobId);
 
     if (!shouldPublish) {
       setPublishing(false);
@@ -64,7 +70,12 @@ export function useRunnerLocationPublisher(): { publishing: boolean; error: stri
     let lastUpload = 0;
     let watchId: number | null = null;
 
-    const upload = async (coord: LatLng, heading?: number) => {
+    const upload = async (
+      coord: LatLng,
+      heading: number | undefined,
+      accuracy: number,
+      recordedAt: number,
+    ) => {
       // Don't publish without a valid JWT — RLS rejects and errors can trigger refresh storms.
       const verifiedId = await getVerifiedRunnerId();
       if (!verifiedId) {
@@ -83,7 +94,15 @@ export function useRunnerLocationPublisher(): { publishing: boolean; error: stri
         return;
       }
 
-      const result = await upsertRunnerLocation(runnerId, coord, heading);
+      if (cancelled || !activeJobId || getRunnerActiveJob(runnerId)?.id !== activeJobId) return;
+      const result = await upsertRunnerLocation(
+        runnerId,
+        coord,
+        heading,
+        activeJobId,
+        accuracy,
+        recordedAt,
+      );
       if (cancelled) return;
       if (!result.ok) {
         setError(result.message);
@@ -101,13 +120,19 @@ export function useRunnerLocationPublisher(): { publishing: boolean; error: stri
         void upload(
           { lat: pos.coords.latitude, lng: pos.coords.longitude },
           pos.coords.heading ?? undefined,
+          pos.coords.accuracy,
+          pos.timestamp,
         );
       },
       (err) => {
         if (cancelled) return;
         setPublishing(false);
         if (err.code === err.PERMISSION_DENIED) {
-          setError("Location permission denied. Enable location to share live position with customers.");
+          cancelled = true;
+          if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+          setError(
+            "Location permission denied. Enable location to share live position with customers.",
+          );
           return;
         }
         setError("Could not read GPS position.");
@@ -120,7 +145,7 @@ export function useRunnerLocationPublisher(): { publishing: boolean; error: stri
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
       setPublishing(false);
     };
-  }, [runnerId, online]);
+  }, [runnerId, online, activeJobId]);
 
   return { publishing, error };
 }

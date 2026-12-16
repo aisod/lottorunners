@@ -74,9 +74,9 @@ function AdminAnalyticsPage() {
         />
         <PortalStatTile
           icon={TrendingUp}
-          label="Revenue (month)"
+          label="Estimated fares (month)"
           value={formatNad(stats.gmvMonth, true)}
-          meta="Sum of completed fares"
+          meta="Estimates only; payment not verified"
         />
       </div>
 

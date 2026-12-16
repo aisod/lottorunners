@@ -9,7 +9,7 @@ Incremental fixes applied in migrations; this document explains risks and mitiga
 | `marketplace_jobs` | **Critical** — open read/update | `20260521130000` RLS + `accept_marketplace_job` RPC |
 | `app_config` | **High** — all keys readable | `20260521140000` — pricing public; rest admin-only |
 | `profiles` | **Medium** — global read | `20260521130000` — own row + admin |
-| `runner_locations` | **Low write** / **open read** | Write scoped to `auth_runner_id()`; read all authenticated (tracking) |
+| `runner_locations` | **Active job only** after the tracking migration | Reads scoped to job participants and administrators. Writes scoped to the assigned runner. |
 | Storage `uploads` | **Low** | Path must start with `auth.uid()` |
 | Admin actions | **Low** if RPCs used | `caller_is_admin()` inside security definer functions |
 
@@ -62,8 +62,7 @@ Incremental fixes applied in migrations; this document explains risks and mitiga
 
 ### Risks
 
-1. **Write as another runner** — mitigated: `lower(runner_id) = auth_runner_id()`.
-2. **Read all locations** — any signed-in user (customer tracking). Intentional; do not store PII in coordinates.
+The job-scoped tracking migration ties GPS fixes to a booking. The assigned runner can publish while that job is active. The customer, business, assigned runner and administrators can read that job's location. Completion, cancellation and reassignment clear the fix. The migration clears old fixes that cannot be attributed to a booking.
 
 ### App
 
@@ -109,4 +108,3 @@ Incremental fixes applied in migrations; this document explains risks and mitiga
 
 - E2E smoke with Playwright on sign-in + one booking (no architecture change).
 - Rate-limit `accept_marketplace_job` at edge if abuse appears.
-- Narrow `runner_locations_read` to job participants only (larger query change).

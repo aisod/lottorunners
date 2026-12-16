@@ -1,21 +1,24 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { BriefcaseBusiness, Car, Clock3, Truck, Venus, Wallet } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { CustomerRouteStopsCard, CustomerRouteStopsHeroSection } from "@/components/customer-route-stops-card";
 import { CustomerFixedFooter, CustomerPageShell } from "@/components/customer-page-shell";
 import { CustomerFlowHeader } from "@/components/customer-flow-header";
+import { PricingAvailabilityMessage } from "@/components/pricing-availability";
+import { usePricingAvailability } from "@/lib/use-pricing-availability";
 import { Button } from "@/components/ui/button";
 import { goBackOrFallback } from "@/lib/customer-navigation";
 import { CUSTOMER_WALLET_ENABLED, formatWalletBalance } from "@/lib/customer-wallet";
 import type { RouteStop } from "@/lib/geocode-address";
 import { isValidRouteStop, resolveRouteStop } from "@/lib/geocode-address";
 import { useCustomerApp } from "@/lib/customer-store";
+import { rideQuoteForStops } from "@/lib/services";
 
 const RIDE_OPTIONS = [
-  { id: "standard", label: "Standard Ride", eta: "3 min away", price: 45, oldPrice: 55, icon: Car },
-  { id: "xl", label: "XL Ride", eta: "6 min away", price: 85, icon: Truck },
-  { id: "women", label: "Women Only", eta: "5 min away", price: 50, icon: Venus },
-  { id: "corporate", label: "Corporate Ride", eta: "8 min away", price: 120, icon: BriefcaseBusiness },
+  { id: "standard", label: "Standard Ride", icon: Car },
+  { id: "xl", label: "XL Ride", icon: Truck },
+  { id: "women", label: "Women Only", icon: Venus },
+  { id: "corporate", label: "Corporate Ride", icon: BriefcaseBusiness },
 ] as const;
 
 export const Route = createFileRoute("/customer/choose-service")({
@@ -25,6 +28,7 @@ export const Route = createFileRoute("/customer/choose-service")({
 function CustomerChooseServicePage() {
   const navigate = useNavigate();
   const router = useRouter();
+  const pricingState = usePricingAvailability();
   const {
     setStatus,
     setSelectedService,
@@ -42,14 +46,16 @@ function CustomerChooseServicePage() {
   const [pickupDraft, setPickupDraft] = useState<RouteStop | null>(pickup);
   const [destinationDraft, setDestinationDraft] = useState<RouteStop | null>(destination);
 
-  const selectedFare = useMemo(() => {
-    return RIDE_OPTIONS.find((option) => option.id === selectedOption)?.price ?? 45;
-  }, [selectedOption]);
+  const quote =
+    pricingState === "ready"
+      ? rideQuoteForStops(pickupDraft ?? pickup, destinationDraft ?? destination)
+      : null;
 
   const pickupLabel = pickupDraft?.label ?? pickup?.label ?? "Set pickup location";
   const destinationLabel = destinationDraft?.label ?? destination?.label ?? "Set destination location";
 
   const confirm = async () => {
+    if (pricingState !== "ready") return;
     setFormError(null);
     if (!selectedOption) {
       setFormError("Select a ride type.");
@@ -101,8 +107,14 @@ function CustomerChooseServicePage() {
           near={userLocation}
           pickupLabel={pickupLabel}
           destinationLabel={destinationLabel}
-          onPickPickup={(r) => setPickupDraft({ label: r.shortLabel, coord: r.coord })}
-          onPickDestination={(r) => setDestinationDraft({ label: r.shortLabel, coord: r.coord })}
+          onPickPickup={(r) => {
+            setPickupDraft({ label: r.shortLabel, coord: r.coord });
+            setFormError(null);
+          }}
+          onPickDestination={(r) => {
+            setDestinationDraft({ label: r.shortLabel, coord: r.coord });
+            setFormError(null);
+          }}
         />
       </CustomerRouteStopsHeroSection>
 
@@ -131,14 +143,10 @@ function CustomerChooseServicePage() {
                   </div>
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{option.label}</p>
-                    <p className="text-sm text-muted-foreground">{option.eta}</p>
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="font-semibold">N$ {option.price.toFixed(2)}</p>
-                  {"oldPrice" in option && option.oldPrice ? (
-                    <p className="text-xs text-muted-foreground line-through">N$ {option.oldPrice.toFixed(2)}</p>
-                  ) : null}
+                  {quote && <p className="font-semibold">Est. N$ {quote.fare.toFixed(2)}</p>}
                 </div>
               </div>
             </button>
@@ -148,15 +156,26 @@ function CustomerChooseServicePage() {
 
       <CustomerFixedFooter width="md">
         <div className="flex flex-col gap-3">
+          <PricingAvailabilityMessage state={pricingState} />
           {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3">
             <div className="flex min-w-0 items-center gap-2 text-sm">
               <Wallet className="h-4 w-4 shrink-0 text-primary" />
               <span className="truncate">{CUSTOMER_WALLET_ENABLED ? `Wallet (${formatWalletBalance()})` : "Wallet"}</span>
             </div>
-            <span className="shrink-0 text-sm text-muted-foreground">Est. N$ {selectedFare.toFixed(2)}</span>
+            <span className="shrink-0 text-sm text-muted-foreground">
+              {pricingState !== "ready"
+                ? "Estimate unavailable"
+                : quote
+                  ? `Est. N$ ${quote.fare.toFixed(2)}`
+                  : "Set both locations for an estimate"}
+            </span>
           </div>
-          <Button className="h-12 text-base" onClick={confirm} disabled={submitting}>
+          <Button
+            className="h-12 text-base"
+            onClick={confirm}
+            disabled={submitting || pricingState !== "ready"}
+          >
             {submitting ? "Confirming locations…" : "Confirm Selection"}
             <Clock3 className="ml-2 h-4 w-4" />
           </Button>

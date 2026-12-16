@@ -41,6 +41,13 @@ it("snapshots only verified owner documents and keeps the same billing data afte
   expect(await issue(unrelated.id, "invoice", "2025-09")).toBeNull();
   const receipt = await issue(business.id, "receipt", "paid-document");
   expect(receipt?.lines[0].amountCents).toBe(4525);
+  expect(receipt).toMatchObject({
+    issuer: "Lotto Runners (test documents)",
+    issuer_address: "",
+    issuer_contact: "",
+    currency: "NAD",
+    total_cents: 4525,
+  });
   const invoice = await issue(business.id, "invoice", "2025-09");
   expect(invoice?.lines).toHaveLength(1);
   await db.query("update payments set status='refunded' where ref='paid-document'");
@@ -67,6 +74,8 @@ it("renders multiple pages with valid cross-reference byte offsets and escapes l
       kind: "invoice",
       reference: "2025-09",
       issuer: "Lotto Runners",
+      issuer_address: "42 Independence Avenue",
+      issuer_contact: "help@example.test",
       issued_at: "2025-10-01T08:00:00Z",
       lines: Array.from({ length: 76 }, (_, n) => ({
         label: "Pickup (test) " + n,
@@ -77,6 +86,9 @@ it("renders multiple pages with valid cross-reference byte offsets and escapes l
   );
   expect(pdf).toContain("/Type /Pages /Count 3");
   expect(pdf).toContain("Pickup \\(test\\) 75");
+  expect(pdf).toContain("Lotto Runners statement");
+  expect(pdf).toContain("42 Independence Avenue");
+  expect(pdf).toContain("help@example.test");
   expect(pdf).toContain("Total N$ 760.00");
   const offset = Number(pdf.match(/startxref\n(\d+)/)?.[1]);
   expect(pdf.slice(offset, offset + 4)).toBe("xref");

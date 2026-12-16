@@ -118,7 +118,7 @@ export default function SignIn() {
       )}
       {__DEV__ && !account.configured && (
         <Body muted>
-          Sign-in requires a local server connection. You can explore the customer preview below.
+          Sign-in is unavailable right now. You can explore the customer preview below.
         </Body>
       )}
       <ErrorText message={error || linkError} />

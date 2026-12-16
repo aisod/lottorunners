@@ -66,19 +66,41 @@ These are proposed local-development tickets from the findings discussed so far.
        **Owner:** Lead · **Priority:** P2  
        **Done when:** Required user notifications and chat events are listed, current placeholders are identified, and implementation is separated into scoped tickets.
 
-## Nyasha onboarding tickets
+## Intern testing tickets — current develop branch
 
-- [ ] **Onboarding — Open a documentation-only practice PR**  
-       **Owner:** Nyasha · **Priority:** P2  
-       **Done when:** Nyasha reads the onboarding guide, creates a branch, makes one lead-approved small correction in an existing doc, commits, pushes, and opens a draft PR. Do not merge. The lead supplies the exact correction so this does not create speculative documentation.
+These are draft ticket descriptions for Nexus; no ticket IDs or assignments have been created. Start with Nyasha on the safe, repeatable checks. Every test uses synthetic data in the confirmed local development environment. Do not create accounts, submit real payments, upload real identity documents, or test against production.
 
-- [ ] **Onboarding — Submit one evidence-based bug report**  
-       **Owner:** Nyasha · **Priority:** P2  
-       **Done when:** Report includes account role, screen, viewport, steps, expected result, actual result, severity, and screenshot; no code change required.
+- [ ] **QA — Confirm the local test environment before testing**  
+       **Owner:** Intern tester · **Priority:** P0 · **Effort:** XS  
+       **Done when:** Open the local app URL supplied by the lead, sign in only with a lead-provided test account, and confirm requests in the browser Network panel go to the local/test backend. Do not open or print `.env` files or keys. If any request targets a production host or the backend cannot be identified, stop and report the URL and time; do not continue the test.
 
-- [ ] **Onboarding — Run and report a local test command**  
-       **Owner:** Nyasha · **Priority:** P2  
-       **Done when:** Nyasha runs the assigned local unit test command, records exact pass/fail output, and does not suppress failures or use production data.
+- [ ] **QA — Smoke-test customer booking on mobile**  
+       **Owner:** Nyasha · **Priority:** P1 · **Effort:** S  
+       **Done when:** At 390px width, check the customer home and booking flow for errand, ride, delivery, and truck. Check required fields, address suggestions, schedule choice, fare breakdown, multi-stop controls where available, back navigation, and validation messages. Use synthetic locations and stop before any real payment. Record route, steps, expected/actual result, screenshot, and severity for each defect.
+
+- [ ] **QA — Check runner onboarding with synthetic photos**  
+       **Owner:** Nyasha · **Priority:** P1 · **Effort:** S  
+       **Done when:** At phone width, walk through profile, vehicle, service categories, training, document/photo upload, and banking screens with fake data and sample images only. Check required-field errors, image preview, upload progress, retry, save/resume, keyboard coverage, and footer access. Do not use real IDs, bank details, or personal photos; report any screen that requests them during testing.
+
+- [ ] **QA — Verify runner job progress and customer tracking**  
+       **Owner:** Intern tester · **Priority:** P1 · **Effort:** S  
+       **Done when:** Using a seeded local job, test the intended pending → accepted → en route → arrived → in progress → completed path, plus cancellation if available. Verify the runner’s actions, customer tracking, status updates after reload, location/map states, and final history. Record where a status is blocked, duplicated, delayed, or requires an unexpected reload. Use simulated location; do not contact a real customer or runner.
+
+- [ ] **QA — Check admin runner approval and job assignment**  
+       **Owner:** Intern tester · **Priority:** P2 · **Effort:** S  
+       **Done when:** With a lead-provided local admin and test runner account, verify the review screen, approval/rejection feedback, and assignment flow. Confirm the runner sees only eligible assigned work. Do not change roles, approval state, or production data outside the documented test flow; capture errors and screenshots.
+
+- [ ] **QA — Smoke-test business bulk jobs and invoices**  
+       **Owner:** Intern tester · **Priority:** P2 · **Effort:** S  
+       **Done when:** With a local business test account, create and review a synthetic bulk request. Check validation, job list/history, spending totals, invoice/receipt links, and empty/error states. Clearly label anything that is a placeholder or not backed by a local record; do not trigger a real payment.
+
+- [ ] **QA — Reproduce Antigravity’s logged-in UI findings**  
+       **Owner:** Nyasha · **Priority:** P1 · **Effort:** XS  
+       **Done when:** On the same local build and viewport noted in the Antigravity report, try the customer address-suggestion overlap, runner active-job map timeout overlay, and offline “Start task” behavior. For each, mark reproducible/not reproducible, include exact steps and a screenshot, and note browser/device width. Do not attempt a code fix in this ticket.
+
+- [ ] **Onboarding — Submit a concise first QA report**  
+       **Owner:** Nyasha · **Priority:** P2 · **Effort:** XS  
+       **Done when:** Combine results from one assigned QA ticket into a short report with build/environment, test account role (never password), route, viewport, steps, expected/actual result, evidence, and severity. Separate confirmed defects from questions. Ask the lead to review the report before opening or changing a Nexus ticket.
 
 ## Release readiness
 

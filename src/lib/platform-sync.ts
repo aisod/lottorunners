@@ -6,9 +6,12 @@ import { restoreSupabaseSession } from "./supabase/profiles-remote";
 import { hydrateJobsFromRemote } from "./jobs-service";
 import { hydratePlatformPricing } from "./platform-pricing";
 import { notifyRunnerAccountChanged } from "./runner-account";
+import { getSupabaseClient } from "./supabase/client";
 
 let initialized = false;
 let unsubscribeRemote: (() => void) | null = null;
+let unsubscribeAuth: (() => void) | null = null;
+let pricingRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 let hydrateDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 function scheduleHydrateFromRemote(): void {
@@ -27,6 +30,20 @@ export async function initPlatformSync(): Promise<void> {
   await hydratePlatformPricing();
 
   if (isSupabaseConfigured()) {
+    const client = getSupabaseClient();
+    const subscription = client?.auth.onAuthStateChange((event, session) => {
+      if (
+        session &&
+        (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION")
+      ) {
+        if (pricingRefreshTimer) clearTimeout(pricingRefreshTimer);
+        pricingRefreshTimer = setTimeout(() => {
+          pricingRefreshTimer = null;
+          void hydratePlatformPricing();
+        }, 0);
+      }
+    });
+    unsubscribeAuth = subscription ? () => subscription.data.subscription.unsubscribe() : null;
     await restoreSupabaseSession();
     await waitForSupabaseSession(5000);
     if (!isSupabaseAuthRateLimited()) {
@@ -48,6 +65,10 @@ export async function initPlatformSync(): Promise<void> {
 }
 
 export function teardownPlatformSync(): void {
+  unsubscribeAuth?.();
+  unsubscribeAuth = null;
+  if (pricingRefreshTimer) clearTimeout(pricingRefreshTimer);
+  pricingRefreshTimer = null;
   unsubscribeRemote?.();
   unsubscribeRemote = null;
   if (hydrateDebounceTimer) clearTimeout(hydrateDebounceTimer);

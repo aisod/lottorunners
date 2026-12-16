@@ -1,4 +1,5 @@
 import type { Role, User, Job, Stop } from "./data";
+import { formatLocalDate } from "./format-date";
 export const USERS: Record<Role, User> = {
   customer: { name: "Test Customer", email: "customer@lr.test", phone: "+264 81 000 0002" },
   runner: { name: "Test Runner", email: "runner@lr.test", phone: "+264 81 000 0003" },
@@ -41,10 +42,10 @@ const rideCompleted = recentDate(3, 14, 5);
 export const TRANSACTIONS = [
   {
     label: "Shopping at Wernhil Park",
-    date: new Date(errandCompleted).toLocaleDateString(),
+    date: formatLocalDate(new Date(errandCompleted)),
     amount: -85,
   },
-  { label: "Ride to Maerua Mall", date: new Date(rideCompleted).toLocaleDateString(), amount: -45 },
+  { label: "Ride to Maerua Mall", date: formatLocalDate(new Date(rideCompleted)), amount: -45 },
 ];
 export const CUSTOMER_NOTICES = [
   {
@@ -71,7 +72,7 @@ export const PACKAGES = [
 
 export const HOME_LOCATION = {
   label: "Home",
-  address: "123 Independence Ave, Windhoek",
+  address: "Example pickup, Windhoek",
   point: { lat: -22.5609, lng: 17.0658 },
 };
 

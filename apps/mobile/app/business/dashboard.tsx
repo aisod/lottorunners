@@ -12,9 +12,10 @@ export default function BusinessDashboard() {
   const active = r.active.find((j) => j.runner);
   return (
     <Page title="Business dashboard">
+      {s.company.company ? <Body>{s.company.company}</Body> : null}
       <Button label="New dispatch" onPress={() => router.push("/business/bulk-request")} />
       <Card>
-        <Body>Monthly spend (est.) · N$ {r.mtdSpend.toFixed(2)}</Body>
+        <Body>Monthly dispatch estimates · N$ {r.mtdSpend.toFixed(2)}</Body>
         <Body>Active jobs · {r.active.length}</Body>
         <Body>Total dispatches · {r.dispatches.length}</Body>
       </Card>
@@ -23,12 +24,12 @@ export default function BusinessDashboard() {
         <>
           <Map
             center={active.stops?.pickup?.point ?? s.home.point}
-            runners={s.locationFor(active.runner, active.acceptedAt ?? active.createdAt)}
+            runners={s.locationFor(active.id, active.runner, active.acceptedAt ?? active.createdAt)}
           />
           <LoadState state={s.locationState} />
           <Body>
             {s.account.configured
-              ? s.locationFor(active.runner, active.acceptedAt ?? active.createdAt).length
+              ? s.locationFor(active.id, active.runner, active.acceptedAt ?? active.createdAt).length
                 ? "Last reported location"
                 : "Location unavailable"
               : "Demo location"}{" "}
@@ -49,6 +50,11 @@ export default function BusinessDashboard() {
           <Body>
             {s.statusLabels[j.status]} · N$ {j.fareNad.toFixed(2)}
           </Body>
+          <Button
+            variant="secondary"
+            label="View dispatch"
+            onPress={() => router.push({ pathname: "/business/dispatch-detail", params: { id: j.id } })}
+          />
         </Card>
       ))}
       {[

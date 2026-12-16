@@ -3,6 +3,8 @@ import { ArrowLeft, Bolt, CalendarClock, MapPin, Navigation2, ShieldCheck, Walle
 import { format, setHours, setMinutes, startOfDay } from "date-fns";
 import { useEffect, useMemo, useState } from "react";
 import { CustomerHeaderLogo } from "@/components/customer-header-logo";
+import { PricingAvailabilityMessage } from "@/components/pricing-availability";
+import { usePricingAvailability } from "@/lib/use-pricing-availability";
 import { CustomerFixedFooter, CustomerPageShell, CustomerStickyHeader } from "@/components/customer-page-shell";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -49,6 +51,7 @@ function defaultLaterTime(): string {
 
 function CustomerReviewSchedulePage() {
   const navigate = useNavigate();
+  const pricingState = usePricingAvailability();
   const store = useCustomerApp();
   const {
     buildEstimate,
@@ -85,9 +88,9 @@ function CustomerReviewSchedulePage() {
     }
   }, [scheduleMode, selectedDate]);
 
-  const estimate = buildEstimate();
-  const total = estimate?.fare ?? 95;
-  const distanceKm = estimate?.distanceKm ?? 8.4;
+  const estimate = pricingState === "ready" ? buildEstimate() : null;
+  const total = estimate?.fare ?? 0;
+  const distanceKm = estimate?.distanceKm ?? 0;
 
   const tier = truckSizeId ?? "small";
   const truckFixed =
@@ -97,9 +100,8 @@ function CustomerReviewSchedulePage() {
         truckExtraHelpers * getTruckExtraHelperFeeNad()
       : 0;
   const baseFare =
-    selectedService === "truck" ? truckFixed : selectedService === "ride" ? 30 : selectedService === "delivery" ? 20 : 25;
-  const distanceFee = Math.max(0, total - baseFare - 5);
-  const platformFee = 5;
+    selectedService === "truck" ? truckFixed : selectedService ? getServices()[selectedService].baseFare : 0;
+  const distanceFee = Math.max(0, total - baseFare);
   const errandServiceLabel = errandCategory ? ERRAND_CATEGORIES[errandCategory]?.label ?? "Errand service" : "Errand service";
   const heroLabel =
     selectedService === "ride"
@@ -158,11 +160,13 @@ function CustomerReviewSchedulePage() {
 
   const confirmDisabled =
     submitting ||
+    pricingState !== "ready" ||
+    !estimate ||
     (scheduleMode === "later" &&
       (!selectedDate || !selectedTime || !scheduledDateTime || scheduledDateTime.getTime() <= Date.now()));
 
   const handleConfirm = async () => {
-    if (submitting) return;
+    if (submitting || pricingState !== "ready") return;
 
     if (scheduleMode === "later") {
       if (!scheduledDateTime) {
@@ -438,13 +442,28 @@ function CustomerReviewSchedulePage() {
             <p className="text-xs text-muted-foreground">Transparent pricing before you confirm</p>
           </div>
           <div className="space-y-3 p-4">
-            <Row label="Base fare" value={baseFare} />
-            <Row label={`Distance (${distanceKm.toFixed(1)} km)`} value={distanceFee} />
-            <Row label="Platform fee" value={platformFee} />
+            <PricingAvailabilityMessage state={pricingState} />
+            {pricingState === "ready" && !estimate && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {!pickup
+                  ? "Add a pickup location to get an estimate and confirm your booking."
+                  : !destination
+                    ? "Add a destination to get an estimate and confirm your booking."
+                    : "An estimate is unavailable. Check your booking details and try again."}
+              </p>
+            )}
+            {estimate && selectedService !== "errand" && (
+              <>
+                <Row label="Base fare" value={baseFare} />
+                <Row label={`Distance (${distanceKm.toFixed(1)} km)`} value={distanceFee} />
+              </>
+            )}
           </div>
           <div className="flex items-center justify-between border-t border-border/50 bg-primary/[0.06] px-4 py-4">
             <span className="text-base font-semibold text-foreground">Total</span>
-            <span className="text-2xl font-bold tracking-tight text-primary">N$ {total.toFixed(2)}</span>
+            <span className="text-2xl font-bold tracking-tight text-primary">
+              {estimate ? `N$ ${total.toFixed(2)}` : "Unavailable"}
+            </span>
           </div>
         </section>
 
@@ -475,7 +494,9 @@ function CustomerReviewSchedulePage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 items-center justify-between rounded-xl bg-secondary/50 px-4 py-2.5 sm:max-w-[140px]">
             <p className="text-xs text-muted-foreground">Total</p>
-            <p className="text-lg font-bold text-primary">N$ {total.toFixed(2)}</p>
+            <p className="text-lg font-bold text-primary">
+              {estimate ? `N$ ${total.toFixed(2)}` : "Unavailable"}
+            </p>
           </div>
           <div className="min-w-0 flex-1">
             {formErrors.submit ? <p className="mb-2 text-sm text-destructive">{formErrors.submit}</p> : null}

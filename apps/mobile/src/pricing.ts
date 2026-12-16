@@ -38,10 +38,14 @@ export function usePricing(
           .single();
         if (error) throw error;
         const config = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+        // The commission is owned by the published business rules, not the price settings.
+        const policy = await client.rpc("get_effective_platform_policy");
+        if (policy.error) throw policy.error;
+        const bps = policy.data?.values?.commissionBps;
+        if (typeof bps !== "number" || !Number.isFinite(bps) || bps < 0 || bps > 10000)
+          throw Error("Incomplete commission");
         if (
           !config ||
-          !nonnegative(config.platformFeePercent) ||
-          config.platformFeePercent > 100 ||
           !nonnegative(config.truckExtraHelperFee) ||
           !TRUCKS.every((t) => nonnegative(config.truckSizeBase?.[t.id])) ||
           !services.every(
@@ -66,7 +70,7 @@ export function usePricing(
         );
         setTruckPrices(config.truckSizeBase);
         setHelperFee(config.truckExtraHelperFee);
-        setFee(config.platformFeePercent);
+        setFee(bps / 100);
       } catch {
         if (active) setError("Could not load marketplace pricing.");
       } finally {

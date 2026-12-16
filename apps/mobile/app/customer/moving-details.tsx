@@ -48,7 +48,7 @@ export default function MovingDetails() {
         onSave={(path) => s.updateDetails({ cargoPhotos: [...s.details.cargoPhotos, path] })}
       />
       <SectionTitle>Need extra helpers?</SectionTitle>
-      <Body>Request up to 2 additional loaders</Body>
+      <Body>Request up to 2 additional loaders at N$ {s.helperFee.toFixed(2)} each.</Body>
       {[0, 1, 2].map((helpers) => (
         <Choice
           key={helpers}

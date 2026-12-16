@@ -67,6 +67,7 @@ export function useAddressSearch(query: string, near: LatLng | null, field?: str
           format: "json",
           addressdetails: "1",
           limit: "6",
+          countrycodes: "na",
         });
         if (lat !== undefined && lng !== undefined) {
           // 0.5° box around the user (~55km) — soft viewbox bias

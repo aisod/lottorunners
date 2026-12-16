@@ -22,7 +22,7 @@ export const Route = createFileRoute("/admin/payments")({
 });
 
 const chartConfig = {
-  value: { label: "Revenue (N$k)", color: "hsl(var(--primary))" },
+  value: { label: "Estimated fares (N$k)", color: "hsl(var(--primary))" },
 } satisfies ChartConfig;
 
 function AdminPaymentsPage() {
@@ -40,21 +40,21 @@ function AdminPaymentsPage() {
       <PortalPageIntro
         eyebrow="Finance oversight"
         title="Payments & financial analytics"
-        description={`Revenue summaries from completed jobs (platform fee: ${getPlatformFeePercent()}%).`}
+        description={`Estimates only: completed job fares may not have been paid (platform fee: ${getPlatformFeePercent()}%).`}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <PortalStatTile
           icon={TrendingUp}
-          label="Revenue (MTD)"
+          label="Estimated fares (MTD)"
           value={paymentStats.totalRevenue}
           meta="Completed fares this month"
         />
         <PortalStatTile
           icon={CreditCard}
-          label="Runner share (MTD)"
+          label="Estimated runner share (MTD)"
           value={paymentStats.pendingPayouts}
-          meta="Net to runners after platform fee"
+          meta="Estimate; not confirmed payout"
         />
         <PortalStatTile
           icon={Users}
@@ -66,12 +66,12 @@ function AdminPaymentsPage() {
           icon={Percent}
           label="Platform fee"
           value={paymentStats.avgCommission}
-          meta="Applied on completed fares"
+          meta="Rate used for estimates"
         />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.5fr,0.9fr]">
-        <PortalSection title="Monthly revenue trends" description="Completed job revenue · last 6 months (N$ thousands).">
+        <PortalSection title="Estimated fare trends" description="Completed job fare estimates · last 6 months (N$ thousands).">
           <ChartContainer config={chartConfig} className="aspect-[16/9] w-full">
             <AreaChart accessibilityLayer data={series} margin={{ left: 8, right: 8 }}>
               <CartesianGrid vertical={false} />
@@ -114,18 +114,18 @@ function AdminPaymentsPage() {
       </div>
 
       <PortalSection
-        title="Daily revenue summary"
-        description="Completed fares grouped by day. For reporting only — not actual bank settlements."
+        title="Daily fare estimates"
+        description="Completed fare estimates grouped by day. These are not confirmed payments or bank settlements."
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[28rem] text-sm lg:min-w-0">
             <thead className="bg-secondary/50 text-left text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
               <tr>
-                <th className="px-4 py-3">Batch</th>
-                <th className="px-4 py-3">Gross</th>
-                <th className="px-4 py-3">Net to runners</th>
+                <th className="px-4 py-3">Job day</th>
+                <th className="px-4 py-3">Estimated fare</th>
+                <th className="px-4 py-3">Estimated runner share</th>
                 <th className="px-4 py-3">Runners</th>
-                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Job status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

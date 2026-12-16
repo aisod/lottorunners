@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { BusinessRulesPanel } from "@/components/business-rules-panel";
 import { PortalPageIntro, PortalSection } from "@/components/portal-primitives";
 import {
   loadAdminPlatformSettings,
@@ -72,7 +73,7 @@ function AdminSettingsPage() {
         description="Platform settings saved to the database and shared across admin sessions."
         action={
           <Button type="button" onClick={save} disabled={loading || saving}>
-            {saving ? "Saving…" : "Save settings"}
+            {saving ? "Saving…" : "Save security settings"}
           </Button>
         }
       />
@@ -90,8 +91,10 @@ function AdminSettingsPage() {
 
       <div className="rounded-2xl border border-border bg-secondary/20 px-4 py-3 text-sm text-muted-foreground">
         Live snapshot: {stats.activeJobs} active jobs · {stats.pendingVerifications} runners pending
-        approval · {formatNadInline(stats.revenueToday)} revenue today.
+        approval · Confirmed revenue unavailable.
       </div>
+
+      <BusinessRulesPanel />
 
       <div className="grid gap-6 lg:grid-cols-12">
         <PortalSection
@@ -145,10 +148,6 @@ function AdminSettingsPage() {
       </div>
     </div>
   );
-}
-
-function formatNadInline(amount: number): string {
-  return `N$ ${amount.toLocaleString()}`;
 }
 
 function ToggleRow({

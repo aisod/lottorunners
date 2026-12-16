@@ -54,7 +54,7 @@ export default function BulkReview() {
       throw new Error("Could not save this batch. Try again.");
     }
     s.resetBatch();
-    router.dismissTo("/");
+    router.replace({ pathname: "/business/dispatch-detail", params: { id, submitted: "1" } });
   }, "Could not save this batch.");
   return (
     <Page step="Bulk dispatch · 2 of 2" title="Review bulk request">

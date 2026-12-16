@@ -1,6 +1,8 @@
 import type { ServiceConfig, ServiceType, TruckSizeId } from "./types";
 import { fetchAppConfigValue, upsertAppConfigValue } from "./supabase/app-config-remote";
 import { isSupabaseConfigured } from "./supabase/config";
+import { fetchCommissionBps } from "./supabase/platform-policy-remote";
+import { commissionPercent } from "./platform-policy";
 
 const CONFIG_KEY = "marketplace_pricing";
 const LOCAL_CACHE_KEY = "lr-marketplace-pricing-v1";
@@ -75,6 +77,17 @@ function buildDefaultConfig(): PlatformPricingConfig {
 }
 
 let activeConfig: PlatformPricingConfig = buildDefaultConfig();
+let pricingLoadState: "loading" | "ready" | "error" = "loading";
+let pricingRequest = 0;
+
+export function getPricingLoadState() {
+  return pricingLoadState;
+}
+
+function setPricingLoadState(state: typeof pricingLoadState) {
+  pricingLoadState = state;
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("lr-pricing-updated"));
+}
 
 let activeServices: Record<ServiceType, ServiceConfig> = configToServices(activeConfig);
 
@@ -128,20 +141,48 @@ export function getTruckExtraHelperFeeNad(): number {
   return activeConfig.truckExtraHelperFee;
 }
 
+/** The company commission comes from the published business rules, never from price settings. */
 export function getPlatformFeePercent(): number {
   return activeConfig.platformFeePercent;
 }
 
+function withoutCommission(parsed: Partial<PlatformPricingConfig>): Partial<PlatformPricingConfig> {
+  const { platformFeePercent: _ignored, ...rest } = parsed;
+  return rest;
+}
+
+function completeFareConfig(parsed: Partial<PlatformPricingConfig>): boolean {
+  const valid = (value: unknown) =>
+    typeof value === "number" && Number.isFinite(value) && value >= 0;
+  return (
+    (["errand", "ride", "delivery", "truck"] as const).every((key) => {
+      const fare = parsed[key];
+      return fare && valid(fare.baseFare) && valid(fare.perKm) && valid(fare.etaMin);
+    }) &&
+    (["small", "medium", "large"] as const).every((key) => valid(parsed.truckSizeBase?.[key])) &&
+    valid(parsed.truckLabourFee) &&
+    valid(parsed.truckExtraHelperFee)
+  );
+}
+
+async function hydrateCommissionFromPolicy(): Promise<void> {
+  const bps = await fetchCommissionBps();
+  if (bps !== null) applyConfig({ ...activeConfig, platformFeePercent: commissionPercent(bps) });
+}
+
 export async function hydratePlatformPricing(): Promise<void> {
+  const request = ++pricingRequest;
+  setPricingLoadState("loading");
   if (typeof window !== "undefined") {
     try {
       const cached = window.localStorage.getItem(LOCAL_CACHE_KEY);
       if (cached) {
-        const parsed = JSON.parse(cached) as Partial<PlatformPricingConfig>;
+        const parsed = withoutCommission(JSON.parse(cached) as Partial<PlatformPricingConfig>);
         const defaults = buildDefaultConfig();
         applyConfig({
           ...defaults,
           ...parsed,
+          platformFeePercent: activeConfig.platformFeePercent,
           truckSizeBase: { ...defaults.truckSizeBase, ...parsed.truckSizeBase },
         });
       }
@@ -150,36 +191,57 @@ export async function hydratePlatformPricing(): Promise<void> {
     }
   }
 
-  if (!isSupabaseConfigured()) return;
-
-  const raw = await fetchAppConfigValue(CONFIG_KEY);
-  if (!raw) return;
+  if (!isSupabaseConfigured()) {
+    if (request === pricingRequest) setPricingLoadState("error");
+    return;
+  }
 
   try {
-    const parsed = JSON.parse(raw) as Partial<PlatformPricingConfig>;
-    const defaults = buildDefaultConfig();
-    applyConfig({
-      ...defaults,
-      ...parsed,
-      truckSizeBase: { ...defaults.truckSizeBase, ...parsed.truckSizeBase },
-    });
+    const raw = await fetchAppConfigValue(CONFIG_KEY);
+    if (request !== pricingRequest) return;
+    if (raw) {
+      const parsed = withoutCommission(JSON.parse(raw) as Partial<PlatformPricingConfig>);
+      const defaults = buildDefaultConfig();
+      applyConfig({
+        ...defaults,
+        ...parsed,
+        platformFeePercent: activeConfig.platformFeePercent,
+        truckSizeBase: { ...defaults.truckSizeBase, ...parsed.truckSizeBase },
+      });
+      setPricingLoadState(completeFareConfig(parsed) ? "ready" : "error");
+    } else {
+      setPricingLoadState("error");
+    }
   } catch {
-    // keep defaults
+    if (request === pricingRequest) setPricingLoadState("error");
+  }
+
+  try {
+    await hydrateCommissionFromPolicy();
+  } catch {
+    // Commission is refreshed separately from the fare availability state.
   }
 }
 
+/** Saves prices. Any commission on `config` is ignored: the server keeps the published value. */
 export async function savePlatformPricing(
   config: PlatformPricingConfig,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!isSupabaseConfigured()) {
-    applyConfig(config);
+    applyConfig({ ...config, platformFeePercent: activeConfig.platformFeePercent });
     return { ok: true };
   }
 
-  const result = await upsertAppConfigValue(CONFIG_KEY, JSON.stringify(config));
+  const bps = await fetchCommissionBps();
+  if (bps === null) {
+    return { ok: false, error: "Could not confirm the commission from Business rules. Try again." };
+  }
+  const toSave = { ...config, platformFeePercent: commissionPercent(bps) };
+
+  const result = await upsertAppConfigValue(CONFIG_KEY, JSON.stringify(toSave));
   if (!result.ok) return result;
 
-  applyConfig(config);
+  applyConfig(toSave);
   return { ok: true };
 }
 

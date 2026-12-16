@@ -18,7 +18,7 @@ export default function MatchingRunner() {
     <Page title="Finding your runner">
       <Map
         center={job.stops?.pickup?.point ?? s.home.point}
-        runners={s.nearbyRunners}
+        runners={[]}
         destination={job.stops?.destination?.point}
       />
       <Sheet>

@@ -21,6 +21,8 @@ import { Chip, Card, Button, ListRow, SectionTitle, Screen, Title } from "../ui"
 import { colors, fonts, shadow } from "../ui/theme";
 import { RouteStops } from "./RouteStops";
 import { canPickOnMap, Map } from "./Map";
+import { MapAddressPrompt } from "./MapAddressPrompt";
+import type { MapPoint } from "../data";
 
 const choices = ["errand", "ride", "delivery", "truck"] as const;
 
@@ -48,6 +50,7 @@ export function CustomerHome() {
   const entry = customerBookingEntry(service, stops);
   const [pin, setPin] = useState<"pickup" | "destination">(stops.pickup ? "destination" : "pickup");
   const [stopRevision, resetSearch] = useState(0);
+  const [mapPoint, setMapPoint] = useState<MapPoint | null>(null);
   const unread = notices.data.filter((notice) => !notice.read_at).length;
   const bookings = jobs.filter(
     (job) =>
@@ -112,9 +115,7 @@ export function CustomerHome() {
             center={stops.pickup?.point ?? home.point}
             destination={stops.destination?.point}
             runners={nearbyRunners}
-            onPick={(point) => {
-              pickPlace({ label: point.lat.toFixed(5) + ", " + point.lng.toFixed(5), point });
-            }}
+            onPick={setMapPoint}
           />
           {canPickOnMap && (
             <Pressable
@@ -131,6 +132,14 @@ export function CustomerHome() {
             </Pressable>
           )}
         </View>
+        <MapAddressPrompt
+          point={mapPoint}
+          onCancel={() => setMapPoint(null)}
+          onChoose={(stop) => {
+            pickPlace(stop);
+            setMapPoint(null);
+          }}
+        />
         <View style={styles.booking}>
           <Card variant="booking">
             <Text accessibilityRole="header" style={styles.display}>

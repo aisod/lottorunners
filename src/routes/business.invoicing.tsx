@@ -45,7 +45,7 @@ function BusinessInvoicingPage() {
     <div className="space-y-6">
       <PortalPageIntro
         eyebrow="Financials"
-        title="Invoicing & payments"
+        title="Statements & payments"
         description="Monthly statements generated from your live dispatch history (estimated fares)."
       />
 
@@ -74,7 +74,7 @@ function BusinessInvoicingPage() {
             <table className="w-full min-w-[620px] text-sm">
               <thead className="bg-secondary/50 text-left text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3">Invoice ID</th>
+                  <th className="px-4 py-3">Statement ID</th>
                   <th className="px-4 py-3">Billing period</th>
                   <th className="px-4 py-3">Amount</th>
                   <th className="px-4 py-3">Status</th>
@@ -108,18 +108,18 @@ function BusinessInvoicingPage() {
             <p className="mt-2 text-sm text-white/85">
               {jobs.length > 0
                 ? `You have ${jobs.filter((j) => j.status !== "completed").length} open dispatches and ${jobs.filter((j) => j.status === "completed").length} completed.`
-                : "Create a bulk dispatch to start building invoice periods."}
+                : "Create a bulk dispatch to start building statement periods."}
             </p>
           </div>
         </PortalSection>
       </div>
       <PortalSection
-        title="Verified invoices"
+        title="Verified statements"
         description="Closed billing periods with verified payments."
       >
-        {periodError && <p role="alert">Could not load invoice periods.</p>}
-        {!periodError && !periods && <p role="status">Loading invoice periods…</p>}
-        {periods?.length === 0 && <p>No verified invoices yet.</p>}
+        {periodError && <p role="alert">Could not load statement periods.</p>}
+        {!periodError && !periods && <p role="status">Loading statement periods…</p>}
+        {periods?.length === 0 && <p>No verified statements yet.</p>}
         <ul className="divide-y divide-border">
           {periods?.map(({ period }) => (
             <li key={period} className="flex flex-wrap items-center justify-between gap-2 py-3">

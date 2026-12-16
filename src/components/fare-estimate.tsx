@@ -1,10 +1,13 @@
 import { useCustomerApp } from "@/lib/customer-store";
+import { PricingAvailabilityMessage } from "@/components/pricing-availability";
+import { usePricingAvailability } from "@/lib/use-pricing-availability";
 import { SERVICES } from "@/lib/services";
 import { ERRAND_CATEGORIES } from "@/lib/errand-categories";
 import { cn } from "@/lib/utils";
 import logo from "@/assets/lotto-runners-logo.png";
 
 export function FareEstimate() {
+  const pricingState = usePricingAvailability();
   const {
     selectedService,
     pickup,
@@ -15,6 +18,7 @@ export function FareEstimate() {
   } = useCustomerApp();
 
   if (!selectedService || !pickup || !destination) return null;
+  if (pricingState !== "ready") return <PricingAvailabilityMessage state={pricingState} />;
   const svc = SERVICES[selectedService];
   const cat = selectedService === "errand" && errandCategory ? ERRAND_CATEGORIES[errandCategory] : null;
   const est = buildEstimate();

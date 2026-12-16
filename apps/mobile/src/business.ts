@@ -1,5 +1,9 @@
 import { useStore } from "./store";
-import type { MapPoint } from "./data";
+import type { Job, MapPoint } from "./data";
+
+export function findBusinessDispatch(jobs: Job[], id: string, email: string) {
+  return jobs.find((job) => job.id === id && !!job.batch && job.customer === email);
+}
 export function legDistance(a: MapPoint, b: MapPoint) {
   const rad = Math.PI / 180;
   return (

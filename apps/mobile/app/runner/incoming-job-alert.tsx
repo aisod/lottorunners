@@ -24,7 +24,7 @@ export default function IncomingJob() {
       setSeconds(remaining);
       if (!remaining && job) {
         s.passJob(job.id);
-        router.replace("/runner/dashboard");
+        router.dismissTo("/");
       }
     }
     tick();
@@ -35,7 +35,7 @@ export default function IncomingJob() {
     return (
       <Page title="Incoming job alert">
         <Body>This job is no longer available.</Body>
-        <Button label="Back to dashboard" onPress={() => router.replace("/runner/dashboard")} />
+        <Button label="Back to dashboard" onPress={() => router.dismissTo("/")} />
       </Page>
     );
   return (
@@ -88,7 +88,7 @@ export default function IncomingJob() {
         onPress={async () => {
           if (Date.now() >= deadline.current) {
             s.passJob(job.id);
-            router.replace("/runner/dashboard");
+            router.dismissTo("/");
             return;
           }
           if (
@@ -113,7 +113,7 @@ export default function IncomingJob() {
         disabled={accepting}
         onPress={() => {
           s.passJob(job.id);
-          router.replace("/runner/dashboard");
+          router.dismissTo("/");
         }}
       />
     </Page>

@@ -1,11 +1,13 @@
 import type { NavigationProp } from "@react-navigation/native";
 import { PhotoPreview } from "../../src/components/PrivatePhoto";
-import { EMPTY_DETAILS } from "../../src/data";
+import { EMPTY_DETAILS, isShoppingErrand } from "../../src/data";
 import { FareBar, FareCard } from "../../src/ui/Fare";
 import { useState, useRef } from "react";
 import { Redirect, router, useNavigation } from "expo-router";
 import { useStore } from "../../src/store";
-import { Page, Choice, Field, ErrorText } from "../../src/ui/Forms";
+import { Page, Choice, ErrorText } from "../../src/ui/Forms";
+import { scheduleDates, scheduleTimes } from "../../src/schedule-options";
+import { ScrollView } from "react-native";
 import { Button, SectionTitle, Body, Card } from "../../src/ui";
 import { RouteStops } from "../../src/components/RouteStops";
 import { useBookingQuote } from "../../src/quote";
@@ -16,6 +18,8 @@ export default function ReviewSchedule() {
       NavigationProp<{ "scheduled-booking": { id: string }; "matching-runner": { id: string } }>
     >();
   const [later, setLater] = useState(false);
+  const [dateOffset, setDateOffset] = useState(0);
+  const [choosingTime, setChoosingTime] = useState(false);
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const [date, setDate] = useState(() =>
@@ -33,6 +37,7 @@ export default function ReviewSchedule() {
   const [saving, setSaving] = useState(false);
   const [editingRoute, setEditingRoute] = useState(false);
   const service = s.selectedService;
+  const shopping = service === "errand" && isShoppingErrand(s.errand.id);
   const d = s.details;
   const q = useBookingQuote(service);
   const variant =
@@ -54,7 +59,7 @@ export default function ReviewSchedule() {
       return setError("Describe what you are moving.");
     if (
       service === "errand" &&
-      ((!d.task.trim() && !d.storePreference.trim()) ||
+      ((!d.task.trim() && !(shopping && d.storePreference.trim())) ||
         (s.errand.id === "personal_shopper" && !(Number(d.budget) > 0)) ||
         (s.errand.id === "queue_sitting" && !(Number(d.duration) > 0)))
     )
@@ -118,7 +123,7 @@ export default function ReviewSchedule() {
       : service === "truck"
         ? d.movingNotes
         : service === "errand"
-          ? d.task || d.storePreference
+          ? d.task || (shopping ? d.storePreference : "")
           : "";
   return (
     <Page
@@ -145,11 +150,16 @@ export default function ReviewSchedule() {
           ))}
         {!!instructions && <Body>{instructions}</Body>}
         {editingRoute ? (
-          <RouteStops stops={s.stops} onChange={s.setStops} />
+          <RouteStops
+            stops={s.stops}
+            onChange={s.setStops}
+            pickupLabel={shopping ? "Shop or pharmacy" : "Pick up"}
+            destinationLabel={shopping ? "Deliver to" : "Destination"}
+          />
         ) : (
           <>
-            <Body>Pick up · {s.stops.pickup?.label ?? "Pickup not set"}</Body>
-            <Body>Destination · {s.stops.destination?.label ?? "Destination not set"}</Body>
+            <Body>{shopping ? "Shop or pharmacy" : "Pick up"} · {s.stops.pickup?.label ?? "Pickup not set"}</Body>
+            <Body>{shopping ? "Deliver to" : "Destination"} · {s.stops.destination?.label ?? "Destination not set"}</Body>
           </>
         )}
         <Button
@@ -175,8 +185,27 @@ export default function ReviewSchedule() {
       />
       {later && (
         <Card>
-          <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} />
-          <Field label="Time (HH:mm)" value={time} onChangeText={setTime} />
+          <Body>Choose a date</Body>
+          {scheduleDates(new Date(), dateOffset, 7).map((option) => (
+            <Choice
+              key={option}
+              label={new Date(option + "T12:00:00").toLocaleDateString("en-GB", {
+                weekday: "short", day: "numeric", month: "short", year: "numeric",
+              })}
+              selected={date === option}
+              onPress={() => setDate(option)}
+            />
+          ))}
+          <Button label="Previous week" variant="subtle" disabled={dateOffset === 0} onPress={() => setDateOffset(Math.max(0, dateOffset - 7))} />
+          <Button label="Next week" variant="subtle" onPress={() => setDateOffset(dateOffset + 7)} />
+          <Button label={"Time: " + time} variant="secondary" onPress={() => setChoosingTime(!choosingTime)} />
+          {choosingTime && (
+            <ScrollView style={{ maxHeight: 240 }} nestedScrollEnabled>
+              {scheduleTimes().map((option) => (
+                <Choice key={option} label={option} selected={time === option} onPress={() => { setTime(option); setChoosingTime(false); }} />
+              ))}
+            </ScrollView>
+          )}
           <ErrorText message={error.startsWith("Choose a future") ? error : ""} />
         </Card>
       )}

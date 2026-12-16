@@ -4,17 +4,19 @@ import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Field, ErrorText } from "../../src/ui/Forms";
 import { Title, Body } from "../../src/ui";
+import { isShoppingErrand } from "../../src/data";
 
 export default function ErrandDetails() {
   const s = useStore();
   const [error, setError] = useState("");
   const d = s.details;
+  const shopping = isShoppingErrand(s.errand.id);
   function submit() {
     const errors = [];
     if (!s.stops.pickup) errors.push("Set a pickup location on the errand screen or home map.");
     if (!s.stops.destination)
       errors.push("Set a destination on the errand type screen or home map.");
-    if (!d.task.trim() && !d.storePreference.trim())
+    if (!d.task.trim() && !(shopping && d.storePreference.trim()))
       errors.push("Add a shopping list or task description.");
     if (
       (d.budget.trim() || s.errand.id === "personal_shopper") &&
@@ -22,7 +24,7 @@ export default function ErrandDetails() {
     )
       errors.push("Enter a budget estimate for this errand type.");
     if (
-      (d.duration.trim() || s.errand.id === "queue_sitting") &&
+      s.errand.id === "queue_sitting" &&
       (!Number.isSafeInteger(Number(d.duration)) || Number(d.duration) <= 0)
     )
       errors.push("Enter how long the runner should wait or hold the spot (minutes).");
@@ -38,12 +40,14 @@ export default function ErrandDetails() {
     >
       <Title>{s.errand.id === "special_runs" ? "Special Runs" : s.errand.label}</Title>
       <Body>{s.errand.overview}</Body>
-      <Field
-        label="Store preference (optional)"
-        placeholder="e.g., Woermann Brock, Spar"
-        value={d.storePreference}
-        onChangeText={(storePreference) => s.updateDetails({ storePreference })}
-      />
+      {shopping && (
+        <Field
+          label="Store preference (optional)"
+          placeholder="e.g., Woermann Brock, Spar"
+          value={d.storePreference}
+          onChangeText={(storePreference) => s.updateDetails({ storePreference })}
+        />
+      )}
       <Field
         multiline
         label="Task details"
@@ -62,16 +66,14 @@ export default function ErrandDetails() {
         onChangeText={(budget) => s.updateDetails({ budget })}
       />
       <ErrorText message={error.startsWith("Enter a budget") ? error : ""} />
-      <Field
-        label={
-          s.errand.id === "queue_sitting"
-            ? "Waiting time in minutes (required)"
-            : "Duration in minutes (optional)"
-        }
-        keyboardType="number-pad"
-        value={d.duration}
-        onChangeText={(duration) => s.updateDetails({ duration })}
-      />
+      {s.errand.id === "queue_sitting" && (
+        <Field
+          label="How long should the runner wait? (minutes)"
+          keyboardType="number-pad"
+          value={d.duration}
+          onChangeText={(duration) => s.updateDetails({ duration })}
+        />
+      )}
       <ErrorText message={error.startsWith("Enter how long") ? error : ""} />
       <ErrorText message={error.startsWith("Set a") ? error : ""} />
     </Page>

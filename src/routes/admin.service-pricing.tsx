@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Bike, CarTaxiFront, PackageCheck, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -69,15 +69,13 @@ function AdminServicePricingPage() {
 
       <PortalSection
         title="Platform fee"
-        description="Used in admin revenue analytics and runner payout calculations."
-        bodyClassName="grid gap-4 sm:grid-cols-2 lg:max-w-md"
+        description="Set by a Super Admin under Business rules in Settings. It cannot be changed here."
+        bodyClassName="space-y-2 lg:max-w-md"
       >
-        <PricingField
-          label="Platform fee (%)"
-          step={0.01}
-          value={config.platformFeePercent}
-          onChange={(v) => setConfig((c) => ({ ...c, platformFeePercent: v }))}
-        />
+        <p className="text-2xl font-bold">{config.platformFeePercent}%</p>
+        <Link to="/admin/settings" className="text-sm font-semibold text-primary underline">
+          Open Business rules
+        </Link>
       </PortalSection>
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">

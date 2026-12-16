@@ -20,7 +20,7 @@ export default function History() {
             Completed ·{" "}
             {j.completedAt ? new Date(j.completedAt).toLocaleString() : "Time unavailable"}
           </Body>
-          <Body>Runner pay · N$ {netFare(j, s.platformFeePercent).toFixed(2)}</Body>
+          <Body>Estimated runner share · N$ {netFare(j, s.platformFeePercent).toFixed(2)}</Body>
         </Card>
       ))}
       {s.history.map(([title, subtitle, amount]) => (

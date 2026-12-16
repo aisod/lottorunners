@@ -20,7 +20,7 @@ export default function SpendingAnalytics() {
   return (
     <Page title="Spending analytics">
       <Card>
-        <Body>MTD spend (est.) · N$ {r.mtdSpend.toFixed(2)}</Body>
+        <Body>Monthly dispatch estimates · N$ {r.mtdSpend.toFixed(2)}</Body>
         <Body>High-value flags · {r.flags}</Body>
         <Body>Top service (MTD) · {r.top}</Body>
       </Card>

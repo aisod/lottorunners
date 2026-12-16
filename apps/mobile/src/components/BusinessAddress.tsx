@@ -1,5 +1,6 @@
 import type { MapPoint } from "../data";
 import { canPickOnMap, Map } from "./Map";
+import { MapAddressPrompt } from "./MapAddressPrompt";
 import { Button, Body } from "../ui";
 import { Keyboard } from "react-native";
 import { LoadState } from "../ui/LoadState";
@@ -21,11 +22,22 @@ export function BusinessAddress({
   const { places, saved, home } = useStore();
   const [open, setOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapPoint, setMapPoint] = useState<MapPoint | null>(null);
   const matches = places.filter((p) =>
     (p.label + " " + p.nickname).toLowerCase().includes(value.trim().toLowerCase()),
   );
   return (
     <View>
+      <MapAddressPrompt
+        point={mapPoint}
+        onCancel={() => setMapPoint(null)}
+        onChoose={(stop) => {
+          onChange(stop.label, stop.point);
+          setMapPoint(null);
+          setMapOpen(false);
+          setOpen(false);
+        }}
+      />
       <Field
         label={label}
         value={value}
@@ -54,12 +66,13 @@ export function BusinessAddress({
             center={point ?? home.point}
             runners={[]}
             onPick={(position) => {
-              onChange(
-                value.trim() || position.lat.toFixed(5) + ", " + position.lng.toFixed(5),
-                position,
-              );
-              setMapOpen(false);
-              setOpen(false);
+              if (!value.trim()) {
+                setMapPoint(position);
+              } else {
+                onChange(value.trim(), position);
+                setMapOpen(false);
+                setOpen(false);
+              }
             }}
           />
         </>

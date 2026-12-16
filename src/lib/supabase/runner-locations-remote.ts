@@ -25,6 +25,7 @@ type RunnerLocationRow = {
   lng: number;
   heading: number | null;
   updated_at: string;
+  recorded_at: string | null;
 };
 
 function rowToLocation(row: RunnerLocationRow): RunnerLiveLocation {
@@ -32,7 +33,7 @@ function rowToLocation(row: RunnerLocationRow): RunnerLiveLocation {
     runnerId: row.runner_id,
     coord: { lat: row.lat, lng: row.lng },
     heading: row.heading ?? undefined,
-    updatedAt: new Date(row.updated_at).getTime(),
+    updatedAt: new Date(row.recorded_at ?? row.updated_at).getTime(),
   };
 }
 
@@ -42,21 +43,25 @@ export async function fetchAllRunnerLocationsRemote(): Promise<RunnerLiveLocatio
 
   const { data, error } = await supabase
     .from("runner_locations")
-    .select("runner_id, lat, lng, heading, updated_at")
+    .select("runner_id, lat, lng, heading, updated_at, recorded_at")
     .order("updated_at", { ascending: false });
 
   if (error || !data) return [];
   return (data as RunnerLocationRow[]).map(rowToLocation);
 }
 
-export async function fetchRunnerLocationRemote(runnerId: string): Promise<RunnerLiveLocation | null> {
+export async function fetchRunnerLocationRemote(
+  runnerId: string,
+  jobId: string,
+): Promise<RunnerLiveLocation | null> {
   const supabase = getSupabaseClient();
   if (!supabase) return null;
 
   const { data, error } = await supabase
     .from("runner_locations")
-    .select("runner_id, lat, lng, heading, updated_at")
+    .select("runner_id, lat, lng, heading, updated_at, recorded_at")
     .eq("runner_id", normalizeRunnerId(runnerId))
+    .eq("job_id", jobId)
     .maybeSingle();
 
   if (error || !data) return null;
@@ -71,6 +76,9 @@ export async function upsertRunnerLocationRemote(
   runnerId: string,
   coord: { lat: number; lng: number },
   heading?: number,
+  jobId?: string,
+  accuracy?: number | null,
+  recordedAt?: number,
 ): Promise<UpsertRunnerLocationResult> {
   const supabase = getSupabaseClient();
   if (!supabase) {
@@ -89,9 +97,12 @@ export async function upsertRunnerLocationRemote(
   const { error } = await supabase.from("runner_locations").upsert(
     {
       runner_id: normalizeRunnerId(runnerId),
+      job_id: jobId,
       lat: coord.lat,
       lng: coord.lng,
       heading: heading ?? null,
+      accuracy: accuracy ?? null,
+      recorded_at: new Date(recordedAt ?? Date.now()).toISOString(),
       updated_at: new Date().toISOString(),
     },
     { onConflict: "runner_id" },

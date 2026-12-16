@@ -26,7 +26,7 @@ export default function ActiveJob() {
     return (
       <Page title="Active job">
         <Body>{job ? s.statusLabels[job.status] : "No active job."}</Body>
-        <Button label="Back to dashboard" onPress={() => router.replace("/runner/dashboard")} />
+        <Button label="Back to dashboard" onPress={() => router.dismissTo("/")} />
       </Page>
     );
   const stop = (job.stopIndex ?? 0) + 1;
@@ -71,7 +71,7 @@ export default function ActiveJob() {
             ? (job.routeStops?.[stop - 1]?.point ?? job.stops?.destination?.point)
             : job.stops?.pickup?.point) ?? s.home.point
         }
-        runners={s.locationFor(job.runner, job.acceptedAt ?? job.createdAt)}
+        runners={s.locationFor(job.id, job.runner, job.acceptedAt ?? job.createdAt)}
       />
       <LoadState state={s.locationState} />
       <Body muted>Background location · Not available yet</Body>

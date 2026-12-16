@@ -1,4 +1,5 @@
 import { PhotoPreview } from "../../src/components/PrivatePhoto";
+import { formatLocalDate } from "../../src/format-date";
 import { EmptyState, SectionTitle, Card, StatusPill, ListRow } from "../../src/ui";
 import { JobCard } from "../../src/components/JobCard";
 import { EMPTY_DETAILS, type Job } from "../../src/data";
@@ -67,7 +68,7 @@ function CustomerActivity({ jobs }: { jobs: Job[] }) {
             {job.details?.cargoPhotos.map((path, i) => (
               <PhotoPreview key={path} path={path} label={"Cargo photo " + (i + 1)} />
             ))}
-            {!!date && <Body muted>{new Date(date).toLocaleDateString()}</Body>}
+            {!!date && <Body muted>{formatLocalDate(new Date(date))}</Body>}
             {job.status === "completed" &&
               (job.rating ? (
                 <Body>Your rating · {job.rating}/5</Body>

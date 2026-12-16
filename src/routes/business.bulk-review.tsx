@@ -2,6 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2, Send } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { PricingAvailabilityMessage } from "@/components/pricing-availability";
+import { usePricingAvailability } from "@/lib/use-pricing-availability";
 import { BusinessRequestStepper, PortalPageIntro, PortalSection, StatusPill } from "@/components/portal-primitives";
 import { createJobsFromBusinessBulk } from "@/lib/business-jobs";
 import { getCurrentBusinessId } from "@/lib/jobs-service";
@@ -15,6 +17,7 @@ export const Route = createFileRoute("/business/bulk-review")({
 
 function BusinessBulkReviewPage() {
   const navigate = useNavigate();
+  const pricingState = usePricingAvailability();
   const draft = loadBusinessBulkDraft();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +31,7 @@ function BusinessBulkReviewPage() {
   const serviceLabel = SERVICES[serviceType].label;
 
   const submitBatch = async () => {
-    if (submitting || batchSubmitted) return;
+    if (submitting || batchSubmitted || pricingState !== "ready") return;
     setError(null);
     const businessId = getCurrentBusinessId();
     if (!businessId) {
@@ -84,6 +87,7 @@ function BusinessBulkReviewPage() {
       />
 
       <BusinessRequestStepper current="bulk-review" />
+      <PricingAvailabilityMessage state={pricingState} />
 
       <div className="grid gap-6 xl:grid-cols-[1.35fr,0.9fr]">
         <PortalSection
@@ -129,7 +133,9 @@ function BusinessBulkReviewPage() {
             <div className="rounded-2xl bg-primary p-5 text-primary-foreground">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4" />
-                <p className="text-sm font-semibold">Ready for dispatch</p>
+                <p className="text-sm font-semibold">
+                  {pricingState === "ready" ? "Ready for dispatch" : "Pricing unavailable"}
+                </p>
               </div>
               <p className="mt-2 text-sm text-primary-foreground/85">
                 Submitting geocodes addresses and posts one pending batch job ({stops.length} stop
@@ -159,7 +165,7 @@ function BusinessBulkReviewPage() {
           <Button
             type="button"
             onClick={submitBatch}
-            disabled={submitting || batchSubmitted || !pickupAddress}
+            disabled={submitting || batchSubmitted || !pickupAddress || pricingState !== "ready"}
             className="gap-2"
           >
             <Send className="h-4 w-4" />

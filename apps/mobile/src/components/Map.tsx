@@ -43,9 +43,19 @@ export function Map(props: MapProps) {
 function NativeMap({ center, runners, destination, focus, onPick, height = 320 }: MapProps) {
   const map = useRef<MapView>(null);
   const { lat, lng } = focus ?? center;
+  function showRoute() {
+    if (destination && !focus) {
+      map.current?.fitToCoordinates([coordinate(center), coordinate(destination)], {
+        edgePadding: { top: 50, right: 50, bottom: 50, left: 50 },
+        animated: true,
+      });
+    } else {
+      map.current?.animateCamera({ center: coordinate({ lat, lng }) }, { duration: 300 });
+    }
+  }
   useEffect(() => {
-    map.current?.animateCamera({ center: coordinate({ lat, lng }) }, { duration: 300 });
-  }, [lat, lng]);
+    showRoute();
+  }, [lat, lng, center.lat, center.lng, destination?.lat, destination?.lng]);
 
   return (
     <View style={{ height, overflow: "hidden", borderRadius: 12 }}>
@@ -57,6 +67,7 @@ function NativeMap({ center, runners, destination, focus, onPick, height = 320 }
         zoomControlEnabled={!!onPick}
         toolbarEnabled={false}
         accessibilityLabel="Map with pickup and nearby runners"
+        onMapReady={showRoute}
         onPress={({ nativeEvent }) => {
           const { latitude, longitude } = nativeEvent.coordinate;
           onPick?.({ lat: latitude, lng: longitude });

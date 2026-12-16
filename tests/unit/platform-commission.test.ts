@@ -42,22 +42,26 @@ describe("platform commission default (33.33%)", () => {
     expect(pricing.getTruckLabourFeeNad()).toBe(200);
   });
 
-  it("lets an admin-saved value override the default", async () => {
+  it("ignores a commission typed into the price settings", async () => {
     const { pricing, analytics } = await loadModules();
     const result = await pricing.savePlatformPricing({
       ...pricing.getPlatformPricing(),
       platformFeePercent: 20,
     });
     expect(result).toEqual({ ok: true });
-    expect(pricing.getPlatformFeePercent()).toBe(20);
-    expect(analytics.platformFee(100)).toBe(20);
-    expect(analytics.runnerNet(100)).toBe(80);
+    expect(pricing.getPlatformFeePercent()).toBe(33.33);
+    expect(analytics.platformFee(100)).toBe(33.33);
+    expect(analytics.runnerNet(100)).toBe(66.67);
   });
 
-  it("restores an admin-saved value from the local cache", async () => {
+  it("ignores a commission found in the local cache", async () => {
     const { pricing } = await loadModules();
-    localStorage.setItem("lr-marketplace-pricing-v1", JSON.stringify({ platformFeePercent: 12.5 }));
+    localStorage.setItem(
+      "lr-marketplace-pricing-v1",
+      JSON.stringify({ platformFeePercent: 12.5, truckLabourFee: 210 }),
+    );
     await pricing.hydratePlatformPricing();
-    expect(pricing.getPlatformFeePercent()).toBe(12.5);
+    expect(pricing.getPlatformFeePercent()).toBe(33.33);
+    expect(pricing.getTruckLabourFeeNad()).toBe(210);
   });
 });

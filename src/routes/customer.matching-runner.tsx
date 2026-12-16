@@ -289,7 +289,7 @@ function CustomerMatchingRunnerPage() {
           </p>
           {job ? (
             <p className="mt-2 text-xs text-muted-foreground">
-              Request #{job.id.slice(-8)} · N$ {job.estimatedFare.toFixed(2)}
+              Booking reference {job.id} · N$ {job.estimatedFare.toFixed(2)}
             </p>
           ) : null}
           {noRideRunnersAvailable && job?.serviceType === "ride" ? (
@@ -297,7 +297,7 @@ function CustomerMatchingRunnerPage() {
               <p className="font-semibold">No runners available for this ride type</p>
               <p className="mt-1 text-amber-900/90">
                 {job.subType
-                  ? `No approved runners are currently set up for ${RIDE_CATEGORY_LABELS[job.subType as RideCategoryId] ?? job.subType}. Try another ride type or cancel and try again later.`
+                  ? `No runners are currently available for ${RIDE_CATEGORY_LABELS[job.subType as RideCategoryId] ?? job.subType}. Try another ride type or cancel and try again later.`
                   : "No approved runners are currently available for this ride. Cancel and try again later."}
               </p>
             </div>

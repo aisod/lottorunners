@@ -57,6 +57,9 @@ export async function upsertRunnerLocation(
   runnerId: string,
   coord: LatLng,
   heading?: number,
+  jobId?: string,
+  accuracy?: number | null,
+  recordedAt?: number,
 ): Promise<{ ok: true } | { ok: false; unauthorized: boolean; message: string }> {
   const runnerKey = normalizeRunnerId(runnerId);
   const loc: RunnerLiveLocation = {
@@ -65,8 +68,6 @@ export async function upsertRunnerLocation(
     heading,
     updatedAt: Date.now(),
   };
-
-  writeLocalLocation(loc);
 
   if (isSupabaseConfigured()) {
     if (isSupabaseAuthRateLimited()) {
@@ -85,19 +86,19 @@ export async function upsertRunnerLocation(
         message: "Server session is still loading. Wait a moment, then refresh.",
       };
     }
-    return upsertRunnerLocationRemote(verified, coord, heading);
+    return upsertRunnerLocationRemote(verified, coord, heading, jobId, accuracy, recordedAt);
   }
 
+  writeLocalLocation(loc);
   return { ok: true };
 }
 
-export async function fetchRunnerLocation(runnerId: string): Promise<RunnerLiveLocation | null> {
+export async function fetchRunnerLocation(
+  runnerId: string,
+  jobId: string,
+): Promise<RunnerLiveLocation | null> {
   if (isSupabaseConfigured()) {
-    const remote = await fetchRunnerLocationRemote(runnerId);
-    if (remote) {
-      writeLocalLocation(remote);
-      return remote;
-    }
+    return fetchRunnerLocationRemote(runnerId, jobId);
   }
 
   return readLocalLocations()[runnerId] ?? null;
@@ -105,20 +106,24 @@ export async function fetchRunnerLocation(runnerId: string): Promise<RunnerLiveL
 
 export function subscribeRunnerLocation(
   runnerId: string,
+  jobId: string,
   listener: (location: RunnerLiveLocation | null) => void,
 ): () => void {
   const runnerKey = normalizeRunnerId(runnerId);
   let cancelled = false;
+  let revision = 0;
 
   const refresh = () => {
-    void fetchRunnerLocation(runnerKey).then((loc) => {
-      if (!cancelled) listener(loc);
+    const request = ++revision;
+    void fetchRunnerLocation(runnerKey, jobId).then((loc) => {
+      if (!cancelled && request === revision) listener(loc);
     });
   };
 
   refresh();
 
   const unsubRemote = subscribeRunnerLocationRemote(runnerKey, refresh);
+  const poll = window.setInterval(refresh, 15_000);
 
   let channel: BroadcastChannel | null = null;
   if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
@@ -130,6 +135,7 @@ export function subscribeRunnerLocation(
 
   return () => {
     cancelled = true;
+    window.clearInterval(poll);
     unsubRemote();
     channel?.close();
   };

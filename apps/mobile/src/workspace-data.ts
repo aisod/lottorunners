@@ -5,6 +5,7 @@ import { db } from "./supabase";
 import { showLocalAlert } from "./local-alerts";
 import type { Stop } from "./data";
 import * as mock from "./mock";
+import { formatLocalDate } from "./format-date";
 
 export type SavedPlace = Stop & { id: string; nickname: string };
 type Plan = {
@@ -161,7 +162,7 @@ async function finance(client: Client, profile: Profile) {
   return data.map((r) => ({
     id: r.id,
     label: (runner ? "Payout" : "Payment") + " · " + r.status,
-    date: new Date(r.created_at).toLocaleDateString(),
+    date: formatLocalDate(new Date(r.created_at)),
     amount: (runner || r.status === "refunded" ? 1 : -1) * Number(r.amount_nad),
     ...("job_id" in r
       ? { jobId: r.job_id, paymentType: r.payment_type, ref: r.ref, status: r.status }

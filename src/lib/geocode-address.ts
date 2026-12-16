@@ -53,6 +53,7 @@ export async function geocodeAddress(query: string, near?: LatLng | null): Promi
     format: "json",
     addressdetails: "1",
     limit: "1",
+    countrycodes: "na",
   });
   if (near) {
     const d = 0.5;

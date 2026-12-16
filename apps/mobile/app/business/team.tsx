@@ -18,7 +18,7 @@ export default function BusinessTeam() {
       <Body muted>Invite teammate · Not available yet</Body>
       <Card>
         <Body>Runner partners · {partners.size}</Body>
-        <Body>MTD spend · N$ {r.mtdSpend.toFixed(2)}</Body>
+        <Body>Monthly dispatch estimates · N$ {r.mtdSpend.toFixed(2)}</Body>
         <Body>Active dispatches · {r.active.length}</Body>
         <Body>Bulk batches · {r.dispatches.length}</Body>
       </Card>

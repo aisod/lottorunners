@@ -64,7 +64,7 @@ function RunnerSettingsPage() {
 
           <div className="mt-4 grid grid-cols-2 gap-3">
             <SummaryPill label="Services active" value={`${selected.size}`} />
-            <SummaryPill label="Payout status" value="Weekly Friday" />
+            <SummaryPill label="Payout status" value="Unavailable" />
           </div>
         </section>
 
@@ -133,7 +133,7 @@ function RunnerSettingsPage() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold">Payout account</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Weekly runner payouts are sent to the bank account below.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Payout processing is not connected yet.</p>
             </div>
             <div className="rounded-full bg-primary/10 p-2 text-primary">
               <Banknote className="h-5 w-5" />
