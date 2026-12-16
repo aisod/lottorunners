@@ -1,4 +1,5 @@
 import type { BatchDraft, MapPoint, Stop } from "./data";
+import { formatBatchRowErrors, parseBusinessStops } from "./business-batch";
 
 type DispatchAddresses = { pickup: Stop; stops: Stop[] };
 
@@ -31,20 +32,30 @@ export function resolveDispatchAddresses(
         ? "Choose a saved pickup address or pin it on the map."
         : "Choose a saved pickup address.",
     };
-  if (!draft.stops.length) return { error: "Add at least one dispatch stop." };
+  const rows = parseBusinessStops(draft.stops);
+  const firstError = rows.errors[0];
+  if (firstError) {
+    if (!draft.stops.length) return { error: "Add at least one dispatch stop." };
+    const empty = draft.stops[firstError.row - 1];
+    if (empty && empty.row === undefined && !empty.address.trim()) {
+      return { error: `Enter an address for stop ${firstError.row} or remove that row.` };
+    }
+    return { error: formatBatchRowErrors(rows.errors) };
+  }
 
   const stops: Stop[] = [];
-  for (const [index, row] of draft.stops.entries()) {
-    const rowNumber = index + 1;
-    if (!row.address.trim())
-      return { error: "Enter an address for stop " + rowNumber + " or remove that row." };
-
+  for (const [index, row] of rows.stops.entries()) {
     const stop = resolveAddress(row.address, row.point, places);
     if (!stop) {
       const hint = canPin
         ? "Choose a saved address or pin it on the map."
         : "Choose a saved address.";
-      return { error: "Stop " + rowNumber + ": " + hint };
+      return {
+        error:
+          draft.stops[index].row === undefined
+            ? `Stop ${row.row}: ${hint}`
+            : formatBatchRowErrors([{ row: row.row, message: hint }]),
+      };
     }
     stops.push(stop);
   }

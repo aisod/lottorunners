@@ -188,6 +188,27 @@ export async function fetchRemoteJobs(): Promise<FetchRemoteJobsResult> {
 
 export type UpsertRemoteJobResult = { ok: true } | { ok: false; error: string };
 
+export async function submitBusinessBatchRemote(job: MarketplaceJob) {
+  const supabase = getSupabaseClient();
+  if (!supabase || !(await waitForSupabaseSessionWithBackoff())) {
+    return { ok: false, error: "Server session not ready. Wait a moment and try again." } as const;
+  }
+  const { data, error } = await supabase
+    .rpc("submit_business_batch", {
+      p_batch_key: job.clientBatchKey,
+      p_payload: job,
+    })
+    .single<{ payload: unknown; updated_at: string }>();
+  if (error || !data) {
+    if (error && isUnauthorizedSupabaseError(error)) resetSupabaseAuthCache();
+    return {
+      ok: false,
+      error: "Could not save the batch. Check your connection and try again.",
+    } as const;
+  }
+  return mapRemoteJobRow(data);
+}
+
 export async function upsertRemoteJob(job: MarketplaceJob): Promise<UpsertRemoteJobResult> {
   const supabase = getSupabaseClient();
   if (!supabase) return { ok: false, error: "Supabase client unavailable." };

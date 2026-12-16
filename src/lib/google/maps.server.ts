@@ -165,9 +165,15 @@ export async function handleMapsRequest(request: Request, operation: string) {
   const user = await requireApiUser(request);
   if (typeof user !== "string") return user;
   if (!allow(user)) return apiError(429, "Too many requests");
+  const key = process.env.GOOGLE_MAPS_SERVER_KEY?.trim();
+  if (operation === "status") {
+    return Response.json(
+      { configured: Boolean(key) },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
   const args = await parseInput(request, operation).catch(() => null);
   if (!args) return apiError(400, "Invalid map request");
-  const key = process.env.GOOGLE_MAPS_SERVER_KEY?.trim();
   if (!key) return apiError(503, "Maps unavailable");
   try {
     const result = await lookup(args, key);

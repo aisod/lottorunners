@@ -49,10 +49,7 @@ export default function BulkReview() {
     error,
   } = useAction(async () => {
     if (!draft) throw Error(validation);
-    const id = s.bookJob(draft);
-    if (!(await s.waitForBooking(id))) {
-      throw new Error("Could not save this batch. Try again.");
-    }
+    const id = await s.submitBusinessBatch(draft, s.batchKey);
     s.resetBatch();
     router.replace({ pathname: "/business/dispatch-detail", params: { id, submitted: "1" } });
   }, "Could not save this batch.");

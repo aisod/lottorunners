@@ -3,7 +3,8 @@ import { FileSpreadsheet, Upload } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BusinessRequestStepper, PortalPageIntro, PortalSection } from "@/components/portal-primitives";
-import { parseBusinessBulkCsv, saveBusinessBulkDraft } from "@/lib/business-bulk-draft";
+import { saveBusinessBulkDraft } from "@/lib/business-bulk-draft";
+import { formatBatchRowErrors, parseBusinessCsv } from "../../apps/mobile/src/business-batch";
 
 export const Route = createFileRoute("/business/bulk-import")({
   component: BusinessBulkImportPage,
@@ -22,9 +23,9 @@ function BusinessBulkImportPage() {
       return;
     }
 
-    const stops = parseBusinessBulkCsv(fileText);
-    if (stops.length === 0) {
-      setError("No valid addresses found. Use columns: address, notes (optional).");
+    const { stops, errors } = parseBusinessCsv(fileText);
+    if (errors.length > 0) {
+      setError(formatBatchRowErrors(errors));
       return;
     }
 
@@ -82,7 +83,7 @@ function BusinessBulkImportPage() {
         </div>
       </PortalSection>
 
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? <p className="whitespace-pre-line text-sm text-destructive">{error}</p> : null}
 
       <PortalSection title="Import actions" description="Move back to manual entry or continue to review.">
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">

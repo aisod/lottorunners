@@ -1,4 +1,4 @@
-import { parseDispatchCsv } from "../../src/business";
+import { formatBatchRowErrors, parseBusinessCsv } from "../../src/business-batch";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
@@ -12,17 +12,17 @@ export default function BulkImport() {
   const [csv, setCsv] = useState("");
   const [error, setError] = useState("");
   function parse() {
-    try {
-      const stops = parseDispatchCsv(csv);
-      const name = s.batch.name.trim() || "Imported batch";
-      s.updateBatch({ name, stops, imported: true });
-      const addresses = resolveDispatchAddresses({ ...s.batch, stops }, s.places, canPickOnMap);
-      if ("error" in addresses) {
-        setError(addresses.error + " Open Edit dispatch details to finish your draft.");
-        return;
-      }
-    } catch (cause) {
-      return setError(cause instanceof Error ? cause.message : "Could not read CSV.");
+    const { stops, errors } = parseBusinessCsv(csv);
+    if (errors.length > 0) {
+      setError(formatBatchRowErrors(errors));
+      return;
+    }
+    const name = s.batch.name.trim() || "Imported batch";
+    s.updateBatch({ name, stops, imported: true });
+    const addresses = resolveDispatchAddresses({ ...s.batch, stops }, s.places, canPickOnMap);
+    if ("error" in addresses) {
+      setError(addresses.error + " Open Edit dispatch details to finish your draft.");
+      return;
     }
     router.push("/business/bulk-review");
   }

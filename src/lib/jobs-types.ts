@@ -57,6 +57,7 @@ export interface MarketplaceJob {
   businessEmail?: string;
   businessName?: string;
   batchId?: string;
+  clientBatchKey?: string;
   batchName?: string;
   /** @deprecated Legacy one-job-per-stop batches; use batchStops on new dispatches. */
   batchStopIndex?: number;

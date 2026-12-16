@@ -40,6 +40,7 @@ import { usePricing } from "./pricing";
 import { useAccount, type Account } from "./account";
 import { fromPayload, jobOwnerFilter, newPayload, type JobRow } from "./jobs";
 import { devAutoLogin } from "./dev-session";
+import { createBusinessBatchKey } from "./business-batch";
 type Approval = "approved" | "pending_verification" | "in_progress" | "rejected" | "suspended";
 function useBookingDetails() {
   const [truckPrices, setTruckPrices] = useState<Record<string, number>>({});
@@ -85,10 +86,15 @@ function useRunnerSetup(stored: Record<string, string> = {}) {
 }
 function useBusinessWorkspace() {
   const [batch, setBatch] = useState<BatchDraft>(NEW_BATCH);
+  const [batchKey, setBatchKey] = useState(createBusinessBatchKey);
   return {
     batch,
+    batchKey,
     updateBatch: (fields: Partial<BatchDraft>) => setBatch((d) => ({ ...d, ...fields })),
-    resetBatch: () => setBatch(NEW_BATCH),
+    resetBatch: () => {
+      setBatch(NEW_BATCH);
+      setBatchKey(createBusinessBatchKey());
+    },
   };
 }
 type Store = ReturnType<typeof useWorkspace>;
@@ -378,13 +384,8 @@ function useWorkspace(account: Account) {
     if (devAutoLogin && !db && account.mockSignedIn) setMockRole(next);
   }
   const nextJob = useRef(db ? 0 : mock.SAMPLE_JOBS.length + 1);
-  function bookJob(draft: JobDraft) {
-    if (!account.signedIn || (role !== "business" && role !== "customer"))
-      throw new Error("Sign in to book.");
-    const id = db
-      ? "job-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2)
-      : "job-" + nextJob.current++;
-    const job: Job = {
+  function pendingJob(draft: JobDraft, id: string): Job {
+    return {
       ...draft,
       id,
       customer: user.email,
@@ -393,6 +394,31 @@ function useWorkspace(account: Account) {
       fareNad: draft.fareNad ?? rates[draft.service][0],
       status: "pending",
     };
+  }
+  async function submitBusinessBatch(draft: JobDraft, key: string) {
+    if (!account.signedIn || role !== "business") throw new Error("Sign in as a business to book.");
+    const job = pendingJob(draft, key);
+    if (!db) {
+      setJobs((list) => list.some((existing) => existing.id === key) ? list : [job, ...list]);
+      return key;
+    }
+    const { data, error } = await db.rpc("submit_business_batch", {
+      p_batch_key: key,
+      p_payload: newPayload(job, user, role),
+    }).single<JobRow>();
+    const saved = data && fromPayload(data);
+    if (error || !saved) throw new Error("Could not save this batch. Try again.");
+    rows.current.set(saved.id, data);
+    setJobs((list) => [saved, ...list.filter((existing) => existing.id !== saved.id)]);
+    return saved.id;
+  }
+  function bookJob(draft: JobDraft) {
+    if (!account.signedIn || (role !== "business" && role !== "customer"))
+      throw new Error("Sign in to book.");
+    const id = db
+      ? "job-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2)
+      : "job-" + nextJob.current++;
+    const job = pendingJob(draft, id);
     setJobs((list) => [job, ...list]);
     if (db) {
       pending.current.set(id, job);
@@ -689,6 +715,7 @@ function useWorkspace(account: Account) {
       setRole,
       jobs,
       bookJob,
+      submitBusinessBatch,
       advanceJob,
       passJob: (id: string) => setPassed((list) => [...list, id]),
       cancelJob,
@@ -765,6 +792,7 @@ function useWorkspace(account: Account) {
     [
       account,
       businessWorkspace.batch,
+      businessWorkspace.batchKey,
       remote,
       evidence,
       runnerSetup.vehicle,

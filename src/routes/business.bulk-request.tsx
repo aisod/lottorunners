@@ -7,6 +7,11 @@ import { usePricingAvailability } from "@/lib/use-pricing-availability";
 import { Button } from "@/components/ui/button";
 import { BusinessRequestStepper, PortalPageIntro, PortalSection, StatusPill } from "@/components/portal-primitives";
 import { saveBusinessBulkDraft } from "@/lib/business-bulk-draft";
+import {
+  MAX_BATCH_STOPS,
+  formatBatchRowErrors,
+  parseBusinessStops,
+} from "../../apps/mobile/src/business-batch";
 import { SERVICES } from "@/lib/services";
 import type { ServiceType } from "@/lib/types";
 
@@ -42,14 +47,14 @@ function BusinessBulkRequestPage() {
   const continueToReview = () => {
     setFormError(null);
     const trimmedPickup = pickupAddress.trim();
-    const validStops = stops.filter((s) => s.address.trim().length >= 3);
+    const parsed = parseBusinessStops(stops.map(({ address, notes }) => ({ address, notes })));
 
     if (!trimmedPickup) {
       setFormError("Enter a pickup / dispatch origin address.");
       return;
     }
-    if (validStops.length === 0) {
-      setFormError("Add at least one stop with a full address (3+ characters).");
+    if (parsed.errors.length > 0) {
+      setFormError(formatBatchRowErrors(parsed.errors));
       return;
     }
 
@@ -57,10 +62,7 @@ function BusinessBulkRequestPage() {
       batchName: batchName.trim() || "Business batch",
       pickupAddress: trimmedPickup,
       serviceType,
-      stops: validStops.map((s) => ({
-        address: s.address.trim(),
-        notes: s.notes.trim(),
-      })),
+      stops: parsed.stops,
     });
 
     navigate({ to: "/business/bulk-review" });
@@ -187,7 +189,13 @@ function BusinessBulkRequestPage() {
                 ))}
               </div>
 
-              <Button type="button" variant="outline" className="w-full gap-2 border-dashed" onClick={addStop}>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full gap-2 border-dashed"
+                disabled={stops.length >= MAX_BATCH_STOPS}
+                onClick={addStop}
+              >
                 <Plus className="h-4 w-4" />
                 Add stop
               </Button>
@@ -267,7 +275,9 @@ function BusinessBulkRequestPage() {
         </div>
       </div>
 
-      {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
+      {formError ? (
+        <p className="whitespace-pre-line text-sm text-destructive">{formError}</p>
+      ) : null}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
         <Button variant="secondary" asChild>

@@ -1,12 +1,15 @@
 import type { ServiceType } from "./types";
+import { createBusinessBatchKey } from "../../apps/mobile/src/business-batch";
 
 export type BusinessBulkDraftStop = {
   address: string;
   notes: string;
+  row?: number;
 };
 
 export type BusinessBulkDraft = {
   batchName: string;
+  batchKey: string;
   pickupAddress: string;
   serviceType: ServiceType;
   stops: BusinessBulkDraftStop[];
@@ -15,12 +18,17 @@ export type BusinessBulkDraft = {
 
 const BUSINESS_BULK_DRAFT_KEY = "business-bulk-review-draft";
 
-export function saveBusinessBulkDraft(draft: BusinessBulkDraft) {
+export function saveBusinessBulkDraft(
+  draft: Omit<BusinessBulkDraft, "batchKey"> & { batchKey?: string },
+) {
   if (typeof window === "undefined") {
     return;
   }
 
-  window.sessionStorage.setItem(BUSINESS_BULK_DRAFT_KEY, JSON.stringify(draft));
+  window.sessionStorage.setItem(
+    BUSINESS_BULK_DRAFT_KEY,
+    JSON.stringify({ ...draft, batchKey: draft.batchKey ?? createBusinessBatchKey() }),
+  );
 }
 
 export function loadBusinessBulkDraft(): BusinessBulkDraft | null {
@@ -48,35 +56,20 @@ export function loadBusinessBulkDraft(): BusinessBulkDraft | null {
         : "delivery";
 
     return {
-      batchName: typeof parsedDraft.batchName === "string" ? parsedDraft.batchName : "Untitled batch",
+      batchName:
+        typeof parsedDraft.batchName === "string" ? parsedDraft.batchName : "Untitled batch",
+      batchKey:
+        typeof parsedDraft.batchKey === "string" ? parsedDraft.batchKey : createBusinessBatchKey(),
       pickupAddress: typeof parsedDraft.pickupAddress === "string" ? parsedDraft.pickupAddress : "",
       serviceType,
       stops: parsedDraft.stops.map((stop) => ({
         address: typeof stop?.address === "string" ? stop.address : "",
         notes: typeof stop?.notes === "string" ? stop.notes : "",
+        row: Number.isInteger(stop?.row) ? stop.row : undefined,
       })),
       fromImport: parsedDraft.fromImport === true,
     };
   } catch {
     return null;
   }
-}
-
-/** Parse CSV text: address[,notes] per row; optional header row with "address". */
-export function parseBusinessBulkCsv(text: string): BusinessBulkDraftStop[] {
-  const lines = text.trim().split(/\r?\n/).filter((line) => line.trim().length > 0);
-  if (lines.length === 0) return [];
-
-  const first = lines[0].toLowerCase();
-  const startIndex = first.includes("address") ? 1 : 0;
-
-  const stops: BusinessBulkDraftStop[] = [];
-  for (let i = startIndex; i < lines.length; i++) {
-    const parts = lines[i].split(",").map((cell) => cell.trim().replace(/^"|"$/g, ""));
-    const address = parts[0] ?? "";
-    if (address.length < 3) continue;
-    stops.push({ address, notes: parts[1] ?? "" });
-  }
-
-  return stops.slice(0, 500);
 }

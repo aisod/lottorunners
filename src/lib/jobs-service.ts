@@ -28,6 +28,7 @@ import {
   adminAssignJobRemote,
   fetchRemoteJobById,
   fetchRemoteJobs,
+  submitBusinessBatchRemote,
   upsertRemoteJob,
 } from "./supabase/jobs-remote";
 import {
@@ -895,19 +896,37 @@ export async function insertBusinessJobs(jobs: MarketplaceJob[]): Promise<Busine
   }
 
   const normalized = jobs.map(normalizeJob);
-  const previous = readJobs();
 
   const syncedJobs: MarketplaceJob[] = [];
   for (const job of normalized) {
+    if (job.clientBatchKey) {
+      if (!isSupabaseConfigured()) {
+        syncedJobs.push(
+          readJobs().find(
+            (existing) =>
+              existing.clientBatchKey === job.clientBatchKey &&
+              existing.businessEmail === job.businessEmail,
+          ) ?? job,
+        );
+        continue;
+      }
+      const result = await submitBusinessBatchRemote(job);
+      if (!result.ok) return result;
+      syncedJobs.push({
+        ...normalizeJob(result.row.job),
+        serverUpdatedAt: Date.parse(result.row.updatedAt),
+      });
+      continue;
+    }
     const synced = await syncJobToRemoteAwait(job);
     if (!synced) {
-      writeJobs(previous, { skipRemote: true });
       return { ok: false, error: "Could not save jobs to the server. Check your connection and try again." };
     }
     syncedJobs.push({ ...job, serverUpdatedAt: Date.now() });
   }
 
-  const merged = [...syncedJobs, ...previous];
+  const ids = new Set(syncedJobs.map((job) => job.id));
+  const merged = [...syncedJobs, ...readJobs().filter((job) => !ids.has(job.id))];
   writeJobs(merged, { skipRemote: true });
 
   return { ok: true, jobs: syncedJobs };

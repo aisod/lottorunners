@@ -205,7 +205,7 @@ function Contracts() {
                       onPress={() =>
                         Alert.alert(
                           "Cancel recurring rides?",
-                          "Existing bookings will stay on your schedule.",
+                          "Rides that have not started will be cancelled and marked eligible for refund review.",
                           [
                             { text: "Keep contract", style: "cancel" },
                             {

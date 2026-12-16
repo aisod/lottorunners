@@ -65,7 +65,7 @@ export type BatchDraft = {
   pickup: string;
   pickupPoint?: MapPoint;
   service: "delivery" | "errand" | "truck";
-  stops: { address: string; notes: string; point?: MapPoint }[];
+  stops: { address: string; notes: string; point?: MapPoint; row?: number }[];
   imported: boolean;
 };
 export const NEW_BATCH: BatchDraft = {

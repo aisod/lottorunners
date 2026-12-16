@@ -5,6 +5,7 @@ export const webMapsKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
 export type Suggestion = { placeId: string; label: string };
 type Address = { label: string; coord: LatLng };
 type Maps = {
+  status: [Record<string, never>, { configured: boolean }];
   autocomplete: [{ query: string }, { suggestions: Suggestion[] }];
   place: [{ placeId: string }, Address];
   geocode: [{ query: string }, Address];
@@ -24,7 +25,7 @@ export async function mapsRequest<K extends keyof Maps>(
   body: Maps[K][0],
   signal?: AbortSignal,
 ): Promise<Maps[K][1] | null> {
-  if (!webMapsKey) return null;
+  if (operation !== "status" && !webMapsKey) return null;
   try {
     const session = (await getSupabaseClient()?.auth.getSession())?.data.session;
     if (!session || signal?.aborted) return null;

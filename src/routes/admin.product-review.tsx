@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { SchedulerWarning, type SchedulerStatus } from "@/components/scheduler-warning";
+import { MapsWarning, type MapsStatus } from "@/components/maps-warning";
+import { mapsRequest } from "@/lib/google/maps-client";
 import { getSupabaseClient } from "@/lib/supabase/client";
 
 export const Route = createFileRoute("/admin/product-review")({ component: ProductReview });
@@ -14,6 +16,7 @@ function ProductReview() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [scheduler, setScheduler] = useState<SchedulerStatus>("loading");
+  const [maps, setMaps] = useState<MapsStatus>("loading");
   const refresh = useCallback(async () => {
     const client = getSupabaseClient() as SupabaseClient | null;
     const result = await client?.rpc("admin_product_review");
@@ -23,6 +26,16 @@ function ProductReview() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void mapsRequest("status", {}, controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      if (result?.configured === true) setMaps("configured");
+      else if (result?.configured === false) setMaps("missing");
+      else setMaps("unknown");
+    });
+    return () => controller.abort();
+  }, []);
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -91,6 +104,7 @@ function ProductReview() {
     <main className="space-y-4">
       <h1 className="text-2xl font-bold">Operations review</h1>
       <SchedulerWarning status={scheduler} />
+      <MapsWarning status={maps} />
       {status && <p role="status">{status}</p>}
       <Button type="button" variant="outline" onClick={() => void refresh()}>
         Refresh queue

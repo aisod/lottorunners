@@ -1,4 +1,5 @@
 import type { BusinessBulkDraft } from "./business-bulk-draft";
+import { formatBatchRowErrors, parseBusinessStops } from "../../apps/mobile/src/business-batch";
 import { getUserDisplayName, getUserPhone } from "./auth-users";
 import { geocodeRouteStop, isValidRouteStop } from "./geocode-address";
 import type { JobRouteStop } from "./job-route-stops";
@@ -48,9 +49,9 @@ export async function createJobsFromBusinessBulk(
     return { ok: false, error: "Enter a pickup / dispatch origin address for this batch." };
   }
 
-  const validStops = draft.stops.filter((s) => s.address.trim().length >= 3);
-  if (validStops.length === 0) {
-    return { ok: false, error: "Add at least one stop with a full address (3+ characters)." };
+  const { stops: validStops, errors } = parseBusinessStops(draft.stops);
+  if (errors.length > 0) {
+    return { ok: false, error: formatBatchRowErrors(errors) };
   }
 
   const pickupStop = await geocodeRouteStop(pickupText, null);
@@ -61,10 +62,9 @@ export async function createJobsFromBusinessBulk(
     };
   }
 
-  const batchId = `batch-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const batchId = draft.batchKey;
   const batchName = draft.batchName.trim() || "Business batch";
   const batchStops: JobRouteStop[] = [];
-  const errors: string[] = [];
   let totalFare = 0;
   let totalDistanceKm = 0;
   let totalEtaMin = 0;
@@ -74,8 +74,7 @@ export async function createJobsFromBusinessBulk(
     const stop = validStops[i];
     const destStop = await geocodeRouteStop(stop.address.trim(), originCoord);
     if (!isValidRouteStop(destStop) || !destStop) {
-      errors.push(`Stop ${i + 1}: could not geocode "${stop.address}".`);
-      continue;
+      return { ok: false, error: `Row ${stop.row}. Could not locate "${stop.address}".` };
     }
 
     const distanceKm = haversineKm(originCoord, destStop.coord);
@@ -93,13 +92,6 @@ export async function createJobsFromBusinessBulk(
     originCoord = destStop.coord;
   }
 
-  if (batchStops.length === 0) {
-    return {
-      ok: false,
-      error: errors[0] ?? "No jobs could be created. Check addresses and try again.",
-    };
-  }
-
   const firstStop = batchStops[0];
   const stopNotes = batchStops
     .map((s, i) => (s.notes ? `Stop ${i + 1}: ${s.notes}` : null))
@@ -107,12 +99,13 @@ export async function createJobsFromBusinessBulk(
     .join(" · ");
 
   const job: MarketplaceJob = {
-    id: `job-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: batchId,
     source: "business",
     businessId: businessEmail,
     businessEmail,
     businessName,
     batchId,
+    clientBatchKey: batchId,
     batchName,
     batchStops,
     currentStopIndex: 0,
@@ -140,14 +133,6 @@ export async function createJobsFromBusinessBulk(
   const persist = await insertBusinessJobs([job]);
   if (!persist.ok) {
     return { ok: false, error: persist.error ?? "Failed to save jobs to the server.", partial: [job] };
-  }
-
-  if (errors.length > 0) {
-    return {
-      ok: true,
-      jobs: persist.jobs,
-      batchId,
-    };
   }
 
   return { ok: true, jobs: persist.jobs, batchId };

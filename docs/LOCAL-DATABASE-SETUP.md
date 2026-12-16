@@ -44,6 +44,16 @@ Test accounts (password: `DEV_SEED_PASSWORD` in `src/lib/dev-seed.ts`, same as i
 
 ## Prerequisites
 
+### Google Maps configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `GOOGLE_MAPS_SERVER_KEY` | Server-only key for Places autocomplete and place details, forward and reverse geocoding, and Routes requests. Admin Operations review warns when the server key is missing. |
+| `VITE_GOOGLE_MAPS_API_KEY` | Browser key for rendering Google Maps on the web. Use a key restricted to the web app's authorised origins and Maps JavaScript API. |
+| `GOOGLE_MAPS_ANDROID_KEY` | Android build key for the native Maps SDK. Restrict it to the Android package and signing certificate. |
+
+### Local tools
+
 - **Docker Desktop** running (`docker version` shows a Server version).
 - **Supabase CLI** 3.1 or newer (`supabase --version`).
 - **bun** (`bun --version`); the repo uses bun, not npm.
