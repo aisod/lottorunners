@@ -1,4 +1,5 @@
 import { Alert } from "react-native";
+import { deletionStatusMessage } from "../deletion-status";
 import { useStore } from "../store";
 import { db } from "../supabase";
 import { Button, Body, Card, Title } from "../ui";
@@ -28,11 +29,7 @@ export function AccountDeletion() {
       <Title>Account deletion</Title>
       {request.data ? (
         <>
-          <Body>
-            {request.data.status === "review"
-              ? "Operations is reviewing open activity."
-              : "Your deletion request was received."}
-          </Body>
+          <Body>{deletionStatusMessage(request.data.status)}</Body>
           <Body>Reference {request.data.id}</Body>
           <Button
             label="Refresh request status"

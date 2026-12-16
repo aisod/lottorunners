@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { findBusinessDispatch } from "../../src/business";
 import { CancelBooking } from "../../src/components/CancelBooking";
+import { dispatchStops } from "../../src/dispatch-stops";
 import { Map } from "../../src/components/Map";
 import { useStore } from "../../src/store";
 import { Body, Button, Card, StatusPill, Title } from "../../src/ui";
@@ -23,6 +24,17 @@ export default function DispatchDetail() {
             <Body>Destination · {job.to}</Body>
             <Body>Estimated fare · N$ {job.fareNad.toFixed(2)}</Body>
           </Card>
+          {dispatchStops(job).length > 1 && (
+            <Card>
+              <Title>Stops</Title>
+              {dispatchStops(job).map((stop) => (
+                <Body key={stop.number}>
+                  Stop {stop.number} · {stop.address}
+                  {stop.notes ? " (" + stop.notes + ")" : ""}
+                </Body>
+              ))}
+            </Card>
+          )}
           {job.stops?.pickup && (
             <Map
               center={job.stops.pickup.point}

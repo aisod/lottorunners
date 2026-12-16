@@ -5,6 +5,7 @@ import * as SecureStore from "expo-secure-store";
 import type { Session } from "@supabase/supabase-js";
 import { ROLES, type Role } from "./data";
 import { db, blocked, storageKey } from "./supabase";
+import { isAccountGone } from "./session-ended";
 import { signupProfile } from "./signup-profile";
 type AccountProfile = {
   id: string;
@@ -128,6 +129,22 @@ export function useAccount() {
       active = false;
     };
   }, [uid, attempt, recovering, storageFailed]);
+  // An account removed on the server keeps a valid token until it expires. Ask the auth server
+  // periodically and sign this device out as soon as it says the account is gone.
+  useEffect(() => {
+    if (!db || !uid) return;
+    const client = db;
+    let active = true;
+    async function check() {
+      const { error } = await client.auth.getUser();
+      if (active && isAccountGone(error)) await client.auth.signOut({ scope: "local" });
+    }
+    const timer = setInterval(() => void check().catch(() => undefined), 60000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [uid]);
   const [challenge, setChallenge] = useState<{
     type: "sms" | "phone_change";
     phone: string;
