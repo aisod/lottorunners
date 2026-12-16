@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { STATUS_LABEL, type JobStatus } from "../data";
-import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 
 import {
   Animated,
@@ -15,11 +15,27 @@ import {
 
 import { RoleSwitcher } from "../components/RoleSwitcher";
 import { devAutoLogin } from "../dev-session";
+import { resultsScrollY } from "../scroll-offset";
 import { useStore } from "../store";
+import { ScreenScrollContext } from "./scroll-context";
 import { colors, fonts, shadow } from "./theme";
 
 export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const { account, role } = useStore();
+  const scroll = useRef<ScrollView>(null);
+  const scrollToView = useCallback((view: View | null) => {
+    const list = scroll.current;
+    // The inner view must be passed as a native ref; the numeric node handle is rejected.
+    const inner = (
+      list as unknown as { getInnerViewRef?: () => View | null } | null
+    )?.getInnerViewRef?.();
+    if (!view || !list || !inner) return;
+    view.measureLayout(
+      inner,
+      (_x, y) => list.scrollTo({ y: resultsScrollY(y), animated: true }),
+      () => undefined,
+    );
+  }, []);
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -28,8 +44,12 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
       {devAutoLogin && !account.configured && account.signedIn && role !== "customer" && (
         <RoleSwitcher />
       )}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body}>
-        {children}
+      <ScrollView
+        ref={scroll}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.body}
+      >
+        <ScreenScrollContext.Provider value={scrollToView}>{children}</ScreenScrollContext.Provider>
       </ScrollView>
       {footer && <View style={styles.footer}>{footer}</View>}
     </KeyboardAvoidingView>

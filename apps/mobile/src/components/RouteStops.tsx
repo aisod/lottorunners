@@ -1,6 +1,7 @@
 import { ErrorText, useAction } from "../ui/Forms";
+import { ScreenScrollContext } from "../ui/scroll-context";
 import { LoadState } from "../ui/LoadState";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
 import type { MapPoint, Stop, Stops } from "../data";
 import { MapAddressPrompt } from "./MapAddressPrompt";
@@ -13,7 +14,15 @@ import { localEndpoint } from "../supabase";
 const api = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "");
 type Prediction = { label: string; placeId: string };
 
-function AddressMatches({ query, choose }: { query: string; choose: (stop: Stop) => void }) {
+function AddressMatches({
+  query,
+  choose,
+  onShown,
+}: {
+  query: string;
+  choose: (stop: Stop) => void;
+  onShown: () => void;
+}) {
   const { account } = useStore();
   const session = account.session;
   const [matches, setMatches] = useState<Prediction[]>([]);
@@ -58,6 +67,11 @@ function AddressMatches({ query, choose }: { query: string; choose: (stop: Stop)
       clearTimeout(timeout);
     }
   }
+
+  // The results sit below the field, under the keyboard, so bring them into view when they arrive.
+  useEffect(() => {
+    if (matches.length) onShown();
+  }, [matches]);
 
   useEffect(() => {
     const timer = setTimeout(() => void request("autocomplete", { query }), 350);
@@ -105,6 +119,8 @@ export function RouteStops({
   const [query, setQuery] = useState("");
   const [showMap, setShowMap] = useState(false);
   const [mapPoint, setMapPoint] = useState<MapPoint | null>(null);
+  const scrollToView = useContext(ScreenScrollContext);
+  const results = useRef<View>(null);
   const gps = useAction(
     async () => {
       const pickup = await currentPickup();
@@ -183,9 +199,14 @@ export function RouteStops({
       />
       <ErrorText message={gps.error} />
       {active && (
-        <View style={styles.group}>
+        <View ref={results} style={styles.group}>
           {api && query.trim().length >= 3 && (
-            <AddressMatches key={active + query} query={query.trim()} choose={choose} />
+            <AddressMatches
+              key={active + query}
+              query={query.trim()}
+              choose={choose}
+              onShown={() => scrollToView?.(results.current)}
+            />
           )}
           <LoadState
             state={saved}
