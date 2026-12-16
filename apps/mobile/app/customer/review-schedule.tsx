@@ -185,7 +185,7 @@ export default function ReviewSchedule() {
           base={q.base}
           total={q.total}
           distance={q.distance}
-          percent={s.platformFeePercent}
+          distanceFee={q.distanceFee}
         />
       )}
       <Choice

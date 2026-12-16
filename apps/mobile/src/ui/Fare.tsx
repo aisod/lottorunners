@@ -64,24 +64,21 @@ export function FareCard({
   base,
   total,
   distance,
-  percent,
+  distanceFee,
 }: {
   base: number;
   total: number;
   distance: number;
-  percent: number;
+  distanceFee: number;
 }) {
-  const fee = Math.round(total * percent) / 100;
-  const netBase = Math.min(total - fee, Math.round(base * (100 - percent)) / 100);
   return (
     <Card variant="tinted">
       <SectionTitle>Fare breakdown</SectionTitle>
-      <ListRow title="Base fare" value={money(netBase)} />
+      <ListRow title="Base fare" value={money(base)} />
       <ListRow
         title={"Distance · " + distance.toFixed(1) + " km"}
-        value={money(total - fee - netBase)}
+        value={money(distanceFee)}
       />
-      <ListRow title="Platform fee" value={money(fee)} />
       <ListRow title="Total" value={money(total)} />
     </Card>
   );

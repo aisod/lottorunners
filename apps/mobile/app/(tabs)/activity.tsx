@@ -32,6 +32,9 @@ function CustomerActivity({ jobs }: { jobs: Job[] }) {
               subtitle={job.from + " → " + job.to}
               value={"N$ " + job.fareNad.toFixed(2)}
             />
+            <Body muted selectable>
+              Booking reference {job.id}
+            </Body>
             <Button
               forward
               label={scheduled ? "View schedule" : "Track booking"}
@@ -58,6 +61,9 @@ function CustomerActivity({ jobs }: { jobs: Job[] }) {
               subtitle={job.from + " → " + job.to}
               value={"N$ " + job.fareNad.toFixed(2)}
             />
+            <Body muted selectable>
+              Booking reference {job.id}
+            </Body>
             {job.details?.cargoPhotos.map((path, i) => (
               <PhotoPreview key={path} path={path} label={"Cargo photo " + (i + 1)} />
             ))}

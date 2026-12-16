@@ -17,7 +17,9 @@ export default function ScheduledBooking() {
           </Body>
           <Body>Service time · {new Date(job.scheduledAt).toLocaleString()}</Body>
           <Body>Estimated fare · N$ {job.fareNad.toFixed(2)}</Body>
-          <Body>Ref: {job.id}</Body>
+          <Body muted selectable>
+            Booking reference {job.id}
+          </Body>
           {job.status === "pending" && <CancelBooking id={job.id} destination={job.to} />}
           <Button label="Activity" onPress={() => router.replace("/activity")} />
         </Card>

@@ -130,8 +130,20 @@ export function SectionTitle({ children }: { children: ReactNode }) {
     </Text>
   );
 }
-export function Body({ children, muted }: { children: ReactNode; muted?: boolean }) {
-  return <Text style={[styles.text, muted && { color: colors.body }]}>{children}</Text>;
+export function Body({
+  children,
+  muted,
+  selectable,
+}: {
+  children: ReactNode;
+  muted?: boolean;
+  selectable?: boolean;
+}) {
+  return (
+    <Text selectable={selectable} style={[styles.text, muted && { color: colors.body }]}>
+      {children}
+    </Text>
+  );
 }
 export function Chip({
   label,

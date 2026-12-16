@@ -85,7 +85,14 @@ it("reclaims an interrupted cleanup step without advancing it twice", async () =
   expect(freezeAccount).toHaveBeenCalledTimes(1);
   expect(applyRetention).toHaveBeenCalledTimes(2);
   expect(removeAuthAccount).not.toHaveBeenCalled();
+  expect((await db.query("select id from auth.users where id=$1", [user.id])).rows).toEqual([
+    { id: user.id },
+  ]);
   expect(await processDeletionStep(requests, policy)).toBe(true);
+  expect((await db.query("select id from auth.users where id=$1", [user.id])).rows).toEqual([]);
+  expect((await db.query("select id from auth.users where id=$1", [other.id])).rows).toEqual([
+    { id: other.id },
+  ]);
   expect(
     (await db.query("select status, user_id, step from account_deletion_requests")).rows,
   ).toEqual([{ status: "completed", user_id: null, step: 3 }]);

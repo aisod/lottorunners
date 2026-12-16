@@ -61,7 +61,9 @@ const SUPABASE_STUBS = `
 `;
 
 /** Creates a PGlite database with the Supabase stubs and every migration applied in order. */
-export async function createMigratedDatabase(): Promise<TestDatabase> {
+export async function createMigratedDatabase(
+  beforeMigration?: (db: TestDatabase, file: string) => Promise<void>,
+): Promise<TestDatabase> {
   const db = createTestDatabase();
   await db.exec(SUPABASE_STUBS);
   const files = readdirSync(MIGRATIONS_DIR)
@@ -69,6 +71,7 @@ export async function createMigratedDatabase(): Promise<TestDatabase> {
     .sort();
   for (const file of files) {
     try {
+      await beforeMigration?.(db, file);
       await db.exec(readFileSync(join(MIGRATIONS_DIR, file), "utf8"));
     } catch (error) {
       throw new Error(`Migration ${file} failed: ${(error as Error).message}`);

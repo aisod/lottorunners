@@ -33,7 +33,9 @@ export default function TrackingRunner() {
   return (
     <Page title="Track your booking">
       <StatusPill status={job.status} />
-      <Body muted>Booking {job.id}</Body>
+      <Body muted selectable>
+        Booking reference {job.id}
+      </Body>
       <Map
         center={job.stops?.pickup?.point ?? s.home.point}
         focus={markers[0]?.point}
