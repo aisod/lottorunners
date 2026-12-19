@@ -42,7 +42,7 @@ export const SERVICE_ORDER: ServiceType[] = ["errand", "ride", "delivery", "truc
 
 export function estimateFare(service: ServiceType, distanceKm: number) {
   const cfg = getServices()[service];
-  return Math.round(cfg.baseFare + cfg.perKm * Math.max(distanceKm, 0.5));
+  return Math.round((cfg.baseFare + cfg.perKm * Math.max(distanceKm, 0)) * 100) / 100;
 }
 
 export function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {

@@ -394,3 +394,12 @@ export function subscribeRemoteJobs(onChange: () => void): () => void {
     void supabase.removeChannel(channel);
   };
 }
+
+export async function createCustomerJobRemote(job: MarketplaceJob): Promise<{ ok: true; job: MarketplaceJob } | { ok: false; error: string }> {
+  const client = getSupabaseClient();
+  if (!client || !(await waitForSupabaseSessionWithBackoff())) return { ok: false, error: "Server session unavailable." };
+  const { data, error } = await client.rpc("create_marketplace_job" as never, { p_payload: job } as never);
+  if (error) return { ok: false, error: error.message };
+  if (!data || typeof data !== "object") return { ok: false, error: "Invalid server response." };
+  return { ok: true, job: data as unknown as MarketplaceJob };
+}

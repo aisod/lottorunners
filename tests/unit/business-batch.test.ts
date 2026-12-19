@@ -38,7 +38,8 @@ it("returns the original job on retry without overwriting its status or creating
     const payload = {
       batchName: "Dispatch",
       serviceType: "delivery",
-      batchStops: [{ address: "Windhoek" }],
+      pickup: { lat: -22.56, lng: 17.08 },
+      batchStops: [{ address: "Windhoek", coord: { lat: -22.55, lng: 17.08 } }],
     };
     const submit = (job: typeof payload) =>
       db.query<{ payload: Record<string, unknown> }>(
@@ -48,8 +49,8 @@ it("returns the original job on retry without overwriting its status or creating
     const first = (await submit(payload)).rows[0].payload;
     await db.exec("reset role");
     await db.query(
-      'update marketplace_jobs set payload=payload || \'{"status":"accepted"}\' where id=$1',
-      [first.id],
+      "update marketplace_jobs set payload=payload || jsonb_build_object('status','accepted','runnerId',$2::text) where id=$1",
+      [first.id, business.email],
     );
     await db.exec("set local role authenticated");
     expect((await submit({ ...payload, batchName: "Changed" })).rows[0].payload).toMatchObject({

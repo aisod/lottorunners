@@ -380,7 +380,7 @@ export type BusinessSpendStats = {
 export function computeBusinessSpendStats(jobs: MarketplaceJob[]): BusinessSpendStats {
   const now = Date.now();
   const monthStart = startOfMonth(now);
-  const thisMonth = jobs.filter((j) => j.createdAt >= monthStart);
+  const thisMonth = jobs.filter((j) => j.status === "completed" && j.createdAt >= monthStart);
   const active = jobs.filter(
     (j) => j.status !== "completed" && j.status !== "cancelled" && j.status !== "declined",
   );
@@ -422,7 +422,7 @@ export function buildBusinessMonthlySpend(jobs: MarketplaceJob[], months = 5): {
     const start = d.getTime();
     const end = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
     const spend = jobs
-      .filter((j) => j.createdAt >= start && j.createdAt < end)
+      .filter((j) => j.status === "completed" && j.createdAt >= start && j.createdAt < end)
       .reduce((s, j) => s + j.estimatedFare, 0);
     buckets.push({ month: labels[d.getMonth()] ?? "?", spend: Math.round(spend) });
   }
@@ -497,7 +497,7 @@ export function buildBusinessRunnerPartners(jobs: MarketplaceJob[]): BusinessRun
       active: false,
     };
     entry.jobs += 1;
-    entry.spend += job.estimatedFare;
+    if (job.status === "completed") entry.spend += job.estimatedFare;
     entry.lastAt = Math.max(entry.lastAt, job.completedAt ?? job.createdAt);
     if (
       ["accepted", "en_route", "arrived", "in_progress"].includes(job.status)

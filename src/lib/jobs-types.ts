@@ -40,6 +40,7 @@ export interface MarketplaceJob {
   status: MarketplaceJobStatus;
   scheduleMode: ScheduleMode;
   scheduledAt?: number;
+  extraHelpers?: number;
   basketValue?: number;
   durationMin?: number;
   createdAt: number;

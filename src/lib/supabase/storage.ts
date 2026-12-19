@@ -15,7 +15,7 @@ function storageSetupErrorMessage(): string {
   } catch {
     /* ignore */
   }
-  return `Storage bucket "uploads" is missing on ${host}. In Lovable Cloud → SQL, run the migration supabase/migrations/20260519160000_storage_uploads_bucket.sql (or create a public bucket named "uploads" in Storage).`;
+  return `Storage bucket "uploads" is missing on ${host}. In Lovable Cloud → SQL, run the migration supabase/migrations/20260519160000_storage_uploads_bucket.sql (or create a private bucket named "uploads" in Storage).`;
 }
 
 export type UploadResult =
@@ -71,4 +71,19 @@ export function readFileAsDataUrl(file: File): Promise<string> {
     reader.onerror = () => reject(new Error("Could not read file."));
     reader.readAsDataURL(file);
   });
+}
+
+/** Resolve stored uploads URLs without saving short-lived signed URLs. */
+export async function signedUploadUrl(value: string): Promise<string> {
+  const match = value.match(/\/storage\/v1\/object\/(?:public|sign)\/uploads\/([^?#]+)/);
+  if (!match) return value;
+  const client = getSupabaseClient();
+  if (!client) return "";
+  try {
+    const path = decodeURIComponent(match[1]);
+    const { data, error } = await client.storage.from(UPLOAD_BUCKET).createSignedUrl(path, 3600);
+    return error ? "" : data.signedUrl;
+  } catch {
+    return "";
+  }
 }

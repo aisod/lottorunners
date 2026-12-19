@@ -230,7 +230,7 @@ describe("marketplace_jobs update rules (migrations on PGlite)", () => {
       expect(blocked(result)).toBe(true);
     });
 
-    it("the owner can still upsert their own pending job (client sync path)", async () => {
+    it("direct upsert is denied after server-only creation", async () => {
       const result = await attempt(
         db,
         CUSTOMER,
@@ -249,13 +249,13 @@ describe("marketplace_jobs update rules (migrations on PGlite)", () => {
           }),
         ],
       );
-      expect(result).toEqual({ rows: 1, error: null });
+      expect(blocked(result)).toBe(true);
     });
   });
 
   describe("accepting a job", () => {
     it("an approved runner can accept it through accept_marketplace_job", async () => {
-      const accepted = await asUser(db, RUNNER, async () => {
+      const accepted = await asUser(db, RUNNER_2, async () => {
         const result = await db.query<{ job: Record<string, unknown> }>(
           "select public.accept_marketplace_job($1, 'Runner One', '+264811111111') as job",
           [JOB.pending],
@@ -269,11 +269,11 @@ describe("marketplace_jobs update rules (migrations on PGlite)", () => {
 
       expect(accepted.returned).toMatchObject({
         status: "accepted",
-        runnerId: RUNNER.email,
-        runnerEmail: RUNNER.email,
+        runnerId: RUNNER_2.email,
+        runnerEmail: RUNNER_2.email,
         runnerName: "Runner One",
       });
-      expect(accepted.stored).toMatchObject({ status: "accepted", runnerId: RUNNER.email });
+      expect(accepted.stored).toMatchObject({ status: "accepted", runnerId: RUNNER_2.email });
     });
 
     it("a runner who is not approved cannot accept it", async () => {
@@ -442,7 +442,7 @@ describe("marketplace_jobs update rules (migrations on PGlite)", () => {
           ],
         );
 
-      expect(await insert({ status: "pending" })).toEqual({ rows: 1, error: null });
+      expect(blocked(await insert({ status: "pending" }))).toBe(true);
       expect(
         blocked(
           await insert({ status: "accepted", runnerId: RUNNER.email, runnerEmail: RUNNER.email }),

@@ -1,3 +1,4 @@
+import { UploadImage } from "@/components/upload-image";
 import { Camera, Loader2, X } from "lucide-react";
 import { useRef } from "react";
 import { useFileUpload } from "@/hooks/use-file-upload";
@@ -62,7 +63,7 @@ function CargoPhotoSlotTile({
         )}
       >
         {displayUrl ? (
-          <img src={displayUrl} alt={label} className="absolute inset-0 h-full w-full object-cover" />
+          <UploadImage src={displayUrl} alt={label} className="absolute inset-0 h-full w-full object-cover" />
         ) : (
           <>
             {uploading ? (

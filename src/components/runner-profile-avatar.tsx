@@ -1,3 +1,4 @@
+import { UploadImage } from "@/components/upload-image";
 import { UserRound } from "lucide-react";
 import { useRunnerProfilePhoto } from "@/lib/use-runner-profile-photo";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,7 @@ export function RunnerProfileAvatar({ photoUrl: override, size = "md", className
 
   if (photoUrl) {
     return (
-      <img
+      <UploadImage
         src={photoUrl}
         alt=""
         className={cn(dim, "shrink-0 rounded-full object-cover", className)}

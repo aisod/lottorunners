@@ -34,7 +34,7 @@ function isSameDay(a: number, b: number): boolean {
 function isSameWeek(ts: number, now: number): boolean {
   const d = new Date(ts);
   const n = new Date(now);
-  const day = n.getDay();
+  const day = (n.getDay() + 6) % 7;
   const weekStart = new Date(n);
   weekStart.setDate(n.getDate() - day);
   weekStart.setHours(0, 0, 0, 0);

@@ -1,3 +1,4 @@
+import { UploadImage } from "@/components/upload-image";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -24,7 +25,7 @@ import {
 } from "@/lib/runner-documents";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { mergeRemoteDocuments } from "@/lib/supabase/profiles-remote";
-import { isUploadBucketMissingError, readFileAsDataUrl, uploadUserFile } from "@/lib/supabase/storage";
+import { isUploadBucketMissingError, readFileAsDataUrl, signedUploadUrl, uploadUserFile } from "@/lib/supabase/storage";
 
 export const Route = createFileRoute("/runner/onboarding/documents")({
   component: RunnerOnboardingDocumentsPage,
@@ -44,7 +45,10 @@ function RunnerOnboardingDocumentsPage() {
 
   useEffect(() => {
     if (!session?.email) return;
-    setUrls(readLocalRunnerDocuments(session.email));
+    const docs = readLocalRunnerDocuments(session.email);
+    void Promise.all(Object.entries(docs).map(async ([key, value]) =>
+      [key, await signedUploadUrl(value)] as const,
+    )).then((entries) => setUrls(Object.fromEntries(entries)));
   }, [session?.email]);
 
   const triggerUpload = (key: RunnerDocumentKey) => {
@@ -61,7 +65,7 @@ function RunnerOnboardingDocumentsPage() {
     if (!session?.email) return;
 
     const next = writeLocalRunnerDocuments(session.email, { [key]: publicUrl });
-    setUrls(next);
+    setUrls({ ...next, [key]: await signedUploadUrl(publicUrl) });
 
     const userId = await getSupabaseUserId();
     if (userId) {
@@ -167,7 +171,7 @@ function RunnerOnboardingDocumentsPage() {
           </div>
           <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg border bg-secondary/40 md:w-64">
             {urls.profilePhoto ? (
-              <img src={urls.profilePhoto} alt="Profile preview" className="h-full w-full object-cover" />
+              <UploadImage src={urls.profilePhoto} alt="Profile preview" className="h-full w-full object-cover" />
             ) : (
               <BadgeCheck className="h-14 w-14 text-muted-foreground/40" />
             )}
@@ -305,7 +309,7 @@ function DocumentRow({
             <h4 className="font-semibold">{title}</h4>
             <p className="text-xs text-muted-foreground">{subtitle}</p>
             {previewUrl ? (
-              <img src={previewUrl} alt="" className="mt-2 max-h-24 rounded-lg border object-cover" />
+              <UploadImage src={previewUrl} alt="" className="mt-2 max-h-24 rounded-lg border object-cover" />
             ) : null}
           </div>
         </div>

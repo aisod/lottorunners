@@ -1,3 +1,4 @@
+import { UploadImage } from "@/components/upload-image";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -205,13 +206,13 @@ function AdminJobsPage() {
                   </div>
                 ) : null}
                 {selectedJob.proofPhotoUrl ? (
-                  <img src={selectedJob.proofPhotoUrl} alt="Proof" className="max-h-48 w-full rounded-xl object-cover" />
+                  <UploadImage src={selectedJob.proofPhotoUrl} alt="Proof" className="max-h-48 w-full rounded-xl object-cover" />
                 ) : null}
                 {selectedJob.cargoPhotoUrls ? (
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {Object.entries(selectedJob.cargoPhotoUrls).map(([slot, url]) =>
                       url ? (
-                        <img key={slot} src={url} alt={slot} className="aspect-square w-full rounded-lg object-cover" />
+                        <UploadImage key={slot} src={url} alt={slot} className="aspect-square w-full rounded-lg object-cover" />
                       ) : null,
                     )}
                   </div>

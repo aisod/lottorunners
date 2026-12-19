@@ -96,7 +96,6 @@ function CustomerReviewSchedulePage() {
   const truckFixed =
     selectedService === "truck"
       ? getTruckSizeBaseNad()[tier] +
-        (truckLabour ? getTruckLabourFeeNad() : 0) +
         truckExtraHelpers * getTruckExtraHelperFeeNad()
       : 0;
   const baseFare =
