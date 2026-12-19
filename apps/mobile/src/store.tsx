@@ -41,6 +41,7 @@ import { db } from "./supabase";
 import { usePricing } from "./pricing";
 import { useAccount, type Account } from "./account";
 import { fromPayload, jobOwnerFilter, newPayload, type JobRow } from "./jobs";
+import { debounce } from "./list-utils";
 import { devAutoLogin } from "./dev-session";
 import { createBusinessBatchKey } from "./business-batch";
 import { submitBooking } from "./booking-submit";
@@ -291,6 +292,8 @@ function useWorkspace(account: Account) {
     async function refresh() {
       if (active) await loadJobs();
     }
+    let connected = false;
+    const scheduleRefresh = debounce(() => { void refresh(); }, 300);
     let started = false;
     const start = () => {
       if (started) return;
@@ -311,14 +314,15 @@ function useWorkspace(account: Account) {
             event.old.id === openJobId.current
           )
             setJobs((list) => list.filter((job) => job.id !== event.old.id));
-          void refresh();
+          scheduleRefresh();
         },
       )
       .subscribe((status) => {
-        if (status === "SUBSCRIBED") start();
+        connected = status === "SUBSCRIBED";
+        if (connected) start();
       });
     const timer = setInterval(() => {
-      if (AppState.currentState === "active") void refresh();
+      if (!connected && AppState.currentState === "active") void refresh();
     }, 30000);
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active" && Date.now() - lastJobsFetch.current > 15000) void refresh();
@@ -326,6 +330,7 @@ function useWorkspace(account: Account) {
     return () => {
       active = false;
       clearTimeout(fallback);
+      scheduleRefresh.cancel();
       clearInterval(timer);
       appState.remove();
       if (channel) void client.removeChannel(channel);
