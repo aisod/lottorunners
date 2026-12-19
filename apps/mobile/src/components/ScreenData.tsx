@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
+import { useNetwork } from "../network";
 import { useStore } from "../store";
 import { Page } from "../ui/Forms";
 import { LoadState } from "../ui/LoadState";
@@ -39,9 +41,21 @@ const jobScreens = [
   "dispatch-detail",
 ];
 
+export function screenDataDecision(hasData: boolean, loading: boolean, error: boolean) {
+  if (!loading && !error) return "content";
+  if (!hasData) return "first-load";
+  return error ? "stale-error" : "content";
+}
+
 // Keep each navigator mounted while its current screen waits for a data dependency.
 export function ScreenData({ screen, children }: { screen: string; children: ReactNode }) {
   const { account, role, loadingJobs, jobsError, retryJobs, pricingState } = useStore();
+  const { online } = useNetwork();
+  const loaded = useRef({ owner: "", jobs: false, pricing: false });
+  const owner = account.profile?.id ?? "";
+  if (loaded.current.owner !== owner) loaded.current = { owner, jobs: false, pricing: false };
+  if (!loadingJobs && !jobsError) loaded.current.jobs = true;
+  if (!pricingState.loading && !pricingState.error) loaded.current.pricing = true;
   const needsPricing =
     pricingScreens.includes(screen) ||
     (role === "runner" && ["dashboard", "(tabs)", "index", "wallet"].includes(screen));
@@ -58,11 +72,23 @@ export function ScreenData({ screen, children }: { screen: string; children: Rea
         : needsPricing && (pricingState.loading || pricingState.error)
           ? pricingState
           : null;
-    if (state)
+    const hasData = state === jobs ? loaded.current.jobs : loaded.current.pricing;
+    const decision = state ? screenDataDecision(hasData, state.loading, !!state.error) : "content";
+    if (state && decision === "first-load")
       return (
         <Page title={state.error ? "Could not load screen" : "Loading"}>
           <LoadState state={state} />
         </Page>
+      );
+    if (state && decision === "stale-error" && online)
+      return (
+        <>
+          {children}
+          <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 8 }}>
+            <Text>Couldn't refresh ? </Text>
+            <Pressable accessibilityRole="button" onPress={state.retry}><Text style={{ textDecorationLine: "underline" }}>Retry</Text></Pressable>
+          </View>
+        </>
       );
   }
   return <>{children}</>;

@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
 import { BrandArt } from "../src/components/BrandArt";
 import { AccountEntry } from "../src/components/AccountEntry";
 import {
@@ -10,11 +10,57 @@ import {
   PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold,
 } from "@expo-google-fonts/plus-jakarta-sans";
-import { Stack, SplashScreen, useGlobalSearchParams, useSegments } from "expo-router";
+import {
+  Stack,
+  SplashScreen,
+  router,
+  useGlobalSearchParams,
+  useSegments,
+  type ErrorBoundaryProps,
+} from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Screen, Body, Button, ListRow } from "../src/ui";
+import { Screen, Body, Button, ListRow, Title } from "../src/ui";
 import { AccountActions } from "../src/components/AccountActions";
 import { StoreProvider, useStore } from "../src/store";
+
+import { reportError } from "../src/report";
+import { NetworkProvider, useNetwork } from "../src/network";
+import { OfflineBanner } from "../src/ui/OfflineBanner";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    reportError(error, "root boundary");
+  }, [error]);
+  return (
+    <View
+      style={{
+        flex: 1,
+        justifyContent: "center",
+        padding: 24,
+        gap: 16,
+        backgroundColor: "#FFFFFF",
+      }}
+    >
+      <BrandArt name="logo" size={100} />
+      <Title>Something went wrong</Title>
+      <Body>Please try again.</Body>
+      <Button
+        label="Try again"
+        onPress={() => {
+          void retry();
+        }}
+      />
+      <Button
+        label="Go home"
+        variant="secondary"
+        onPress={() => {
+          void retry().then(() => router.replace("/"));
+        }}
+      />
+    </View>
+  );
+}
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 function LaunchScreen() {
@@ -29,23 +75,69 @@ function LaunchScreen() {
     >
       <BrandArt name="logo" size={168} />
       <Body>We run for you</Body>
+      <ActivityIndicator />
+      <Body>Getting things ready…</Body>
     </View>
   );
 }
-function Navigator() {
+function Navigator({ fontsReady }: { fontsReady: boolean }) {
   const { account, role } = useStore();
+  const { online } = useNetwork();
+  const previousOnline = useRef(online);
+  const launchRef = useRef({ account, timedOut: false });
+  const [slow, setSlow] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const [launchAttempt, setLaunchAttempt] = useState(0);
+  const splashHidden = useRef(false);
+  launchRef.current = { account, timedOut };
+  useEffect(() => {
+    const reconnected = !previousOnline.current && online;
+    previousOnline.current = online;
+    if (reconnected && (launchRef.current.account.failure || launchRef.current.timedOut)) {
+      setTimedOut(false);
+      setLaunchAttempt((n) => n + 1);
+      launchRef.current.account.retry();
+    }
+  }, [online]);
+  useEffect(() => {
+    const slowTimer = setTimeout(() => setSlow(true), 2500);
+    const timeout = setTimeout(() => setTimedOut(true), 10000);
+    return () => {
+      clearTimeout(slowTimer);
+      clearTimeout(timeout);
+    };
+  }, [launchAttempt]);
+  useEffect(() => {
+    if (
+      !splashHidden.current &&
+      fontsReady &&
+      (account.ready || account.failure || slow || timedOut)
+    ) {
+      splashHidden.current = true;
+      void SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsReady, account.ready, account.failure, slow, timedOut]);
   const segments: string[] = useSegments();
   const { code } = useGlobalSearchParams();
   const screen = segments[segments.length - 1];
-  if (account.failure)
+  if (!fontsReady) return null;
+  if (account.failure || (!account.ready && timedOut))
     return (
       <Screen>
-        <Body>{account.failure}</Body>
-        <Button label="Retry" onPress={account.retry} />
-        {account.session && <AccountActions signOutOnly />}
+        <Title>{online ? "Couldn't reach Lotto Runners" : "You're offline"}</Title>
+        <Body>Please check your connection and try again.</Body>
+        <Button
+          label="Retry"
+          onPress={() => {
+            setTimedOut(false);
+            setLaunchAttempt((n) => n + 1);
+            account.retry();
+          }}
+        />
+        {account.session && <Button label="Sign out" variant="secondary" onPress={() => { void account.signOut(); }} />}
       </Screen>
     );
-  if (!account.ready) return <LaunchScreen />;
+  if (!account.ready) return slow ? <LaunchScreen /> : null;
   const authLink = screen === "reset-password" || (screen === "signin" && typeof code === "string");
   if (account.roleChoices.length && !authLink)
     return (
@@ -94,14 +186,15 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
   });
-  useEffect(() => {
-    if (loaded || error) void SplashScreen.hideAsync().catch(() => {});
-  }, [loaded, error]);
-  if (!loaded && !error) return <LaunchScreen />;
   return (
-    <StoreProvider>
-      <StatusBar style="dark" />
-      <Navigator />
-    </StoreProvider>
+    <NetworkProvider>
+      <StoreProvider>
+        <StatusBar style="dark" />
+        <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+          <OfflineBanner />
+          <Navigator fontsReady={!!(loaded || error)} />
+        </SafeAreaView>
+      </StoreProvider>
+    </NetworkProvider>
   );
 }

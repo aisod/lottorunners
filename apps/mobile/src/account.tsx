@@ -7,6 +7,7 @@ import { ROLES, type Role } from "./data";
 import { db, blocked, storageKey } from "./supabase";
 import { isAccountGone } from "./session-ended";
 import { signupProfile } from "./signup-profile";
+import { readProfileCache, writeProfileCache } from "./profile-cache";
 type AccountProfile = {
   id: string;
   email: string;
@@ -42,11 +43,14 @@ export function useAccount() {
       : null,
   );
   const [attempt, setAttempt] = useState(0);
+  const [profileAttempt, setProfileAttempt] = useState(0);
   const [mockSignedIn, setMockSignedIn] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const storageFailed = error?.kind === "storage";
   const pendingRecoveryOwner = useRef("");
   const uid = session?.user.id;
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
   useEffect(() => {
     if (!db) return;
     const client = db;
@@ -91,21 +95,36 @@ export function useAccount() {
     };
   }, [attempt]);
   useEffect(() => {
-    setProfile(null);
     if (!db || !uid || recovering || storageFailed) {
+      setProfile(null);
       setError((previous) => (previous?.kind === "profile" ? null : previous));
       return;
     }
     let active = true;
     const client = db;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
     setError((previous) => (previous?.kind === "profile" ? null : previous));
     async function load() {
+      const cached = await readProfileCache(uid!);
+      if (!active) return;
+      if (cached && profileRef.current?.id !== uid) {
+        const restored: AccountProfile = {
+          id: uid!, email: session?.user.email ?? "", display_name: cached.displayName,
+          phone: null, roles: cached.roles, primary_role: cached.activeRole,
+          runner_status: null, ride_categories: null,
+        };
+        profileRef.current = restored;
+        setProfile(restored);
+        setSelection({ userId: uid!, role: cached.activeRole });
+      }
       const { data, error } = await client
         .from("profiles")
         .select(
           "email,display_name,phone,roles,primary_role,runner_status,ride_categories,documents",
         )
         .eq("id", uid)
+        .abortSignal(controller.signal)
         .single();
       if (!active) return;
       const roles = ROLES.filter((role) => Array.isArray(data?.roles) && data.roles.includes(role));
@@ -117,18 +136,28 @@ export function useAccount() {
         roles.find((role) => role === data?.primary_role) ??
         fallbackOrder.find((role) => roles.includes(role));
       if (error || !primary || !data || typeof data.email !== "string" || !data.email.trim()) {
-        setError({ kind: "profile", message: "Unable to load your account role." });
+        if (profileRef.current?.id !== uid)
+          setError({ kind: "profile", message: "Unable to load your account role." });
         return;
       }
-      setProfile({ ...data, id: uid, roles, primary_role: primary } as AccountProfile);
+      const updated = { ...data, id: uid, roles, primary_role: primary } as AccountProfile;
+      profileRef.current = updated;
+      setProfile(updated);
+      const selected = selection && selection.userId === uid && roles.includes(selection.role) ? selection.role :
+        cached && roles.includes(cached.activeRole) ? cached.activeRole : primary;
+      if (cached && roles.includes(selected)) setSelection({ userId: uid!, role: selected });
+      void writeProfileCache({ profileId: uid!, roles, activeRole: selected, displayName: data.display_name }).catch(() => {});
     }
     void load().catch(() => {
-      if (active) setError({ kind: "profile", message: "Unable to load your account." });
+      if (active && profileRef.current?.id !== uid)
+        setError({ kind: "profile", message: "Unable to load your account." });
     });
     return () => {
       active = false;
+      clearTimeout(timeout);
+      controller.abort();
     };
-  }, [uid, attempt, recovering, storageFailed]);
+  }, [uid, attempt, profileAttempt, recovering, storageFailed]);
   // An account removed on the server keeps a valid token until it expires. Ask the auth server
   // periodically and sign this device out as soon as it says the account is gone.
   useEffect(() => {
@@ -200,11 +229,15 @@ export function useAccount() {
           ? [current.primary_role, ...current.roles.filter((role) => role !== current.primary_role)]
           : [],
       chooseRole: (role: Role) => {
-        if (current?.roles.includes(role)) setSelection({ userId: current.id, role });
+        if (current?.roles.includes(role)) {
+          setSelection({ userId: current.id, role });
+          void writeProfileCache({ profileId: current.id, roles: current.roles, activeRole: role, displayName: current.display_name }).catch(() => {});
+        }
       },
       ready: ready && (!uid || !!current || recovering || !!error),
       failure: error?.message ?? "",
       retry: () => setAttempt((n) => n + 1),
+      refreshProfile: () => setProfileAttempt((n) => n + 1),
       beginPhone,
       phoneType: challenge?.type,
       linkPhone: async (phone: string) => {
