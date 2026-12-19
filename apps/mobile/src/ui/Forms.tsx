@@ -6,6 +6,7 @@ import { useState, useRef, type ReactNode } from "react";
 import { Screen, Body } from "./index";
 import { JourneyBanner } from "./JourneyBanner";
 import { colors, fonts } from "./theme";
+import { toUserMessage } from "../errors";
 
 export function Page({
   title,
@@ -35,7 +36,12 @@ export function Page({
     </SafeAreaView>
   );
 }
-export function Field({ label, secureTextEntry, ...props }: TextInputProps & { label: string }) {
+export function Field({
+  label,
+  error,
+  secureTextEntry,
+  ...props
+}: TextInputProps & { label: string; error?: string }) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const visibilityAction = passwordVisible ? "Hide" : "Show";
   return (
@@ -76,6 +82,7 @@ export function Field({ label, secureTextEntry, ...props }: TextInputProps & { l
           </Pressable>
         )}
       </View>
+      {error ? <ErrorText message={error} /> : null}
     </View>
   );
 }
@@ -167,7 +174,7 @@ const styles = StyleSheet.create({
 
 export function useAction<A extends unknown[]>(
   fn: (...args: A) => Promise<void>,
-  fallback: string,
+  _fallback: string,
 ) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -180,7 +187,7 @@ export function useAction<A extends unknown[]>(
     try {
       await fn(...args);
     } catch (e) {
-      setError(e instanceof Error ? e.message : fallback);
+      setError(toUserMessage(e));
     } finally {
       lock.current = false;
       setBusy(false);
