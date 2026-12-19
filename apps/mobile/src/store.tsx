@@ -43,6 +43,7 @@ import { useAccount, type Account } from "./account";
 import { fromPayload, jobOwnerFilter, newPayload, type JobRow } from "./jobs";
 import { devAutoLogin } from "./dev-session";
 import { createBusinessBatchKey } from "./business-batch";
+import { submitBooking } from "./booking-submit";
 type Approval = "approved" | "pending_verification" | "in_progress" | "rejected" | "suspended";
 function useBookingDetails() {
   const [truckPrices, setTruckPrices] = useState<Record<string, number>>({});
@@ -435,35 +436,31 @@ function useWorkspace(account: Account) {
     setJobs((list) => [saved, ...list.filter((existing) => existing.id !== saved.id)]);
     return saved.id;
   }
-  function bookJob(draft: JobDraft) {
+  async function bookJob(draft: JobDraft, id: string, confirmedFare?: number) {
     if (!account.signedIn || (role !== "business" && role !== "customer"))
       throw new Error("Sign in to book.");
-    const id = db
-      ? "job-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2)
-      : "job-" + nextJob.current++;
     const job = pendingJob(draft, id);
-    setJobs((list) => [job, ...list]);
-    if (db) {
-      pending.current.set(id, job);
+    setJobs((list) => [job, ...list.filter((j) => j.id !== id)]);
+    if (!db) return id;
+    pending.current.set(id, job);
+    try {
       const payload = newPayload(job, user, role);
-      const write = (async () => {
-        try {
-          const { error } = await db.from("marketplace_jobs").insert({ id, payload });
-          if (error) throw error;
-          return true;
-        } catch (error) {
-          report(error);
-          setJobs((list) => list.filter((j) => j.id !== id));
-          return false;
-        } finally {
-          pending.current.delete(id);
-          if (mounted.current) await loadJobs();
-        }
-      })();
-      writes.current.set(id, write);
-      void write.finally(() => writes.current.delete(id));
+      const saved = await submitBooking(async (name, body) => {
+        const result = await db!.rpc(name, { p_payload: body });
+        return { data: result.data, error: result.error };
+      }, payload, confirmedFare);
+      const row = { id, payload: saved, updated_at: new Date().toISOString() } as JobRow;
+      const mapped = fromPayload(row);
+      if (!mapped) throw new Error("Invalid booking response");
+      rows.current.set(id, row);
+      setJobs((list) => [mapped, ...list.filter((j) => j.id !== id)]);
+      return id;
+    } catch (error) {
+      setJobs((list) => list.filter((j) => j.id !== id));
+      throw error;
+    } finally {
+      pending.current.delete(id);
     }
-    return id;
   }
   async function change(job: Job, patch: Partial<Job>, accept = false) {
     if (!db) {
