@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
 const files = ["app/booking-chat.tsx", "app/customer/subscription-packages.tsx", "app/customer/tracking-runner.tsx", "app/customer/travel.tsx", "app/runner/active-job.tsx", ...["AccountActions", "AccountDeletion", "CancelBooking", "SavedPlaces"].map((name) => `src/components/${name}.tsx`)];
