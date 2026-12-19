@@ -1,4 +1,4 @@
-﻿import { Image } from "react-native";
+import { Image } from "react-native";
 import type { ServiceType } from "../data";
 
 const illustrations = {

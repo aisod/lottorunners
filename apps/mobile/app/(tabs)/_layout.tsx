@@ -1,4 +1,4 @@
-﻿import { ScreenData } from "../../src/components/ScreenData";
+import { ScreenData } from "../../src/components/ScreenData";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
