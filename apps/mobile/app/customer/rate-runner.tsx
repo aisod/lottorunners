@@ -38,6 +38,8 @@ export default function RateRunner() {
         <StatusPill status={job.status} />
         <Avatar name={job.runnerName || "Runner"} />
         <Title>{job.runnerName || "Your runner"}</Title>
+        <Body>Fare ? N$ {job.fareNad.toFixed(2)}</Body>
+        <Body>Route ? {job.from} ? {job.dropoffs?.join(" ? ") ?? job.to}</Body>
         <Body>How was your experience?</Body>
         <View style={{ flexDirection: "row" }}>
           {[1, 2, 3, 4, 5].map((n) => (
