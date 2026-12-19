@@ -1,16 +1,27 @@
+import { explainPermission } from "./ui/feedback/PermissionHost";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import * as Location from "expo-location";
 import { db } from "./supabase";
 
+async function locationPermission() {
+  const existing = await Location.getForegroundPermissionsAsync();
+  if (existing.granted) return true;
+  if (!existing.canAskAgain) { await explainPermission("location", true); return false; }
+  if (!await explainPermission("location")) return false;
+  const result = await Location.requestForegroundPermissionsAsync();
+  if (!result.granted) await explainPermission("location", true);
+  return result.granted;
+}
+export { locationPermission };
 export async function currentPickup() {
-  let permission: Awaited<ReturnType<typeof Location.requestForegroundPermissionsAsync>>;
+  let permission: boolean;
   try {
-    permission = await Location.requestForegroundPermissionsAsync();
+    permission = await locationPermission();
   } catch {
     throw new Error("Could not find your location. Check location settings or choose a saved place.");
   }
-  if (!permission.granted)
+  if (!permission)
     throw Error("Location permission is off. Choose your pickup on the map.");
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -53,9 +64,9 @@ export function useRunnerLocation(runner: string | null, jobId?: string) {
       const active = () => revision === ticket && AppState.currentState === "active";
       if (!active()) return;
       try {
-        const permission = await Location.requestForegroundPermissionsAsync();
+        const permission = await locationPermission();
         if (!active()) return;
-        if (!permission.granted) {
+        if (!permission) {
           setMessage("Location permission is off. You can still update job status.");
           return;
         }

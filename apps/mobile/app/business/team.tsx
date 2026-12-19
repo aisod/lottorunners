@@ -15,7 +15,6 @@ export default function BusinessTeam() {
   );
   return (
     <Page title="Runner partners">
-      <Body muted>Invite teammate · Not available yet</Body>
       <Card>
         <Body>Runner partners · {partners.size}</Body>
         <Body>Monthly dispatch estimates · N$ {r.mtdSpend.toFixed(2)}</Body>

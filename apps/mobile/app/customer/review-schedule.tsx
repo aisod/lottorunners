@@ -53,6 +53,8 @@ export default function ReviewSchedule() {
     if (!service) return setError("Select a service to continue.");
     if (!s.stops.pickup || !s.stops.destination)
       return setError("Pickup and drop-off addresses are required.");
+    if (service !== "errand" && q.distance <= 0.05)
+      return setError("Pickup and destination must be more than 50 metres apart.");
     if (service === "delivery" && !d.instructions.trim())
       return setError("Add parcel or delivery instructions.");
     if (service === "truck" && !d.movingNotes.trim())
@@ -132,6 +134,7 @@ export default function ReviewSchedule() {
       footer={
         <>
           <ErrorText message={error.startsWith("Choose a future") ? "" : error} />
+          <Body>Payment ? Cash</Body>
           <FareBar
             amount={q.hasRoute ? q.total : q.base}
             disabled={saving || !q.hasRoute}
@@ -215,6 +218,8 @@ export default function ReviewSchedule() {
           total={q.total}
           distance={q.distance}
           distanceFee={q.distanceFee}
+          minimumApplied={q.minimumApplied}
+          extra={q.extra}
         />
       )}
       <Choice

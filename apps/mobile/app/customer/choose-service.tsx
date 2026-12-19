@@ -14,6 +14,7 @@ export default function ChooseService() {
     if (!stops.pickup) return setError("Choose your pickup from saved places or the map.");
     if (!stops.destination)
       return setError("Choose your destination from saved places or the map.");
+    setRide(store.rides[0]);
     store.selectService("ride");
     router.push("/customer/review-schedule");
   }
@@ -26,7 +27,7 @@ export default function ChooseService() {
       <RouteStops stops={stops} onChange={setStops} />
       <ErrorText message={error} />
       <SectionTitle>Ride options</SectionTitle>
-      {store.rides.map((option) => (
+      {store.rides.slice(0, 1).map((option) => (
         <Choice
           key={option.id}
           label={option.label}

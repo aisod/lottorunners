@@ -1,5 +1,5 @@
 import type { MapPoint } from "../../src/data";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { router } from "expo-router";
 import { useStore } from "../../src/store";
 import { Page, Choice, Field, ErrorText } from "../../src/ui/Forms";
@@ -12,6 +12,9 @@ export default function BulkRequest() {
   const b = s.batch;
   const [showErrors, setShowErrors] = useState(false);
   const rows = b.stops;
+  const nextId = useRef(0);
+  const stopIds = useRef<number[]>([]);
+  while (stopIds.current.length < rows.length) stopIds.current.push(nextId.current++);
   const addresses = showErrors ? resolveDispatchAddresses(b, s.places, canPickOnMap) : undefined;
   function edit(index: number, field: "address" | "notes", text: string, point?: MapPoint) {
     s.updateBatch({
@@ -59,7 +62,7 @@ export default function BulkRequest() {
       <Title>Stops builder</Title>
       <Field label="Batch name" value={b.name} onChangeText={(name) => s.updateBatch({ name })} />
       {rows.map((r, i) => (
-        <Card key={i}>
+        <Card key={stopIds.current[i]}>
           <BusinessAddress
             label={"Stop " + (i + 1)}
             value={r.address}
@@ -70,7 +73,10 @@ export default function BulkRequest() {
           {rows.length > 1 && (
             <Button
               label="Remove stop"
-              onPress={() => s.updateBatch({ stops: rows.filter((_, n) => n !== i) })}
+              onPress={() => {
+                stopIds.current.splice(i, 1);
+                s.updateBatch({ stops: rows.filter((_, n) => n !== i) });
+              }}
             />
           )}
         </Card>
@@ -82,9 +88,6 @@ export default function BulkRequest() {
       />
       <Title>Dispatch options</Title>
       <Body>Standard dispatch</Body>
-      {["Team assignment", "Express", "Schedule recurring request"].map((label) => (
-        <Body key={label}>{label} · Not available yet</Body>
-      ))}
       <Card>
         <Title>Request summary</Title>
         <Body>Stops entered · {rows.filter((r) => r.address.trim()).length}</Body>

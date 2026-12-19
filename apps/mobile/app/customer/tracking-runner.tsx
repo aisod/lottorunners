@@ -1,9 +1,10 @@
+import { usePrompt } from "../../src/ui/feedback/Prompt";
 import { LoadState } from "../../src/ui/LoadState";
 import { StatusPill, Sheet, Avatar } from "../../src/ui";
 import { useEffect, useState } from "react";
 import { CancelBooking } from "../../src/components/CancelBooking";
 import { JobCall } from "../../src/components/JobCall";
-import { Alert, Share } from "react-native";
+import { Linking, Share } from "react-native";
 
 import { Redirect } from "expo-router";
 import { useStore } from "../../src/store";
@@ -12,6 +13,7 @@ import { Button, Title, Body, Card } from "../../src/ui";
 import { useCustomerJob } from "../../src/customer-job";
 import { Map } from "../../src/components/Map";
 export default function TrackingRunner() {
+  const { prompt, promptView } = usePrompt();
   const s = useStore();
   const job = useCustomerJob();
   const [notice, setNotice] = useState("");
@@ -34,10 +36,13 @@ export default function TrackingRunner() {
         job.from + " → " + job.to,
         s.statusLabels[job.status],
         "Booking " + job.id,
+        "Runner: " + (job.runnerName ?? "Unavailable"),
+        "Vehicle plate: " + (job.vehiclePlate || "Unavailable"),
       ].join("\n"),
     }).catch(() => setNotice("Could not open sharing."));
   return (
     <Page title="Track your booking">
+      {promptView}
       <StatusPill status={job.status} />
       <Body muted selectable>
         Booking reference {job.id}
@@ -70,16 +75,12 @@ export default function TrackingRunner() {
           label="SOS · emergency help"
           variant="danger"
           onPress={() =>
-            Alert.alert(
-              "Emergency help",
-              "Use your phone’s emergency dialer. Your pickup is " +
-                job.from +
-                ". Emergency dispatch from Lotto Runners is not available yet.",
-              [
-                { text: "Close", style: "cancel" },
-                { text: "Share trip details", onPress: shareTrip },
-              ],
-            )
+            prompt("Emergency help", undefined, [
+              { text: "Call police 10111", onPress: () => { void Linking.openURL("tel:10111").catch(() => setNotice("Could not open the phone app.")); } },
+              ...(/^\+?\d{6,15}$/.test((job.runnerPhone ?? "").replace(/[\s().-]/g, "")) ? [{ text: "Call runner", onPress: () => { void Linking.openURL("tel:" + (job.runnerPhone ?? "").replace(/[\s().-]/g, "")).catch(() => setNotice("Could not open the phone app.")); } }] : []),
+              { text: "Share trip details", onPress: shareTrip },
+              { text: "Close", style: "cancel" },
+            ])
           }
         />
       </Sheet>

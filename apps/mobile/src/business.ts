@@ -18,12 +18,14 @@ export function legDistance(a: MapPoint, b: MapPoint) {
     )
   );
 }
+export const completedBusinessJobs = (jobs: Job[]) => jobs.filter((job) => job.status === "completed");
+
 export function useBusinessReport() {
   const { jobs, user } = useStore();
   const dispatches = jobs.filter((j) => j.batch && j.customer === user.email);
   const now = new Date();
   const current = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const billable = dispatches.filter((j) => j.status !== "cancelled");
+  const billable = completedBusinessJobs(dispatches);
   const mtd = billable.filter((j) => (j.createdAt ?? 0) >= current);
   const sum = (rows: typeof jobs) => rows.reduce((n, j) => n + j.fareNad, 0);
   const months = new Map<string, number>();

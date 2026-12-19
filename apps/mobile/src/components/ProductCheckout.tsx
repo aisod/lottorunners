@@ -8,6 +8,7 @@ import { useStore } from "../store";
 import { Body, Button, Card, Title } from "../ui";
 import { ErrorText, useAction } from "../ui/Forms";
 import { useResource } from "../workspace-data";
+import { checkoutRequest } from "../checkout-request";
 import { BillingDownload } from "./BillingDownload";
 
 export type OrderKind = "bus" | "package" | "contract";
@@ -96,14 +97,12 @@ function CheckoutSession({
   const retry = useRef<{ selection: string; request: string } | null>(null);
   async function post(payload: object) {
     if (!origin) throw Error("Hosted checkout unavailable.");
-    const response = await fetch(origin + "/api/payments/product", {
+    const result = await checkoutRequest(origin + "/api/payments/product", {
       method: "POST",
       headers: { Authorization: "Bearer " + access, "Content-Type": "application/json" },
       body: JSON.stringify(payload),
       redirect: "error",
     });
-    const result = await response.json();
-    if (!response.ok) throw Error(String(result.error || "Hosted checkout unavailable."));
     return result as { id: string; paymentUrl?: string; status?: string };
   }
 

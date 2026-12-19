@@ -1,5 +1,6 @@
+import { useOnlinePaymentsEnabled } from "../../src/pricing";
+import { usePrompt } from "../../src/ui/feedback/Prompt";
 import { useState } from "react";
-import { Alert } from "react-native";
 import { ProductCheckout, windhoekTime } from "../../src/components/ProductCheckout";
 import { LoadState } from "../../src/ui/LoadState";
 import { useStore } from "../../src/store";
@@ -24,7 +25,9 @@ async function loadEntitlements(client: NonNullable<typeof db>): Promise<Entitle
 }
 
 export default function Packages() {
+  const { prompt, promptView } = usePrompt();
   const s = useStore();
+  const onlinePaymentsEnabled = useOnlinePaymentsEnabled(s.user.email);
   const benefits = useResource(s.account.profile, loadEntitlements, () => []);
   const [member, setMember] = useState("");
   const [expanded, setExpanded] = useState("");
@@ -32,7 +35,7 @@ export default function Packages() {
     const result = await db?.rpc("use_package_booking", { p_id: entitlement, p_job: job });
     if (!result || result.error) throw Error("This booking cannot use the selected package.");
     await benefits.retry();
-    Alert.alert("Package applied", "This booking is covered by your package.");
+    prompt("Package applied", "This booking is covered by your package.");
   }, "Could not apply the package.");
   const addMember = useAction(async (entitlement: string) => {
     const result = await db?.rpc("add_package_member", {
@@ -42,10 +45,12 @@ export default function Packages() {
     if (!result || result.error)
       throw Error("Could not add this member. Check their account email and your member limit.");
     setMember("");
-    Alert.alert("Package member added");
+    prompt("Package member added");
   }, "Could not add this member.");
+  if (!onlinePaymentsEnabled) return <Page title="Subscription packages"><Body>Packages are unavailable.</Body></Page>;
   return (
     <Page title="Subscription packages">
+      {promptView}
       <ProductCheckout kind="package" onChange={benefits.retry}>
         {(start, busy) => (
           <LoadState state={s.plans} empty={!s.packages.length && "No active packages."}>
@@ -102,7 +107,7 @@ export default function Packages() {
                     variant="secondary"
                     disabled={apply.busy}
                     onPress={() =>
-                      Alert.alert("Use one package booking?", job.from + " to " + job.to, [
+                      prompt("Use one package booking?", job.from + " to " + job.to, [
                         { text: "Cancel", style: "cancel" },
                         { text: "Use package", onPress: () => apply.run(benefit.id, job.id) },
                       ])

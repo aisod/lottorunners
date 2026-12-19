@@ -1,3 +1,4 @@
+import { useOnlinePaymentsEnabled } from "../../src/pricing";
 import { toNamibiaE164 } from "../../src/format";
 import { useState } from "react";
 import { router } from "expo-router";
@@ -10,6 +11,7 @@ import { AccountActions } from "../../src/components/AccountActions";
 
 export default function CustomerProfile() {
   const s = useStore();
+  const onlinePaymentsEnabled = useOnlinePaymentsEnabled(s.user.email);
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState(s.user.phone);
   const {
@@ -68,11 +70,11 @@ export default function CustomerProfile() {
         title="Saved places"
         onPress={() => router.push("/customer/saved-addresses")}
       />
-      <ListRow
+      {onlinePaymentsEnabled && <ListRow
         icon="people-outline"
         title="Subscription packages"
         onPress={() => router.push("/customer/subscription-packages")}
-      />
+      />}
       <ListRow icon="help-circle-outline" title="Help" onPress={() => router.push("/help")} />
       <AccountActions />
       {devAutoLogin && !s.account.configured && s.account.signedIn && <RoleSwitcher />}

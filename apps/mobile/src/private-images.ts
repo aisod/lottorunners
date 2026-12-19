@@ -1,3 +1,4 @@
+import { explainPermission } from "./ui/feedback/PermissionHost";
 import { useEffect, useState } from "react";
 import * as Picker from "expo-image-picker";
 import { db } from "./supabase";
@@ -44,8 +45,16 @@ export async function signedPhoto(uid: string, path: string, assignedCargo = fal
   return result.data.signedUrl;
 }
 export async function pickJpeg(camera: boolean) {
-  if (camera && !(await Picker.requestCameraPermissionsAsync()).granted)
-    throw Error("Allow camera access or choose a photo.");
+  const kind = camera ? "camera" : "photos";
+  const get = camera ? Picker.getCameraPermissionsAsync : Picker.getMediaLibraryPermissionsAsync;
+  const request = camera ? Picker.requestCameraPermissionsAsync : Picker.requestMediaLibraryPermissionsAsync;
+  const existing = await get();
+  if (!existing.granted) {
+    if (!existing.canAskAgain) { await explainPermission(kind, true); return; }
+    if (!await explainPermission(kind)) return;
+    const result = await request();
+    if (!result.granted) { await explainPermission(kind, true); return; }
+  }
   const options: Picker.ImagePickerOptions = {
     mediaTypes: ["images"],
     quality: 0.75,

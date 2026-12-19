@@ -1,7 +1,8 @@
+import { usePrompt } from "../../src/ui/feedback/Prompt";
 import { LoadState } from "../../src/ui/LoadState";
 import { StatusPill } from "../../src/ui";
 import { useState } from "react";
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
 import { JobCall } from "../../src/components/JobCall";
 import { PhotoPreview } from "../../src/components/PrivatePhoto";
 import { router, useLocalSearchParams } from "expo-router";
@@ -10,6 +11,7 @@ import { Page, Choice, ErrorText, useAction } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
 import { Map } from "../../src/components/Map";
 export default function ActiveJob() {
+  const { prompt, promptView } = usePrompt();
   const s = useStore();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const job = s.jobs.find(
@@ -49,6 +51,7 @@ export default function ActiveJob() {
             : "Complete job";
   return (
     <Page title="Active job">
+      {promptView}
       <Body muted>
         Step {["accepted", "en_route", "arrived", "in_progress"].indexOf(job.status) + 1} of 4
       </Body>
@@ -62,7 +65,7 @@ export default function ActiveJob() {
             "https://www.google.com/maps/dir/?api=1&destination=" +
             encodeURIComponent(destination) +
             "&travelmode=driving";
-          void Linking.openURL(url).catch(() => Alert.alert("Could not open Google Maps."));
+          void Linking.openURL(url).catch(() => prompt("Could not open Google Maps."));
         }}
       />
       <Map
@@ -74,7 +77,6 @@ export default function ActiveJob() {
         runners={s.locationFor(job.id, job.runner, job.acceptedAt ?? job.createdAt)}
       />
       <LoadState state={s.locationState} />
-      <Body muted>Background location · Not available yet</Body>
       <Body muted>
         {s.publishing.message || "Location sharing requires a signed-in runner and an active job."}
       </Body>
@@ -95,6 +97,10 @@ export default function ActiveJob() {
         <Body>
           Stop {stop} of {total} · {drop}
         </Body>
+        {!!job.details?.instructions && <Body>Instructions ? {job.details.instructions}</Body>}
+        {!!job.details?.task && job.details.task !== job.details.instructions && <Body>Items / task ? {job.details.task}</Body>}
+        {!!job.details?.movingNotes && job.details.movingNotes !== job.details.instructions && <Body>Notes ? {job.details.movingNotes}</Body>}
+        {!!job.details?.storePreference && <Body>Store ? {job.details.storePreference}</Body>}
         {!!job.stopNotes?.[stop - 1] && <Body>{job.stopNotes[stop - 1]}</Body>}
       </Card>
       {s.role === "runner" &&

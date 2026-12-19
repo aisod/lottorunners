@@ -1,8 +1,10 @@
+import { PermissionHost } from "./feedback/PermissionHost";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { STATUS_LABEL, type JobStatus } from "../data";
-import { useCallback, useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import {
+  AccessibilityInfo,
   Animated,
   KeyboardAvoidingView,
   Platform,
@@ -20,9 +22,27 @@ import { useStore } from "../store";
 import { ScreenScrollContext } from "./scroll-context";
 import { colors, fonts, shadow } from "./theme";
 
+function useReduceMotion() {
+  const [reduced, setReduced] = useState(true);
+  useEffect(() => {
+    let active = true;
+    let changed = false;
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (value) => {
+      changed = true;
+      setReduced(value);
+    });
+    AccessibilityInfo.isReduceMotionEnabled().then((value) => {
+      if (active && !changed) setReduced(value);
+    }).catch(() => undefined);
+    return () => { active = false; subscription.remove(); };
+  }, []);
+  return reduced;
+}
+
 export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const { account, role } = useStore();
   const scroll = useRef<ScrollView>(null);
+  const reducedMotion = useReduceMotion();
   const scrollToView = useCallback((view: View | null) => {
     const list = scroll.current;
     // The inner view must be passed as a native ref; the numeric node handle is rejected.
@@ -32,10 +52,10 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
     if (!view || !list || !inner) return;
     view.measureLayout(
       inner,
-      (_x, y) => list.scrollTo({ y: resultsScrollY(y), animated: true }),
+      (_x, y) => list.scrollTo({ y: resultsScrollY(y), animated: !reducedMotion }),
       () => undefined,
     );
-  }, []);
+  }, [reducedMotion]);
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -52,6 +72,7 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
         <ScreenScrollContext.Provider value={scrollToView}>{children}</ScreenScrollContext.Provider>
       </ScrollView>
       {footer && <View style={styles.footer}>{footer}</View>}
+      <PermissionHost />
     </KeyboardAvoidingView>
   );
 }
@@ -186,8 +207,8 @@ export function Chip({
       style={[styles.chip, selected && { backgroundColor: colors.primarySoft }]}
     >
       {art ??
-        (icon && <Ionicons name={icon} size={20} color={selected ? colors.primary : colors.ink} />)}
-      <Text style={[styles.small, selected && { color: colors.primary }]}>{label}</Text>
+        (icon && <Ionicons name={icon} size={20} color={selected ? colors.chipSelectedText : colors.ink} />)}
+      <Text style={[styles.small, selected && { color: colors.chipSelectedText }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -278,8 +299,10 @@ export function EmptyState({
   );
 }
 export function Skeleton() {
-  const opacity = useRef(new Animated.Value(0.45)).current;
+  const opacity = useRef(new Animated.Value(1)).current;
+  const reducedMotion = useReduceMotion();
   useEffect(() => {
+    if (reducedMotion) { opacity.setValue(1); return; }
     const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: true }),
@@ -288,7 +311,7 @@ export function Skeleton() {
     );
     pulse.start();
     return () => pulse.stop();
-  }, [opacity]);
+  }, [opacity, reducedMotion]);
   return (
     <Animated.View
       accessibilityLabel="Loading"
@@ -353,6 +376,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.soft,
     alignItems: "center",
     paddingHorizontal: 16,
+    paddingVertical: 8,
     minHeight: 44,
   },
   row: {
@@ -375,3 +399,7 @@ const styles = StyleSheet.create({
   avatar: { backgroundColor: colors.primary },
   avatarInitials: { color: colors.canvas },
 });
+
+export { ToastProvider, useToast } from './feedback/Toast';
+export type { ToastOptions } from './feedback/Toast';
+export { ConfirmSheet, ActionSheet } from './feedback/Sheets';

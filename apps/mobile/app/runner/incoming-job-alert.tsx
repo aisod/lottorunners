@@ -1,5 +1,6 @@
 import { netFare } from "../../src/earnings";
-import { View } from "react-native";
+import { BackHandler, View } from "react-native";
+import { ConfirmSheet } from "../../src/ui/feedback/Sheets";
 import { colors } from "../../src/ui/theme";
 import { useState, useEffect, useRef } from "react";
 import { router, useLocalSearchParams } from "expo-router";
@@ -10,6 +11,7 @@ export default function IncomingJob() {
   const s = useStore();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const job = id ? s.pendingJobs.find((j) => j.id === id) : s.pendingJobs[0];
+  const [confirmDecline, setConfirmDecline] = useState(false);
   const [accepting, setAccepting] = useState(false);
   const [seconds, setSeconds] = useState(60);
   const deadline = useRef(0);
@@ -31,6 +33,14 @@ export default function IncomingJob() {
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [job?.id, accepting]);
+  useEffect(() => {
+    const listener = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (!job || accepting) return false;
+      setConfirmDecline(true);
+      return true;
+    });
+    return () => listener.remove();
+  }, [job?.id, accepting]);
   if (!job || !s.online || s.approval !== "approved")
     return (
       <Page title="Incoming job alert">
@@ -40,6 +50,7 @@ export default function IncomingJob() {
     );
   return (
     <Page title="Incoming job alert">
+      <ConfirmSheet visible={confirmDecline} title="Decline this job?" body="This offer will be passed." onClose={() => setConfirmDecline(false)} primary={{ label: "Decline", destructive: true, onPress: () => { setConfirmDecline(false); s.passJob(job.id); router.dismissTo("/"); } }} secondary={{ label: "Keep offer", onPress: () => setConfirmDecline(false) }} />
       <Title>N$ {netFare(job, s.platformFeePercent).toFixed(2)}</Title>
       <Body>Estimated runner pay · {s.services[job.service].label}</Body>
       <Body>Pickup · {job.from}</Body>
@@ -111,10 +122,7 @@ export default function IncomingJob() {
         label="Decline"
         variant="secondary"
         disabled={accepting}
-        onPress={() => {
-          s.passJob(job.id);
-          router.dismissTo("/");
-        }}
+        onPress={() => setConfirmDecline(true)}
       />
     </Page>
   );
