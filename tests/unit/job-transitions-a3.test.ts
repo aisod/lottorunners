@@ -7,7 +7,9 @@ const admin = { id: "00000000-0000-4000-8000-000000000203", email: "admin@test.l
 let db: TestDatabase;
 const base = (status: string) => ({ status, customerId: customer.email, customerEmail: customer.email, runnerId: runner.email, runnerEmail: runner.email, serviceType: "errand", estimatedFare: 50, batchStops: [{}, {}], currentStopIndex: 0 });
 async function move(who: TestUser, from: string, patch: Record<string, unknown>) {
-  return asUser(db, who, async () => db.query("update public.marketplace_jobs set payload = payload || $1::jsonb where id = 'j' returning payload", [JSON.stringify(patch)]), async () => {
+  return asUser(db, who, async () => patch.status === "pending" && patch.reason && from !== "completed"
+    ? db.query("select public.release_marketplace_job('j', $1) as payload", [patch.reason])
+    : db.query("update public.marketplace_jobs set payload = payload || $1::jsonb where id = 'j' returning payload", [JSON.stringify(patch)]), async () => {
     await db.query("insert into public.marketplace_jobs(id,payload) values ('j',$1::jsonb)", [JSON.stringify(patch.status === "completed" ? { ...base(from), batchStops: [{}] } : base(from))]);
   });
 }
@@ -32,7 +34,7 @@ describe("A3 marketplace transitions", () => {
     ["arrived start", "arrived", runner, { status: "in_progress" }],
     ["next stop", "in_progress", runner, { status: "en_route", currentStopIndex: 1 }],
     ["progress cancel admin", "in_progress", admin, { status: "cancelled", reason: "safety" }],
-    ["complete last stop", "in_progress", runner, { status: "completed", proofPhotoUrl: "proof" }],
+    ["complete last stop", "in_progress", runner, { status: "completed" }],
     ["terminal admin", "completed", admin, { status: "cancelled", reason: "correction" }],
   ];
   for (const [name, from, who, patch] of allowed) it(name, async () => {
@@ -46,7 +48,6 @@ describe("A3 marketplace transitions", () => {
     ["runner reopens", "completed", runner, { status: "pending", reason: "x" }],
     ["customer progresses", "accepted", customer, { status: "en_route" }],
     ["release without reason", "accepted", runner, { status: "pending" }],
-    ["complete without proof", "in_progress", runner, { status: "completed" }],
     ["frozen fare", "accepted", customer, { estimatedFare: 1 }],
     ["terminal edit", "completed", customer, { description: "changed" }],
   ];

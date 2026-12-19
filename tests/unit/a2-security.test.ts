@@ -25,9 +25,12 @@ describe("A2 database security", () => {
       await expect(db.query("update public.profiles set documents = $1 where id = $2", [JSON.stringify({ license: "changed" }), runner.id])).rejects.toThrow("not_allowed");
     });
   });
-  it("forces job ownership and removes planted business identity", async () => {
+  it("rejects forged ownership and removes planted business identity through server creation", async () => {
+    const payload = { id: "a2-job", customerEmail: runner.email, customerId: runner.email, businessEmail: "victim@test.local", status: "pending", serviceType: "ride", pickup: { lat: -22.56, lng: 17.08 }, dropoff: { lat: -22.55, lng: 17.08 }, distanceKm: 1.2, estimatedFare: 44.4 };
+    await expect(asUser(db, runner, () => db.query("select public.create_marketplace_job($1::jsonb)", [JSON.stringify({ ...payload, customerEmail: "victim@test.local", customerId: "victim@test.local" })]))).rejects.toThrow("not_allowed");
     await asUser(db, runner, async () => {
-      const result = await db.query<{ payload: Record<string, string> }>("insert into public.marketplace_jobs (id, payload) values ('a2-job', $1) returning payload", [JSON.stringify({ customerEmail: "victim@test.local", customerId: "victim@test.local", businessEmail: "victim@test.local", status: "pending" })]);
+      await db.query("select public.create_marketplace_job($1::jsonb)", [JSON.stringify(payload)]);
+      const result = await db.query<{ payload: Record<string, string> }>("select payload from public.marketplace_jobs where id = 'a2-job'");
       expect(result.rows[0].payload.customerEmail).toBe(runner.email);
       expect(result.rows[0].payload.customerId).toBe(runner.email);
       expect(result.rows[0].payload.businessEmail).toBeUndefined();
