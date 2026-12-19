@@ -1,6 +1,7 @@
 import { File, Paths } from "expo-file-system";
-import { EncodingType, StorageAccessFramework } from "expo-file-system/legacy";
-import { Platform, Share } from "react-native";
+import { Modal, Share, View } from "react-native";
+import { WebView } from "react-native-webview";
+import { ConfirmSheet } from "../ui/feedback/Sheets";
 import { useStore } from "../store";
 import { Body, Button } from "../ui";
 import { ErrorText, useAction } from "../ui/Forms";
@@ -15,9 +16,10 @@ export function BillingDownload({
   reference: string;
 }) {
   const { account } = useStore();
-  const [saved, setSaved] = useState(false);
+  const [uri, setUri] = useState("");
+  const [sharing, setSharing] = useState(false);
   const download = useAction(async () => {
-    setSaved(false);
+    setUri("");
     if (!productApiOrigin || !account.session)
       throw Error("PDF downloads are unavailable on this build.");
     const query = new URLSearchParams({ kind, ref: reference });
@@ -33,24 +35,7 @@ export function BillingDownload({
     const file = new File(Paths.cache, kind + "-" + safe + "-" + Date.now() + ".pdf");
     file.create();
     file.write(new Uint8Array(await result.arrayBuffer()));
-    if (Platform.OS === "android") {
-      const access = await StorageAccessFramework.requestDirectoryPermissionsAsync();
-      if (!access.granted) return;
-      const target = await StorageAccessFramework.createFileAsync(
-        access.directoryUri,
-        kind + "-" + safe,
-        "application/pdf",
-      );
-      await StorageAccessFramework.writeAsStringAsync(target, await file.base64(), {
-        encoding: EncodingType.Base64,
-      });
-      setSaved(true);
-    } else if (Platform.OS === "ios") {
-      await Share.share({
-        url: file.uri,
-        title: kind === "receipt" ? "Lotto Runners receipt" : "Lotto Runners invoice",
-      });
-    }
+    setUri(file.uri);
   }, "Could not download the PDF.");
 
   return (
@@ -61,7 +46,15 @@ export function BillingDownload({
         disabled={download.busy}
         onPress={() => download.run()}
       />
-      {saved && <Body>PDF saved to the chosen folder.</Body>}
+      <Modal visible={Boolean(uri)} onRequestClose={() => setUri("")}>
+        <View style={{ flex: 1, paddingTop: 40 }}>
+          <Body>{kind === "receipt" ? "Receipt" : "Invoice"}</Body>
+          <Button label="Close" variant="secondary" onPress={() => setUri("")} />
+          <Button label="Share" onPress={() => setSharing(true)} />
+          {uri ? <WebView source={{ uri }} originWhitelist={["file://*"]} allowFileAccess /> : null}
+        </View>
+        <ConfirmSheet visible={sharing} title="Share PDF" body="Choose where to share this document." primary={{ label: "Continue", onPress: () => { setSharing(false); void Share.share({ url: uri, title: "Lotto Runners " + kind }); } }} secondary={{ label: "Cancel", onPress: () => setSharing(false) }} onClose={() => setSharing(false)} />
+      </Modal>
       <ErrorText message={download.error} />
     </>
   );

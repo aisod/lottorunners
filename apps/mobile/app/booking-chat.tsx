@@ -1,3 +1,4 @@
+import { locationPermission } from "../src/location";
 import { usePrompt } from "../src/ui/feedback/Prompt";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -145,7 +146,7 @@ function Thread({ jobId, userId }: { jobId: string; userId: string }) {
       body = thread + "/" + userId + "/" + request + ".jpg";
     }
     if (kind === "location") {
-      if (!(await Location.requestForegroundPermissionsAsync()).granted) {
+      if (!await locationPermission()) {
         setPermissionError("Allow location access to share your current location.");
         return;
       }

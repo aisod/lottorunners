@@ -1,3 +1,4 @@
+import { PermissionHost } from "./feedback/PermissionHost";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { STATUS_LABEL, type JobStatus } from "../data";
 import { useCallback, useEffect, useRef, type ComponentProps, type ReactNode } from "react";
@@ -52,6 +53,7 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
         <ScreenScrollContext.Provider value={scrollToView}>{children}</ScreenScrollContext.Provider>
       </ScrollView>
       {footer && <View style={styles.footer}>{footer}</View>}
+      <PermissionHost />
     </KeyboardAvoidingView>
   );
 }
