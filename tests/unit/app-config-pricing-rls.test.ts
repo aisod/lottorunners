@@ -12,12 +12,10 @@ let db: TestDatabase;
 beforeAll(async () => {
   db = await createMigratedDatabase();
   await createAuthUser(db, customer, { roles: "customer" });
-  await db.query("insert into public.app_config (key, value) values ($1, $2), ($3, $4)", [
-    "marketplace_pricing",
-    "test pricing",
-    "private_setting",
-    "private value",
-  ]);
+  await db.query(
+    "insert into public.app_config (key, value) values ($1, $2), ($3, $4) on conflict (key) do update set value = excluded.value",
+    ["marketplace_pricing", "test pricing", "private_setting", "private value"],
+  );
 });
 
 afterAll(async () => db?.close());
