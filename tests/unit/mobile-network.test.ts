@@ -1,9 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-vi.mock("@react-native-community/netinfo", () => ({ default: {} }));
-vi.mock("react-native", () => ({}));
-
-import { isOnline } from "../../apps/mobile/src/network";
+import { isOnline } from "../../apps/mobile/src/network-status";
 
 describe("network status", () => {
   it("requires a connection and no known internet failure", () => {

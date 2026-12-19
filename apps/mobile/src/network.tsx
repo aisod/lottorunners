@@ -1,9 +1,9 @@
 import NetInfo from "@react-native-community/netinfo";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-export function isOnline(connected: boolean | null, reachable: boolean | null): boolean {
-  return connected === true && reachable !== false;
-}
+import { isOnline } from "./network-status";
+
+export { isOnline };
 
 const NetworkContext = createContext({ online: true });
 
