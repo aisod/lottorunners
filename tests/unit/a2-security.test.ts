@@ -38,7 +38,7 @@ describe("A2 database security", () => {
   });
   it("allows a business batch to retain its validated identity", async () => {
     await asUser(db, business, async () => {
-      const result = await db.query<{ payload: Record<string, string> }>("select payload from public.submit_business_batch($1, $2)", ["batch-key-123456", JSON.stringify({ batchStops: [{}] })]);
+      const result = await db.query<{ payload: Record<string, string> }>("select payload from public.submit_business_batch($1, $2)", ["batch-key-123456", JSON.stringify({ serviceType: "ride", pickup: { lat: -22.56, lng: 17.08 }, batchStops: [{ address: "A", coord: { lat: -22.55, lng: 17.08 } }] })]);
       expect(result.rows[0].payload.businessEmail).toBe(business.email);
     });
   });
