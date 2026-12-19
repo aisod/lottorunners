@@ -32,9 +32,10 @@ export default function ResetPassword() {
     <Page title="Set a new password">
       {account.recovering ? (
         <>
-          <Field secureTextEntry label="New password" value={password} onChangeText={setPassword} />
+          <Field secureTextEntry autoComplete="new-password" label="New password" value={password} onChangeText={setPassword} />
           <Field
             secureTextEntry
+            autoComplete="new-password"
             label="Confirm password"
             value={confirm}
             onChangeText={setConfirm}

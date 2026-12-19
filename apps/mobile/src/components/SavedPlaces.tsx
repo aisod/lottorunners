@@ -1,26 +1,21 @@
 import { usePrompt } from "../ui/feedback/Prompt";
-import { Map } from "./Map";
+import { BusinessAddress } from "./BusinessAddress";
 import { useState } from "react";
 import { Page, Field, ErrorText, useAction } from "../ui/Forms";
 import { Button, Card, ListRow } from "../ui";
 import { LoadState } from "../ui/LoadState";
 import { useStore } from "../store";
 import type { SavedPlace } from "../workspace-data";
+type PlaceDraft = { id?: string; name: string; address: string; lat: string; lng: string };
+let placeDraft: PlaceDraft | null = null;
 export function SavedPlaces() {
   const { prompt, promptView } = usePrompt();
-  const { saved, savePlace, deletePlace, stops, home } = useStore();
-  const [form, setForm] = useState<{
-    id?: string;
-    name: string;
-    address: string;
-    lat: string;
-    lng: string;
-  } | null>(null);
-  const [showMap, setShowMap] = useState(false);
+  const { saved, savePlace, deletePlace, stops } = useStore();
+  const [form, updateForm] = useState<PlaceDraft | null>(placeDraft);
+  function setForm(next: PlaceDraft | null) { placeDraft = next; updateForm(next); }
   function edit(p?: SavedPlace) {
     if (busy) return;
     clearError();
-    setShowMap(false);
     const stop = p ?? stops.destination ?? stops.pickup;
     setForm({
       id: p?.id,
@@ -38,7 +33,7 @@ export function SavedPlaces() {
     }
     if (!form) return;
     if (!form.lat.trim() || !form.lng.trim())
-      throw Error("Enter both coordinates or choose a pin on the home map.");
+      throw Error("Choose an address or a pin on the map.");
     await savePlace(
       {
         nickname: form.name,
@@ -68,36 +63,13 @@ export function SavedPlaces() {
       )}
       {form && (
         <Card variant="tinted">
-          {(["name", "address", "lat", "lng"] as const).map((field, i) => (
-            <Field
-              key={field}
-              label={["Label", "Address", "Latitude", "Longitude"][i]}
-              editable={!busy}
-              keyboardType={i > 1 ? "numbers-and-punctuation" : "default"}
-              value={form[field]}
-              onChangeText={(v) => {
-                clearError();
-                setForm({ ...form, [field]: v });
-              }}
-            />
-          ))}
-          <Button
-            variant="subtle"
-            label={showMap ? "Hide map" : "Choose coordinates on map"}
-            disabled={busy}
-            onPress={() => setShowMap(!showMap)}
-          />
-          {showMap && (
-            <Map
-              center={home.point}
-              runners={[]}
-              onPick={(point) => {
-                clearError();
-                setForm({ ...form, lat: String(point.lat), lng: String(point.lng) });
-                setShowMap(false);
-              }}
-            />
-          )}
+          <Field label="Label" value={form.name} editable={!busy} onChangeText={(name) => setForm({ ...form, name })} />
+          <BusinessAddress label="Address" value={form.address}
+            point={form.lat && form.lng ? { lat: Number(form.lat), lng: Number(form.lng) } : undefined}
+            onChange={(address, point) => {
+              clearError();
+              setForm({ ...form, address, lat: point ? String(point.lat) : "", lng: point ? String(point.lng) : "" });
+            }} />
           <ErrorText message={error} />
           <Button label="Save place" disabled={busy} onPress={() => run()} />
           {form.id && (

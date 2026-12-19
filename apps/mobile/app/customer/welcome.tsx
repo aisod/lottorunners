@@ -5,31 +5,32 @@ import { useStore } from "../../src/store";
 import { useAction, Field, ErrorText } from "../../src/ui/Forms";
 import { Button, SectionTitle, Body, Chip } from "../../src/ui";
 import { View } from "react-native";
+import { validateSignup, signupDraft } from "../../src/signup-form";
 import { AccountEntry, EntryLink } from "../../src/components/AccountEntry";
 
 export default function Welcome() {
   const s = useStore();
-  const [role, setRole] = useState<"customer" | "runner" | "business">("customer");
+  const [role, setRole] = useState<"customer" | "runner" | "business">(signupDraft.role);
   const [message, setMessage] = useState("");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState(""),
-    [phone, setPhone] = useState(""),
-    [password, setPassword] = useState(""),
-    [confirm, setConfirm] = useState("");
+  const [name, setName] = useState(signupDraft.name);
+  const [email, setEmail] = useState(signupDraft.email),
+    [phone, setPhone] = useState(signupDraft.phone),
+    [password, setPassword] = useState(signupDraft.password),
+    [confirm, setConfirm] = useState(signupDraft.confirm);
+  Object.assign(signupDraft, { role, name, email, phone, password, confirm });
+  const [submitted, setSubmitted] = useState(false);
+  const errors = submitted ? validateSignup({ role, name, email, phone, password, confirm }) : {};
   const {
     run: submit,
     busy,
     error,
   } = useAction(async () => {
     const mobile = toNamibiaE164(phone);
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error("Enter a valid email address.");
-    if (!mobile) throw new Error("Enter a valid Namibia mobile number.");
-    if (password.length < 8 || password !== confirm)
-      throw new Error("Enter matching passwords of at least eight characters.");
     setMessage("");
-    const signedIn = await s.account.register(email.trim(), password, mobile, role, name);
+    const signedIn = await s.account.register(email.trim(), password, mobile!, role, name);
     setPassword("");
     setConfirm("");
+    Object.assign(signupDraft, { name: "", email: "", phone: "", password: "", confirm: "" });
     if (!signedIn) setMessage("Check your email to confirm your account.");
   }, "Registration failed.");
   return (
@@ -47,6 +48,7 @@ export default function Welcome() {
       </View>
 
       <Field
+        error={errors.name}
         label={role === "business" ? "Company name" : "Full name"}
         autoComplete={role === "business" ? undefined : "name"}
         maxLength={120}
@@ -54,10 +56,8 @@ export default function Welcome() {
         editable={s.account.configured && !busy}
         onChangeText={setName}
       />
-      <ErrorText
-        message={error.startsWith("Enter your") || error.startsWith("Name must") ? error : ""}
-      />
       <Field
+        error={errors.email}
         label="Email address"
         autoComplete="email"
         autoCorrect={false}
@@ -67,8 +67,8 @@ export default function Welcome() {
         editable={s.account.configured && !busy}
         onChangeText={setEmail}
       />
-      <ErrorText message={error.startsWith("Enter a valid email") ? error : ""} />
       <Field
+        error={errors.phone}
         label="Mobile number"
         autoComplete="tel"
         keyboardType="phone-pad"
@@ -76,8 +76,8 @@ export default function Welcome() {
         editable={s.account.configured && !busy}
         onChangeText={setPhone}
       />
-      <ErrorText message={error.startsWith("Enter a valid Namibia") ? error : ""} />
       <Field
+        error={errors.password}
         label="Password"
         secureTextEntry
         value={password}
@@ -85,7 +85,9 @@ export default function Welcome() {
         onChangeText={setPassword}
         autoComplete="new-password"
       />
+      <Body muted>Use at least eight characters for your password.</Body>
       <Field
+        error={errors.confirm}
         label="Confirm password"
         secureTextEntry
         value={confirm}
@@ -93,17 +95,19 @@ export default function Welcome() {
         onChangeText={setConfirm}
         autoComplete="new-password"
       />
-      <ErrorText message={error.startsWith("Enter matching") ? error : ""} />
       {!s.account.configured && (
         <Body muted>Account creation is currently unavailable. Please try again later.</Body>
       )}
-      <ErrorText message={error.startsWith("Enter ") || error.startsWith("Name must") ? "" : error} />
+      <ErrorText message={error} />
       {!!message && <Body>{message}</Body>}
       <Button
         forward
         disabled={busy || !s.account.configured}
         label={busy ? "Creating account…" : "Create account"}
-        onPress={submit}
+        onPress={() => {
+          setSubmitted(true);
+          if (!Object.keys(validateSignup({ role, name, email, phone, password, confirm })).length) void submit();
+        }}
       />
       <EntryLink
         label="Already have an account? Sign in"
