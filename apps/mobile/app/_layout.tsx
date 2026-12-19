@@ -10,11 +10,54 @@ import {
   PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold,
 } from "@expo-google-fonts/plus-jakarta-sans";
-import { Stack, SplashScreen, useGlobalSearchParams, useSegments } from "expo-router";
+import {
+  Stack,
+  SplashScreen,
+  router,
+  useGlobalSearchParams,
+  useSegments,
+  type ErrorBoundaryProps,
+} from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Screen, Body, Button, ListRow } from "../src/ui";
+import { Screen, Body, Button, ListRow, Title } from "../src/ui";
 import { AccountActions } from "../src/components/AccountActions";
 import { StoreProvider, useStore } from "../src/store";
+
+import { reportError } from "../src/report";
+
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    reportError(error, "root boundary");
+  }, [error]);
+  return (
+    <View
+      style={{
+        flex: 1,
+        justifyContent: "center",
+        padding: 24,
+        gap: 16,
+        backgroundColor: "#FFFFFF",
+      }}
+    >
+      <BrandArt name="logo" size={100} />
+      <Title>Something went wrong</Title>
+      <Body>Please try again.</Body>
+      <Button
+        label="Try again"
+        onPress={() => {
+          void retry();
+        }}
+      />
+      <Button
+        label="Go home"
+        variant="secondary"
+        onPress={() => {
+          void retry().then(() => router.replace("/"));
+        }}
+      />
+    </View>
+  );
+}
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 function LaunchScreen() {

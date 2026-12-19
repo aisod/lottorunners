@@ -6,7 +6,7 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 
 import type { MapPoint } from "../data";
 import { colors, fonts } from "../ui/theme";
-import { Body } from "../ui";
+import { Body, Button } from "../ui";
 
 type MapProps = {
   height?: number;
@@ -27,10 +27,10 @@ const nativeMap =
   (Platform.OS === "android" &&
     (Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
       Constants.expoConfig?.extra?.androidMapsEnabled));
-export const canPickOnMap = nativeMap || !process.env.EXPO_PUBLIC_API_URL?.trim();
+export const canPickOnMap = !__DEV__ || nativeMap || !process.env.EXPO_PUBLIC_API_URL?.trim();
 
 export function Map(props: MapProps) {
-  if (!nativeMap) {
+  if (__DEV__ && !nativeMap) {
     // Never put API results on the keyless OpenStreetMap fallback.
     if (!canPickOnMap) {
       return <Body muted>Map unavailable in this build. Use address search or saved places.</Body>;
@@ -42,6 +42,14 @@ export function Map(props: MapProps) {
 
 function NativeMap({ center, runners, destination, focus, onPick, height = 320 }: MapProps) {
   const map = useRef<MapView>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => setFailed(true), 3000);
+    return () => clearTimeout(timer);
+  }, [attempt, ready]);
   const { lat, lng } = focus ?? center;
   function showRoute() {
     if (destination && !focus) {
@@ -57,9 +65,33 @@ function NativeMap({ center, runners, destination, focus, onPick, height = 320 }
     showRoute();
   }, [lat, lng, center.lat, center.lng, destination?.lat, destination?.lng]);
 
+  if (failed)
+    return (
+      <View
+        style={{
+          height,
+          borderRadius: 12,
+          backgroundColor: colors.soft,
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 12,
+        }}
+      >
+        <Body>Map unavailable</Body>
+        <Button
+          label="Retry"
+          onPress={() => {
+            setFailed(false);
+            setReady(false);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      </View>
+    );
   return (
     <View style={{ height, overflow: "hidden", borderRadius: 12 }}>
       <MapView
+        key={attempt}
         ref={map}
         provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
         style={{ flex: 1 }}
@@ -67,7 +99,10 @@ function NativeMap({ center, runners, destination, focus, onPick, height = 320 }
         zoomControlEnabled={!!onPick}
         toolbarEnabled={false}
         accessibilityLabel="Map with pickup and nearby runners"
-        onMapReady={showRoute}
+        onMapReady={() => {
+          setReady(true);
+          showRoute();
+        }}
         onPress={({ nativeEvent }) => {
           const { latitude, longitude } = nativeEvent.coordinate;
           onPick?.({ lat: latitude, lng: longitude });
