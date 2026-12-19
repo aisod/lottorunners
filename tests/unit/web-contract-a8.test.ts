@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { estimateFare } from "@/lib/services";
 import { computeBusinessSpendStats, buildBusinessMonthlySpend } from "@/lib/portal-analytics";
 import type { MarketplaceJob } from "@/lib/jobs-types";

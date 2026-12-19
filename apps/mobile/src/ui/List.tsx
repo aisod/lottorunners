@@ -1,4 +1,4 @@
-﻿import { ActivityIndicator, FlatList, type FlatListProps } from "react-native";
+import { ActivityIndicator, FlatList, type FlatListProps } from "react-native";
 import { Button, EmptyState } from "./index";
 
 type Props<T extends { id: string }> = Omit<FlatListProps<T>, "keyExtractor" | "ListEmptyComponent" | "ListFooterComponent"> & {
