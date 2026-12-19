@@ -88,9 +88,6 @@ export default function BulkRequest() {
       />
       <Title>Dispatch options</Title>
       <Body>Standard dispatch</Body>
-      {["Team assignment", "Express", "Schedule recurring request"].map((label) => (
-        <Body key={label}>{label} · Not available yet</Body>
-      ))}
       <Card>
         <Title>Request summary</Title>
         <Body>Stops entered · {rows.filter((r) => r.address.trim()).length}</Body>

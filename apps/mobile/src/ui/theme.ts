@@ -1,14 +1,16 @@
 export const colors = {
   primary: "#2563EB",
   primaryPressed: "#1D4ED8",
+  chipSelectedText: "#1D4ED8",
+  tileBackground: "#EEF2F7",
   primarySoft: "#DBEAFE",
   ink: "#0F172A",
   body: "#475569",
-  mute: "#94A3B8",
+  mute: "#64748B",
   canvas: "#FFFFFF",
   soft: "#F1F5F9",
   softer: "#F8FAFC",
-  hairline: "#E2E8F0",
+  hairline: "#64748B",
   success: "#16A34A",
   warning: "#F59E0B",
   danger: "#DC2626",
@@ -17,7 +19,7 @@ export const colors = {
   card: "#FFFFFF",
   text: "#0F172A",
   muted: "#475569",
-  border: "#E2E8F0",
+  border: "#64748B",
 };
 export const fonts = {
   regular: "PlusJakartaSans_400Regular",

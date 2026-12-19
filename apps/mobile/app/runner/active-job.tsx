@@ -77,7 +77,6 @@ export default function ActiveJob() {
         runners={s.locationFor(job.id, job.runner, job.acceptedAt ?? job.createdAt)}
       />
       <LoadState state={s.locationState} />
-      <Body muted>Background location · Not available yet</Body>
       <Body muted>
         {s.publishing.message || "Location sharing requires a signed-in runner and an active job."}
       </Body>

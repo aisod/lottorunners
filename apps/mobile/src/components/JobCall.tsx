@@ -2,7 +2,7 @@ import { Linking } from "react-native";
 import { router } from "expo-router";
 import type { Job } from "../data";
 import { useStore } from "../store";
-import { Button, Body } from "../ui";
+import { Button } from "../ui";
 import { ErrorText, useAction } from "../ui/Forms";
 export function JobCall({ job }: { job: Job }) {
   const { account, role, user } = useStore();
@@ -19,7 +19,7 @@ export function JobCall({ job }: { job: Job }) {
   const contact = useAction(async (scheme: "tel:" | "sms:") => {
     await Linking.openURL(scheme + number);
   }, "Could not open the phone app.");
-  if (!recipient) return <Body muted>Contact · Not available yet</Body>;
+  if (!recipient) return null;
   return (
     <>
       <Button

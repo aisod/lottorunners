@@ -61,7 +61,6 @@ function BusinessForm() {
         onChangeText={(v) => edit("company", v)}
       />
       <ErrorText message={error.includes("registered name") ? error : ""} />
-      <Body muted>VAT registration · Not available yet</Body>
       <Title>Billing &amp; contact</Title>
       <Field
         label="Billing email"

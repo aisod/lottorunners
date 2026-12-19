@@ -22,9 +22,7 @@ export function PayoutAccount({
         value={suffix}
         onChangeText={(text) => onChange(digitsOnly(text).slice(0, 4))}
       />
-      <Body muted>
-        This suffix is for reference. Bank verification and payouts · Not available yet.
-      </Body>
+      <Body muted>This suffix is for reference.</Body>
     </Card>
   );
 }

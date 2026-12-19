@@ -60,7 +60,6 @@ export default function BusinessDashboard() {
       {[
         ["Invoicing & payments", "invoicing"],
         ["Runner partners", "team"],
-        ["Permissions", "permissions"],
         ["Business profile", "settings"],
         ["Spending analytics", "spending-analytics"],
       ].map(([label, path]) => (
