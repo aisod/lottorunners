@@ -98,6 +98,8 @@ export function useAccount() {
     }
     let active = true;
     const client = db;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
     setError((previous) => (previous?.kind === "profile" ? null : previous));
     async function load() {
       const { data, error } = await client
@@ -106,6 +108,7 @@ export function useAccount() {
           "email,display_name,phone,roles,primary_role,runner_status,ride_categories,documents",
         )
         .eq("id", uid)
+        .abortSignal(controller.signal)
         .single();
       if (!active) return;
       const roles = ROLES.filter((role) => Array.isArray(data?.roles) && data.roles.includes(role));
@@ -127,6 +130,8 @@ export function useAccount() {
     });
     return () => {
       active = false;
+      clearTimeout(timeout);
+      controller.abort();
     };
   }, [uid, attempt, recovering, storageFailed]);
   // An account removed on the server keeps a valid token until it expires. Ask the auth server

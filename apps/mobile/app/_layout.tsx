@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
 import { BrandArt } from "../src/components/BrandArt";
 import { AccountEntry } from "../src/components/AccountEntry";
 import {
@@ -72,23 +72,56 @@ function LaunchScreen() {
     >
       <BrandArt name="logo" size={168} />
       <Body>We run for you</Body>
+      <ActivityIndicator />
+      <Body>Getting things ready…</Body>
     </View>
   );
 }
-function Navigator() {
+function Navigator({ fontsReady }: { fontsReady: boolean }) {
   const { account, role } = useStore();
+  const [slow, setSlow] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const [launchAttempt, setLaunchAttempt] = useState(0);
+  const splashHidden = useRef(false);
+  useEffect(() => {
+    const slowTimer = setTimeout(() => setSlow(true), 2500);
+    const timeout = setTimeout(() => setTimedOut(true), 10000);
+    return () => {
+      clearTimeout(slowTimer);
+      clearTimeout(timeout);
+    };
+  }, [launchAttempt]);
+  useEffect(() => {
+    if (
+      !splashHidden.current &&
+      fontsReady &&
+      (account.ready || account.failure || slow || timedOut)
+    ) {
+      splashHidden.current = true;
+      void SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsReady, account.ready, account.failure, slow, timedOut]);
   const segments: string[] = useSegments();
   const { code } = useGlobalSearchParams();
   const screen = segments[segments.length - 1];
-  if (account.failure)
+  if (!fontsReady) return null;
+  if (account.failure || (!account.ready && timedOut))
     return (
       <Screen>
-        <Body>{account.failure}</Body>
-        <Button label="Retry" onPress={account.retry} />
+        <Title>Couldn't reach Lotto Runners</Title>
+        <Body>Please check your connection and try again.</Body>
+        <Button
+          label="Retry"
+          onPress={() => {
+            setTimedOut(false);
+            setLaunchAttempt((n) => n + 1);
+            account.retry();
+          }}
+        />
         {account.session && <AccountActions signOutOnly />}
       </Screen>
     );
-  if (!account.ready) return <LaunchScreen />;
+  if (!account.ready) return slow ? <LaunchScreen /> : null;
   const authLink = screen === "reset-password" || (screen === "signin" && typeof code === "string");
   if (account.roleChoices.length && !authLink)
     return (
@@ -137,14 +170,10 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
   });
-  useEffect(() => {
-    if (loaded || error) void SplashScreen.hideAsync().catch(() => {});
-  }, [loaded, error]);
-  if (!loaded && !error) return <LaunchScreen />;
   return (
     <StoreProvider>
       <StatusBar style="dark" />
-      <Navigator />
+      <Navigator fontsReady={!!(loaded || error)} />
     </StoreProvider>
   );
 }

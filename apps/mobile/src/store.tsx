@@ -205,6 +205,7 @@ function useWorkspace(account: Account) {
   const writes = useRef(new Map<string, Promise<boolean>>());
   const busy = useRef(new Set<string>());
   const revision = useRef(0);
+  const lastJobsFetch = useRef(0);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -244,6 +245,7 @@ function useWorkspace(account: Account) {
       if (result.error) throw result.error;
       if (!mounted.current || ticket !== revision.current) return;
       setJobsError("");
+      lastJobsFetch.current = Date.now();
       const fresh = (result.data ?? []) as JobRow[];
       const visible = fresh.flatMap((row) => {
         const job = fromPayload(row);
@@ -272,6 +274,13 @@ function useWorkspace(account: Account) {
     async function refresh() {
       if (active) await loadJobs();
     }
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      void refresh();
+    };
+    const fallback = setTimeout(start, 3000);
     const channel = client
       .channel("mobile-jobs-" + profile.id)
       .on(
@@ -289,15 +298,19 @@ function useWorkspace(account: Account) {
         },
       )
       .subscribe((status) => {
-        if (status === "SUBSCRIBED") void refresh();
+        if (status === "SUBSCRIBED") start();
       });
-    void refresh();
     const timer = setInterval(() => {
       if (AppState.currentState === "active") void refresh();
     }, 30000);
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active" && Date.now() - lastJobsFetch.current > 15000) void refresh();
+    });
     return () => {
       active = false;
+      clearTimeout(fallback);
       clearInterval(timer);
+      appState.remove();
       if (channel) void client.removeChannel(channel);
     };
   }, [profile, loadJobs]);
