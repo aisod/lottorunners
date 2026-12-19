@@ -1,4 +1,4 @@
-import { Image } from "react-native";
+﻿import { Image } from "react-native";
 import type { ServiceType } from "../data";
 
 const illustrations = {
@@ -38,7 +38,7 @@ export function ServiceTileArt({ service }: { service: ServiceType }) {
       source={serviceTiles[service]}
       accessible={false}
       resizeMode="contain"
-      style={{ width: 44, height: 44 }}
+      style={{ width: "100%", height: 95 }}
     />
   );
 }
