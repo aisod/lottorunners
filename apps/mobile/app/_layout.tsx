@@ -15,6 +15,7 @@ import {
   SplashScreen,
   router,
   useGlobalSearchParams,
+  usePathname,
   useSegments,
   type ErrorBoundaryProps,
 } from "expo-router";
@@ -85,6 +86,28 @@ function LaunchScreen() {
 function Navigator({ fontsReady }: { fontsReady: boolean }) {
   const { account, role } = useStore();
   const { online } = useNetwork();
+  const pathname = usePathname();
+  const params = useGlobalSearchParams();
+  const lastRoute = useRef("/");
+  const expiryHandled = useRef(false);
+  if (account.signedIn && !account.sessionEnded) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (typeof value === "string" && !/code|token|password|secret/i.test(key)) query.append(key, value);
+    }
+    lastRoute.current = pathname + (query.toString() ? `?${query.toString()}` : "");
+  }
+  useEffect(() => {
+    if (!account.sessionEnded) { expiryHandled.current = false; return; }
+    if (!account.session && !expiryHandled.current) {
+      expiryHandled.current = true;
+      router.replace("/customer/signin");
+    } else if (account.signedIn && account.profile && expiryHandled.current) {
+      const destination = account.session?.user.id === account.sessionEnded.userId ? lastRoute.current : "/";
+      account.clearSessionEnded();
+      router.replace(destination as never);
+    }
+  }, [account.sessionEnded, account.session, account.signedIn, account.profile]);
   const previousOnline = useRef(online);
   const launchRef = useRef({ account, timedOut: false });
   const [slow, setSlow] = useState(false);

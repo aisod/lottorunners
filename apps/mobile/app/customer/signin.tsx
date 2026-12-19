@@ -12,7 +12,7 @@ export default function SignIn() {
   const { exchangeCode } = account;
   const { code, sb_flow_id } = useLocalSearchParams<{ code?: string; sb_flow_id?: string }>();
   const [confirmedCode, setConfirmedCode] = useState("");
-  const [email, setEmail] = useState(""),
+  const [email, setEmail] = useState(account.sessionEnded?.email ?? ""),
     [password, setPassword] = useState(""),
     [phone, setPhone] = useState(""),
     [sms, setSms] = useState(false),
@@ -121,7 +121,7 @@ export default function SignIn() {
           Sign-in is unavailable right now. You can explore the customer preview below.
         </Body>
       )}
-      <ErrorText message={error || linkError} />
+      <ErrorText message={error || linkError || (account.sessionEnded ? "Your session ended. Sign in again." : "")} />
       <Button
         label={
           busy

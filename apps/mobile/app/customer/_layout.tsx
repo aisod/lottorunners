@@ -23,6 +23,7 @@ export default function CustomerLayout() {
   if (!auth && role !== "customer") return <Redirect href="/" />;
   if (
     account.signedIn &&
+    !account.sessionEnded &&
     auth &&
     screen !== "reset-password" &&
     !(screen === "signin" && typeof code === "string" && code.length > 0) &&
