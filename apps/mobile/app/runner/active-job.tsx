@@ -1,3 +1,4 @@
+import { ConfirmSheet } from "../../src/ui/feedback/Sheets";
 import { usePrompt } from "../../src/ui/feedback/Prompt";
 import { LoadState } from "../../src/ui/LoadState";
 import { StatusPill } from "../../src/ui";
@@ -7,7 +8,7 @@ import { JobCall } from "../../src/components/JobCall";
 import { PhotoPreview } from "../../src/components/PrivatePhoto";
 import { router, useLocalSearchParams } from "expo-router";
 import { useStore } from "../../src/store";
-import { Page, Choice, ErrorText, useAction } from "../../src/ui/Forms";
+import { Page, Choice, ErrorText, useAction, Field } from "../../src/ui/Forms";
 import { Button, Title, Body, Card } from "../../src/ui";
 import { Map } from "../../src/components/Map";
 export default function ActiveJob() {
@@ -19,6 +20,9 @@ export default function ActiveJob() {
       j.runner === s.user.email &&
       (id ? j.id === id : j.status !== "completed" && j.status !== "cancelled"),
   );
+  const [releaseVisible, setReleaseVisible] = useState(false);
+  const [reason, setReason] = useState("");
+  const release = useAction(async () => { if (!reason.trim()) throw new Error("invalid_transition"); if (job) { await s.releaseJob(job.id, reason); setReleaseVisible(false); router.dismissTo("/"); } }, "Could not release job.");
   const [preview, setPreview] = useState(false);
   const actionState = useAction(async () => {
     if (!job || !(await s.advanceJob(job.id, job.status)))
@@ -52,6 +56,7 @@ export default function ActiveJob() {
   return (
     <Page title="Active job">
       {promptView}
+      <ConfirmSheet visible={releaseVisible} title="Release job?" body="Give a reason for releasing this job." onClose={() => setReleaseVisible(false)} primary={{ label: release.busy ? "Releasing?" : "Release job", destructive: true, onPress: () => { if (!release.busy) void release.run(); } }} secondary={{ label: "Keep job", onPress: () => setReleaseVisible(false) }}><Field label="Reason" value={reason} onChangeText={setReason} /><ErrorText message={release.error} /></ConfirmSheet>
       <Body muted>
         Step {["accepted", "en_route", "arrived", "in_progress"].indexOf(job.status) + 1} of 4
       </Body>
@@ -111,6 +116,7 @@ export default function ActiveJob() {
           <PhotoPreview key={path} path={path} label={"Cargo photo " + (index + 1)} assignedCargo />
         ))}
       <JobCall job={job} />
+      {(job.status === "accepted" || job.status === "en_route") && <Button variant="secondary" label="Release job" onPress={() => setReleaseVisible(true)} />}
       <ErrorText message={actionState.error} />
       <Button
         label={actionState.busy ? "Updating…" : action}

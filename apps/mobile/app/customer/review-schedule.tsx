@@ -10,6 +10,9 @@ import { scheduleDates, scheduleTimes } from "../../src/schedule-options";
 import { ScrollView } from "react-native";
 import { Button, SectionTitle, Body, Card } from "../../src/ui";
 import { RouteStops } from "../../src/components/RouteStops";
+import { FareChanged } from "../../src/booking-submit";
+import { toUserMessage } from "../../src/errors";
+import { ConfirmSheet } from "../../src/ui/feedback/Sheets";
 import { useBookingQuote } from "../../src/quote";
 export default function ReviewSchedule() {
   const s = useStore();
@@ -34,6 +37,8 @@ export default function ReviewSchedule() {
   );
   const [error, setError] = useState("");
   const busy = useRef(false);
+  const bookingId = useRef("job-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+  const [serverFare, setServerFare] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [editingRoute, setEditingRoute] = useState(false);
   const service = s.selectedService;
@@ -48,7 +53,7 @@ export default function ReviewSchedule() {
         : service === "errand"
           ? s.errand.label
           : d.packageSize;
-  async function confirm() {
+  async function confirm(confirmedFare?: number) {
     if (busy.current) return;
     if (!service) return setError("Select a service to continue.");
     if (!s.stops.pickup || !s.stops.destination)
@@ -92,7 +97,7 @@ export default function ReviewSchedule() {
     setSaving(true);
     setError("");
     try {
-      const id = s.bookJob({
+      const id = await s.bookJob({
         service,
         from: s.stops.pickup.label,
         to: s.stops.destination.label,
@@ -104,15 +109,15 @@ export default function ReviewSchedule() {
         etaMin: Math.max(2, Math.round(s.eta[service] + q.distance * 1.6)),
         customer: s.user.email,
         scheduledAt: later ? at.getTime() : undefined,
-      });
-      if (!(await s.waitForBooking(id))) throw new Error("Booking could not be saved");
+      }, bookingId.current, confirmedFare);
       s.updateDetails(EMPTY_DETAILS);
       navigation.reset({
         index: 0,
         routes: [{ name: later ? "scheduled-booking" : "matching-runner", params: { id } }],
       });
-    } catch {
-      setError("Could not save your booking. Try again.");
+    } catch (error) {
+      if (error instanceof FareChanged) setServerFare(error.fare);
+      else setError(toUserMessage(error));
     } finally {
       busy.current = false;
       setSaving(false);
@@ -139,12 +144,13 @@ export default function ReviewSchedule() {
             amount={q.hasRoute ? q.total : q.base}
             disabled={saving || !q.hasRoute}
             caption={q.hasRoute ? "Estimated fare" : "Starting fare"}
-            label={saving ? "Saving booking…" : later ? "Schedule booking" : "Request runner"}
-            onPress={confirm}
+            label={saving ? "Saving booking…" : error ? "Try again" : later ? "Schedule booking" : "Request runner"}
+            onPress={() => void confirm()}
           />
         </>
       }
     >
+      <ConfirmSheet visible={serverFare !== null} title="Fare changed" body={"The server fare is N$" + (serverFare ?? 0).toFixed(2) + ". Confirm to continue."} onClose={() => setServerFare(null)} primary={{ label: "Confirm fare", onPress: () => { const fare = serverFare; setServerFare(null); if (fare !== null) void confirm(fare); } }} secondary={{ label: "Cancel", onPress: () => setServerFare(null) }} />
       <Card>
         <SectionTitle>{variant}</SectionTitle>
         {service === "truck" &&

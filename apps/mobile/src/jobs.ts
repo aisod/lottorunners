@@ -146,6 +146,7 @@ export function newPayload(job: Job, user: User, role: Role) {
             : undefined,
     cargoPhotos: job.service === "truck" ? job.details?.cargoPhotos : undefined,
     helpers: job.service === "truck" ? job.details?.helpers : undefined,
+    extraHelpers: job.service === "truck" ? job.details?.helpers : undefined,
     estimatedFare: job.fareNad,
     pickupAddress: job.from,
     pickup: job.stops?.pickup?.point,

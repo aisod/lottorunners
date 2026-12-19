@@ -63,7 +63,7 @@ export default function RunnerDashboard() {
         <Choice
           label={s.services[next.service].label}
           detail={
-            next.from + " → " + next.to + " · N$ " + netFare(next, s.platformFeePercent).toFixed(2)
+            "Estimated pay N$ " + next.fareNad.toFixed(2) + (next.scheduledAt ? " ? " + new Date(next.scheduledAt).toLocaleString() : " ? Now")
           }
           onPress={() =>
             router.push({ pathname: "/runner/incoming-job-alert", params: { id: next.id } })

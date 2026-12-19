@@ -24,8 +24,8 @@ function SheetAction({ action, secondary = false }: { action: Action; secondary?
   return <Pressable accessibilityRole="button" onPress={action.onPress} style={[styles.action, secondary ? styles.secondary : { backgroundColor: action.destructive ? colors.danger : colors.primary }]}><Text style={[styles.actionText, secondary && { color: colors.ink }]}>{action.label}</Text></Pressable>;
 }
 
-export function ConfirmSheet({ visible, title, body, primary, secondary, onClose }: { visible: boolean; title: string; body: string; primary: Action; secondary: Action; onClose: () => void }) {
-  return <Sheet visible={visible} title={title} onClose={onClose}><Text style={styles.body}>{body}</Text><View style={styles.actions}><SheetAction action={primary} /><SheetAction action={secondary} secondary /></View></Sheet>;
+export function ConfirmSheet({ visible, title, body, primary, secondary, onClose, children }: { visible: boolean; title: string; body: string; children?: ReactNode; primary: Action; secondary: Action; onClose: () => void }) {
+  return <Sheet visible={visible} title={title} onClose={onClose}><Text style={styles.body}>{body}</Text>{children}<View style={styles.actions}><SheetAction action={primary} /><SheetAction action={secondary} secondary /></View></Sheet>;
 }
 
 export function ActionSheet({ visible, title, actions, onClose }: { visible: boolean; title: string; actions: Action[]; onClose: () => void }) {

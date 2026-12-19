@@ -7,6 +7,8 @@ import { Screen, Body } from "./index";
 import { JourneyBanner } from "./JourneyBanner";
 import { colors, fonts } from "./theme";
 import { toUserMessage } from "../errors";
+import { useNetwork } from "../network";
+import { offlineActionMessage } from "../network-status";
 
 export function Page({
   title,
@@ -176,11 +178,17 @@ export function useAction<A extends unknown[]>(
   fn: (...args: A) => Promise<void>,
   _fallback: string,
 ) {
+  const { online } = useNetwork();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
   async function run(...args: A) {
     if (lock.current) return;
+    const offline = offlineActionMessage(online);
+    if (offline) {
+      setError(offline);
+      return;
+    }
     lock.current = true;
     setBusy(true);
     setError("");

@@ -70,7 +70,7 @@ export default function TrackingRunner() {
         <Title>{job.runnerName ?? job.runner ?? "Assigned runner"}</Title>
         <Body>Plate · {job.vehiclePlate || "Unavailable"}</Body>
         <JobCall job={job} />
-        {job.status === "accepted" && <CancelBooking id={job.id} destination={job.to} />}
+        {["accepted", "en_route", "arrived"].includes(job.status) && <CancelBooking id={job.id} destination={job.to} />}
         <Button
           label="SOS · emergency help"
           variant="danger"

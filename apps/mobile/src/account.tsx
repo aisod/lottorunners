@@ -46,6 +46,9 @@ export function useAccount() {
   const [profileAttempt, setProfileAttempt] = useState(0);
   const [mockSignedIn, setMockSignedIn] = useState(false);
   const [recovering, setRecovering] = useState(false);
+  const [sessionEnded, setSessionEnded] = useState<{ email: string; userId: string } | null>(null);
+  const previousSession = useRef<Session | null>(null);
+  const intentionalSignOut = useRef(false);
   const storageFailed = error?.kind === "storage";
   const pendingRecoveryOwner = useRef("");
   const uid = session?.user.id;
@@ -58,6 +61,10 @@ export function useAccount() {
     const recoveryKey = storageKey + "-recovery-user";
     const auth = client.auth.onAuthStateChange(async (event, next) => {
       if (!active) return;
+      if (event === "SIGNED_OUT" && previousSession.current && !intentionalSignOut.current) {
+        setSessionEnded({ email: previousSession.current.user.email ?? "", userId: previousSession.current.user.id });
+      }
+      previousSession.current = next;
       if (!next || event === "SIGNED_OUT") setSelection(null);
       try {
         if (event === "PASSWORD_RECOVERY" && next) pendingRecoveryOwner.current = next.user.id;
@@ -166,7 +173,11 @@ export function useAccount() {
     let active = true;
     async function check() {
       const { error } = await client.auth.getUser();
-      if (active && isAccountGone(error)) await client.auth.signOut({ scope: "local" });
+      if (active && isAccountGone(error)) {
+        intentionalSignOut.current = true;
+        try { await client.auth.signOut({ scope: "local" }); }
+        finally { intentionalSignOut.current = false; }
+      }
     }
     const timer = setInterval(() => void check().catch(() => undefined), 60000);
     return () => {
@@ -217,6 +228,8 @@ export function useAccount() {
   return useMemo(
     () => ({
       session,
+      sessionEnded,
+      clearSessionEnded: () => setSessionEnded(null),
       profile: workspaceProfile,
       updateRunnerProfile: (
         id: string,
@@ -290,7 +303,8 @@ export function useAccount() {
         const auth = authClient();
         const { error } = await auth.updateUser({ password });
         if (error) throw error;
-        const result = await auth.signOut({ scope: "local" });
+        intentionalSignOut.current = true;
+        const result = await auth.signOut({ scope: "local" }).finally(() => { intentionalSignOut.current = false; });
         if (result.error) throw result.error;
         exchange.current = null;
       },
@@ -302,7 +316,9 @@ export function useAccount() {
       signOut: async () => {
         setChallenge(null);
         if (db) {
-          const { error } = await db.auth.signOut({ scope: "local" });
+          intentionalSignOut.current = true;
+          setSessionEnded(null);
+          const { error } = await db.auth.signOut({ scope: "local" }).finally(() => { intentionalSignOut.current = false; });
           if (error) throw error;
           exchange.current = null;
         } else setMockSignedIn(false);
@@ -310,6 +326,7 @@ export function useAccount() {
     }),
     [
       session,
+      sessionEnded,
       current,
       workspaceProfile,
       beginPhone,

@@ -36,3 +36,11 @@ export function toUserMessage(error: unknown): string {
     return "Too many attempts. Try again later.";
   return "Something went wrong. Try again.";
 }
+
+export function acceptErrorMessage(error: unknown, scheduledAt?: number): string {
+  const record = error && typeof error === "object" ? error as Record<string, unknown> : {};
+  const text = `${record.code ?? ""} ${record.message ?? ""}`.toLowerCase();
+  if (text.includes("job_not_yet_available")) return scheduledAt ? `Not available yet: scheduled for ${new Date(scheduledAt).toLocaleString()}.` : "This job is not available yet.";
+  if (text.includes("job_taken") || text.includes("job_not_pending")) return "Another runner took this job.";
+  return toUserMessage(error);
+}

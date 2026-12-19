@@ -15,6 +15,7 @@ import {
   SplashScreen,
   router,
   useGlobalSearchParams,
+  usePathname,
   useSegments,
   type ErrorBoundaryProps,
 } from "expo-router";
@@ -26,7 +27,9 @@ import { StoreProvider, useStore } from "../src/store";
 import { reportError } from "../src/report";
 import { NetworkProvider, useNetwork } from "../src/network";
 import { OfflineBanner } from "../src/ui/OfflineBanner";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { ToastProvider } from "../src/ui/feedback/Toast";
+import { PermissionHost } from "../src/ui/feedback/PermissionHost";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
@@ -83,6 +86,28 @@ function LaunchScreen() {
 function Navigator({ fontsReady }: { fontsReady: boolean }) {
   const { account, role } = useStore();
   const { online } = useNetwork();
+  const pathname = usePathname();
+  const params = useGlobalSearchParams();
+  const lastRoute = useRef("/");
+  const expiryHandled = useRef(false);
+  if (account.signedIn && !account.sessionEnded) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (typeof value === "string" && !/code|token|password|secret/i.test(key)) query.append(key, value);
+    }
+    lastRoute.current = pathname + (query.toString() ? `?${query.toString()}` : "");
+  }
+  useEffect(() => {
+    if (!account.sessionEnded) { expiryHandled.current = false; return; }
+    if (!account.session && !expiryHandled.current) {
+      expiryHandled.current = true;
+      router.replace("/customer/signin");
+    } else if (account.signedIn && account.profile && expiryHandled.current) {
+      const destination = account.session?.user.id === account.sessionEnded.userId ? lastRoute.current : "/";
+      account.clearSessionEnded();
+      router.replace(destination as never);
+    }
+  }, [account.sessionEnded, account.session, account.signedIn, account.profile]);
   const previousOnline = useRef(online);
   const launchRef = useRef({ account, timedOut: false });
   const [slow, setSlow] = useState(false);
@@ -187,14 +212,19 @@ export default function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
   return (
-    <NetworkProvider>
+    <SafeAreaProvider>
+      <ToastProvider>
+        <NetworkProvider>
       <StoreProvider>
         <StatusBar style="dark" />
         <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
           <OfflineBanner />
           <Navigator fontsReady={!!(loaded || error)} />
+          <PermissionHost />
         </SafeAreaView>
       </StoreProvider>
-    </NetworkProvider>
+        </NetworkProvider>
+      </ToastProvider>
+    </SafeAreaProvider>
   );
 }
