@@ -1,8 +1,9 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { ErrorText, useAction } from "../ui/Forms";
 import { ScreenScrollContext } from "../ui/scroll-context";
 import { LoadState } from "../ui/LoadState";
 import { useContext, useEffect, useRef, useState } from "react";
-import { Keyboard, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { MapPoint, Stop, Stops } from "../data";
 import { MapAddressPrompt } from "./MapAddressPrompt";
 import { canPickOnMap, Map } from "./Map";
@@ -167,36 +168,52 @@ export function RouteStops({
               <Text style={styles.caption}>
                 {key === "pickup" ? pickupLabel : destinationLabel}
               </Text>
-              <TextInput
-                maxLength={200}
-                accessibilityLabel={key === "pickup" ? pickupLabel : destinationLabel}
-                style={styles.input}
-                placeholderTextColor={colors.body}
-                underlineColorAndroid="transparent"
-                placeholder={key === "pickup" ? "Where from?" : "Where to?"}
-                value={active === key ? query : (stops[key]?.label ?? "")}
-                onFocus={() => {
-                  onFocusStop?.(key);
-                  setActive(key);
-                  setShowMap(false);
-                  setQuery(stops[key]?.label ?? "");
-                }}
-                selectTextOnFocus
-                onChangeText={(text) => {
-                  setQuery(text);
-                  onChange({ ...stops, [key]: null });
-                }}
-              />
+              <View style={styles.inputRow}>
+                <TextInput
+                  maxLength={200}
+                  accessibilityLabel={key === "pickup" ? pickupLabel : destinationLabel}
+                  style={styles.input}
+                  placeholderTextColor={colors.body}
+                  underlineColorAndroid="transparent"
+                  placeholder={key === "pickup" ? "Where from?" : "Where to?"}
+                  value={active === key ? query : (stops[key]?.label ?? "")}
+                  onFocus={() => {
+                    onFocusStop?.(key);
+                    setActive(key);
+                    setShowMap(false);
+                    setQuery(stops[key]?.label ?? "");
+                  }}
+                  selectTextOnFocus
+                  onChangeText={(text) => {
+                    setQuery(text);
+                    onChange({ ...stops, [key]: null });
+                  }}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    key === "pickup" ? "Use current location for pickup" : "Clear destination"
+                  }
+                  disabled={key === "pickup" && gps.busy}
+                  onPress={() => {
+                    if (key === "pickup") gps.run();
+                    else {
+                      onChange({ ...stops, destination: null });
+                      if (active === "destination") setQuery("");
+                    }
+                  }}
+                >
+                  <Ionicons
+                    name={key === "pickup" ? "locate-outline" : "close"}
+                    size={22}
+                    color={colors.body}
+                  />
+                </Pressable>
+              </View>
             </View>
           ))}
         </View>
       </View>
-      <Button
-        variant="subtle"
-        disabled={gps.busy}
-        label={gps.busy ? "Finding pickup…" : "Use current location for pickup"}
-        onPress={gps.run}
-      />
       <ErrorText message={gps.error} />
       {active && (
         <View ref={results} style={styles.group}>
@@ -274,7 +291,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     backgroundColor: colors.softer,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: 16,
   },
   rail: { width: 12, marginRight: 12, alignItems: "center", paddingVertical: 22 },
   pickup: { width: 10, height: 10, borderRadius: 5, borderWidth: 3, borderColor: colors.primary },
@@ -284,8 +301,9 @@ const styles = StyleSheet.create({
   stop: { paddingTop: 8, minHeight: 54, justifyContent: "center" },
   divider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.hairline },
   caption: { color: colors.body, fontFamily: fonts.medium, fontSize: 12 },
+  inputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   input: {
-    flexGrow: 1,
+    flex: 1,
     padding: 0,
     paddingBottom: 6,
     fontFamily: fonts.semibold,

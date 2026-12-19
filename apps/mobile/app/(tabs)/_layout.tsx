@@ -1,4 +1,4 @@
-import { ScreenData } from "../../src/components/ScreenData";
+﻿import { ScreenData } from "../../src/components/ScreenData";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
 import type { ComponentProps } from "react";
@@ -10,9 +10,9 @@ import { useStore } from "../../src/store";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
-const icon = (name: IconName) =>
-  function TabIcon({ color, size }: { color: string; size: number }) {
-    return <Ionicons name={name} color={color} size={size} />;
+const icon = (name: IconName, outline: IconName) =>
+  function TabIcon({ color, size, focused }: { color: string; size: number; focused: boolean }) {
+    return <Ionicons name={focused ? name : outline} color={color} size={size} />;
   };
 
 export default function TabsLayout() {
@@ -39,26 +39,34 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: role === "customer" ? "Home" : "Dashboard",
-          tabBarIcon: icon("home"),
+          tabBarIcon: icon("home", "home-outline"),
           headerShown: role !== "customer",
         }}
       />
       <Tabs.Screen
         name="activity"
-        options={{ title: "Activity", tabBarIcon: icon("list"), headerShown: role !== "customer" }}
+        options={{
+          title: "Activity",
+          tabBarIcon: icon("list", "list-outline"),
+          headerShown: role !== "customer",
+        }}
       />
       <Tabs.Screen
         name="wallet"
         options={{
           title: role === "runner" ? "Earnings" : role === "business" ? "Invoices" : "Wallet",
-          tabBarIcon: icon("wallet"),
+          tabBarIcon: icon("wallet", "wallet-outline"),
           href: role === "admin" ? null : "/wallet",
           headerShown: false,
         }}
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: "Profile", tabBarIcon: icon("person"), headerShown: role !== "customer" }}
+        options={{
+          title: "Profile",
+          tabBarIcon: icon("person", "person-outline"),
+          headerShown: role !== "customer",
+        }}
       />
     </Tabs>
   );
