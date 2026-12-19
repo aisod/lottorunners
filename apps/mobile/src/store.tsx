@@ -1,3 +1,4 @@
+import { useNetwork } from "./network";
 import { useRunnerEvidence, documentSlots, evidencePath } from "./private-images";
 import { currentPickup, useRunnerLocation } from "./location";
 import { WINDHOEK } from "./data";
@@ -125,6 +126,9 @@ function Workspace({ account, children }: { account: Account; children: ReactNod
 }
 function useWorkspace(account: Account) {
   const profile = account.profile;
+  const { online: networkOnline } = useNetwork();
+  const previousOnline = useRef(networkOnline);
+  const reconnectActions = useRef({ refreshProfile: account.refreshProfile, loadJobs: () => {} });
   const { id } = useGlobalSearchParams<{ id?: string }>();
   const openJobId = useRef<string | undefined>(undefined);
   openJobId.current = typeof id === "string" ? id : undefined;
@@ -267,6 +271,17 @@ function useWorkspace(account: Account) {
       if (mounted.current && ticket === revision.current) setLoadingJobs(false);
     }
   }, [profile]);
+  reconnectActions.current = { refreshProfile: account.refreshProfile, loadJobs };
+  useEffect(() => {
+    const reconnected = !previousOnline.current && networkOnline;
+    previousOnline.current = networkOnline;
+    if (!reconnected) return;
+    const timer = setTimeout(() => {
+      reconnectActions.current.refreshProfile();
+      void reconnectActions.current.loadJobs();
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [networkOnline]);
   useEffect(() => {
     if (!db || !profile) return;
     let active = true;

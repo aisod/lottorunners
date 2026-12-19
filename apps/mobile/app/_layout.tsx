@@ -24,7 +24,7 @@ import { AccountActions } from "../src/components/AccountActions";
 import { StoreProvider, useStore } from "../src/store";
 
 import { reportError } from "../src/report";
-import { NetworkProvider } from "../src/network";
+import { NetworkProvider, useNetwork } from "../src/network";
 import { OfflineBanner } from "../src/ui/OfflineBanner";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -82,10 +82,23 @@ function LaunchScreen() {
 }
 function Navigator({ fontsReady }: { fontsReady: boolean }) {
   const { account, role } = useStore();
+  const { online } = useNetwork();
+  const previousOnline = useRef(online);
+  const launchRef = useRef({ account, timedOut: false });
   const [slow, setSlow] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   const [launchAttempt, setLaunchAttempt] = useState(0);
   const splashHidden = useRef(false);
+  launchRef.current = { account, timedOut };
+  useEffect(() => {
+    const reconnected = !previousOnline.current && online;
+    previousOnline.current = online;
+    if (reconnected && (launchRef.current.account.failure || launchRef.current.timedOut)) {
+      setTimedOut(false);
+      setLaunchAttempt((n) => n + 1);
+      launchRef.current.account.retry();
+    }
+  }, [online]);
   useEffect(() => {
     const slowTimer = setTimeout(() => setSlow(true), 2500);
     const timeout = setTimeout(() => setTimedOut(true), 10000);
@@ -111,7 +124,7 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
   if (account.failure || (!account.ready && timedOut))
     return (
       <Screen>
-        <Title>Couldn't reach Lotto Runners</Title>
+        <Title>{online ? "Couldn't reach Lotto Runners" : "You're offline"}</Title>
         <Body>Please check your connection and try again.</Body>
         <Button
           label="Retry"

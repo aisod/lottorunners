@@ -42,11 +42,14 @@ export function useAccount() {
       : null,
   );
   const [attempt, setAttempt] = useState(0);
+  const [profileAttempt, setProfileAttempt] = useState(0);
   const [mockSignedIn, setMockSignedIn] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const storageFailed = error?.kind === "storage";
   const pendingRecoveryOwner = useRef("");
   const uid = session?.user.id;
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
   useEffect(() => {
     if (!db) return;
     const client = db;
@@ -91,8 +94,8 @@ export function useAccount() {
     };
   }, [attempt]);
   useEffect(() => {
-    setProfile(null);
     if (!db || !uid || recovering || storageFailed) {
+      setProfile(null);
       setError((previous) => (previous?.kind === "profile" ? null : previous));
       return;
     }
@@ -120,20 +123,22 @@ export function useAccount() {
         roles.find((role) => role === data?.primary_role) ??
         fallbackOrder.find((role) => roles.includes(role));
       if (error || !primary || !data || typeof data.email !== "string" || !data.email.trim()) {
-        setError({ kind: "profile", message: "Unable to load your account role." });
+        if (profileRef.current?.id !== uid)
+          setError({ kind: "profile", message: "Unable to load your account role." });
         return;
       }
       setProfile({ ...data, id: uid, roles, primary_role: primary } as AccountProfile);
     }
     void load().catch(() => {
-      if (active) setError({ kind: "profile", message: "Unable to load your account." });
+      if (active && profileRef.current?.id !== uid)
+        setError({ kind: "profile", message: "Unable to load your account." });
     });
     return () => {
       active = false;
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [uid, attempt, recovering, storageFailed]);
+  }, [uid, attempt, profileAttempt, recovering, storageFailed]);
   // An account removed on the server keeps a valid token until it expires. Ask the auth server
   // periodically and sign this device out as soon as it says the account is gone.
   useEffect(() => {
@@ -210,6 +215,7 @@ export function useAccount() {
       ready: ready && (!uid || !!current || recovering || !!error),
       failure: error?.message ?? "",
       retry: () => setAttempt((n) => n + 1),
+      refreshProfile: () => setProfileAttempt((n) => n + 1),
       beginPhone,
       phoneType: challenge?.type,
       linkPhone: async (phone: string) => {
