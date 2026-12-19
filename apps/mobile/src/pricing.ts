@@ -2,6 +2,23 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { db } from "./supabase";
 import { TRUCKS, type ServiceType } from "./data";
 import { BUSINESS_RATES } from "./mock";
+export function useOnlinePaymentsEnabled(userId: string | undefined) {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    setEnabled(false);
+    if (!db || !userId) return;
+    let active = true;
+    void db.from("app_config").select("value").eq("key", "marketplace_pricing").single().then(({ data, error }) => {
+      if (!active || error || !data) return;
+      try {
+        const config = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+        setEnabled(config?.onlinePaymentsEnabled === true);
+      } catch { setEnabled(false); }
+    });
+    return () => { active = false; };
+  }, [userId]);
+  return enabled;
+}
 const services: ServiceType[] = ["errand", "ride", "truck", "delivery"];
 const nonnegative = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n >= 0;
 export function usePricing(

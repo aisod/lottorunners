@@ -16,19 +16,19 @@ export async function loadSettledRunnerEarnings(client: RpcClient) {
     throw new Error("Settled earnings unavailable.");
   }
   const summary = summaryResult.data[0] as Record<string, unknown>;
-  const value = (input: unknown) => {
+  const value = (input: unknown, signed = false) => {
     const number = Number(input);
-    if (input == null || !Number.isFinite(number) || number < 0)
+    if (input == null || !Number.isFinite(number) || (!signed && number < 0))
       throw new Error("Settled earnings unavailable.");
     return number;
   };
-  const total = value(summary.total_nad);
+  const total = value(summary.total_nad, true);
   const jobs = value(summary.settled_jobs);
   return {
     summary: {
-      today: value(summary.today_nad),
-      week: value(summary.week_nad),
-      month: value(summary.month_nad),
+      today: value(summary.today_nad, true),
+      week: value(summary.week_nad, true),
+      month: value(summary.month_nad, true),
       total,
       average: jobs ? total / jobs : 0,
     },
@@ -37,10 +37,14 @@ export async function loadSettledRunnerEarnings(client: RpcClient) {
         throw new Error("Settled earnings unavailable.");
       return {
         jobId: raw.job_id,
-        gross: value(raw.gross_nad),
-        net: value(raw.runner_nad),
+        gross: value(raw.gross_nad, true),
+        net: value(raw.runner_nad, true),
         verifiedAt: raw.verified_at,
       };
     }),
   };
+}
+
+export function formatSettledEarnings(amount: number) {
+  return amount < 0 ? `N$ \u2212${Math.abs(amount).toFixed(2)} owed` : `N$ ${amount.toFixed(2)}`;
 }

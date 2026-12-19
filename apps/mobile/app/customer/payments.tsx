@@ -1,3 +1,4 @@
+import { useOnlinePaymentsEnabled } from "../../src/pricing";
 import { useRef, useState } from "react";
 import { Modal } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -26,9 +27,10 @@ const labels = {
 
 export default function Payments() {
   const s = useStore();
+  const onlinePaymentsEnabled = useOnlinePaymentsEnabled(s.user.email);
   const mine = s.jobs.filter((j) => j.customer === s.user.email && j.status !== "cancelled");
   const session = s.account.session;
-  const client = origin && session ? paymentClient(origin, session.access_token) : null;
+  const client = onlinePaymentsEnabled && origin && session ? paymentClient(origin, session.access_token) : null;
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);

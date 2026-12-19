@@ -1,3 +1,4 @@
+import { useOnlinePaymentsEnabled } from "../../src/pricing";
 import { usePrompt } from "../../src/ui/feedback/Prompt";
 import { useState } from "react";
 import { ProductCheckout, windhoekTime } from "../../src/components/ProductCheckout";
@@ -26,6 +27,7 @@ async function loadEntitlements(client: NonNullable<typeof db>): Promise<Entitle
 export default function Packages() {
   const { prompt, promptView } = usePrompt();
   const s = useStore();
+  const onlinePaymentsEnabled = useOnlinePaymentsEnabled(s.user.email);
   const benefits = useResource(s.account.profile, loadEntitlements, () => []);
   const [member, setMember] = useState("");
   const [expanded, setExpanded] = useState("");
@@ -45,6 +47,7 @@ export default function Packages() {
     setMember("");
     prompt("Package member added");
   }, "Could not add this member.");
+  if (!onlinePaymentsEnabled) return <Page title="Subscription packages"><Body>Packages are unavailable.</Body></Page>;
   return (
     <Page title="Subscription packages">
       {promptView}
