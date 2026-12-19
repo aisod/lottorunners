@@ -97,6 +97,10 @@ export default function ActiveJob() {
         <Body>
           Stop {stop} of {total} · {drop}
         </Body>
+        {!!job.details?.instructions && <Body>Instructions ? {job.details.instructions}</Body>}
+        {!!job.details?.task && job.details.task !== job.details.instructions && <Body>Items / task ? {job.details.task}</Body>}
+        {!!job.details?.movingNotes && job.details.movingNotes !== job.details.instructions && <Body>Notes ? {job.details.movingNotes}</Body>}
+        {!!job.details?.storePreference && <Body>Store ? {job.details.storePreference}</Body>}
         {!!job.stopNotes?.[stop - 1] && <Body>{job.stopNotes[stop - 1]}</Body>}
       </Card>
       {s.role === "runner" &&

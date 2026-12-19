@@ -41,7 +41,7 @@ export function FareBar({
   onPress: () => void;
 }) {
   const { width, fontScale } = useWindowDimensions();
-  const horizontal = width >= 360 && fontScale <= 1.2;
+  const horizontal = width > 360 && fontScale <= 1.2;
   return (
     <View
       style={{
@@ -65,20 +65,25 @@ export function FareCard({
   total,
   distance,
   distanceFee,
+  minimumApplied,
+  extra,
 }: {
   base: number;
   total: number;
   distance: number;
   distanceFee: number;
+  minimumApplied: boolean;
+  extra: number;
 }) {
   return (
     <Card variant="tinted">
       <SectionTitle>Fare breakdown</SectionTitle>
       <ListRow title="Base fare" value={money(base)} />
-      <ListRow
+      {minimumApplied ? <ListRow title="Minimum fare" value={money(total)} /> : <ListRow
         title={"Distance · " + distance.toFixed(1) + " km"}
         value={money(distanceFee)}
-      />
+      />}
+      {!minimumApplied && extra > 0 && <ListRow title="Additional charge" value={money(extra)} />}
       <ListRow title="Total" value={money(total)} />
     </Card>
   );
