@@ -24,6 +24,9 @@ import { AccountActions } from "../src/components/AccountActions";
 import { StoreProvider, useStore } from "../src/store";
 
 import { reportError } from "../src/report";
+import { NetworkProvider } from "../src/network";
+import { OfflineBanner } from "../src/ui/OfflineBanner";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
@@ -171,9 +174,14 @@ export default function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
   return (
-    <StoreProvider>
-      <StatusBar style="dark" />
-      <Navigator fontsReady={!!(loaded || error)} />
-    </StoreProvider>
+    <NetworkProvider>
+      <StoreProvider>
+        <StatusBar style="dark" />
+        <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+          <OfflineBanner />
+          <Navigator fontsReady={!!(loaded || error)} />
+        </SafeAreaView>
+      </StoreProvider>
+    </NetworkProvider>
   );
 }
