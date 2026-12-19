@@ -72,3 +72,15 @@ export function readFileAsDataUrl(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+/** Resolve stored uploads URLs without saving short-lived signed URLs. */
+export async function signedUploadUrl(value: string): Promise<string> {
+  const marker = "/storage/v1/object/public/uploads/";
+  const position = value.indexOf(marker);
+  if (position < 0) return value;
+  const client = getSupabaseClient();
+  if (!client) return "";
+  const path = decodeURIComponent(value.slice(position + marker.length).split("?")[0]);
+  const { data, error } = await client.storage.from(UPLOAD_BUCKET).createSignedUrl(path, 3600);
+  return error ? "" : data.signedUrl;
+}

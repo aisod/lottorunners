@@ -25,6 +25,7 @@ import { canRunnerAcceptJobs } from "./runner-account";
 import { isSupabaseConfigured } from "./supabase/config";
 import {
   acceptJobRemote,
+  createCustomerJobRemote,
   adminAssignJobRemote,
   fetchRemoteJobById,
   fetchRemoteJobs,
@@ -389,6 +390,7 @@ export type CreateJobBookingInput = {
   scheduleMode: import("./types").ScheduleMode;
   scheduledAt: number | null;
   rideSubType: string | null;
+  truckExtraHelpers: number;
   buildEstimate: () => {
     fare: number;
     distanceKm: number;
@@ -454,25 +456,17 @@ export async function createJobFromCustomerBooking(
     scheduleMode: state.scheduleMode,
     scheduledAt: state.scheduledAt ?? undefined,
     basketValue: state.basketValue || undefined,
+    extraHelpers: state.truckExtraHelpers,
     durationMin: state.durationMin,
     errandCategory: state.errandCategory ?? undefined,
     cargoPhotoUrls,
     createdAt: Date.now(),
   };
 
-  insertJobLocal(job);
-
-  const synced = await syncJobToRemoteAwait(job);
-  if (!synced) {
-    removeJobLocal(job.id);
-    return {
-      job: null,
-      error: "Could not save your request to the server. Check your connection and try again.",
-    };
-  }
-
-  const syncedJob = { ...job, serverUpdatedAt: Date.now() };
-  patchJobLocalOnly(syncedJob);
+  const result = await createCustomerJobRemote(job);
+  if (!result.ok) return { job: null, error: result.error };
+  const syncedJob = { ...result.job, serverUpdatedAt: Date.now() };
+  insertJobLocal(syncedJob);
   return { job: syncedJob };
 }
 

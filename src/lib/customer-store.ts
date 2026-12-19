@@ -13,7 +13,6 @@ import {
   haversine,
   SERVICES,
   getTruckExtraHelperFeeNad,
-  getTruckLabourFeeNad,
   getTruckSizeBaseNad,
 } from "./services";
 import type { CargoPhotoSlotId, CargoPhotoUrls } from "./cargo-photos";
@@ -248,7 +247,6 @@ export const useCustomerApp = create<CustomerAppState>((set, get) => ({
       basketValue,
       durationMin,
       truckSizeId,
-      truckLabour,
       truckExtraHelpers,
     } = get();
     if (!pickup || !destination || !selectedService) return null;
@@ -263,10 +261,9 @@ export const useCustomerApp = create<CustomerAppState>((set, get) => ({
     if (selectedService === "truck") {
       const tier = truckSizeId ?? "small";
       const base = getTruckSizeBaseNad()[tier];
-      const labour = truckLabour ? getTruckLabourFeeNad() : 0;
       const helpers = truckExtraHelpers * getTruckExtraHelperFeeNad();
-      const distanceComponent = SERVICES.truck.perKm * Math.max(distanceKm, 0.5);
-      const fare = Math.round(base + distanceComponent + labour + helpers);
+      const distanceComponent = SERVICES.truck.perKm * Math.max(distanceKm, 0);
+      const fare = Math.round((base + distanceComponent + helpers) * 100) / 100;
       const etaBoost = tier === "large" ? 12 : tier === "medium" ? 6 : 0;
       return { fare, distanceKm, etaMin: etaMin + etaBoost };
     }

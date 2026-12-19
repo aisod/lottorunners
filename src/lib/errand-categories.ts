@@ -156,7 +156,7 @@ export function estimateErrandPrice(
 ): PriceQuote {
   const cat = ERRAND_CATEGORIES[categoryId];
   const p = cat.pricing;
-  const km = Math.max(distanceKm, 0.5);
+  const km = Math.max(distanceKm, 0);
 
   let total = p.base;
 
@@ -173,8 +173,7 @@ export function estimateErrandPrice(
     total += Math.min(p.pctOfBasket * opts.basketValue, 200);
   }
 
-  // Round to nearest N$5 and enforce floor
-  const amount = Math.max(p.minRange, Math.round(total / 5) * 5);
+  const amount = Math.max(p.minRange, Math.round(total * 100) / 100);
 
   const bits: string[] = [`Base N$ ${p.base}`];
   if (p.perKm) bits.push(`+ N$ ${p.perKm}/km`);

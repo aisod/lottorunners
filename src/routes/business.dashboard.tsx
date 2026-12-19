@@ -39,7 +39,7 @@ function BusinessDashboardPage() {
     const active = jobs.filter(
       (j) => j.status !== "completed" && j.status !== "cancelled" && j.status !== "declined",
     );
-    const spend = thisMonth.reduce((sum, j) => sum + j.estimatedFare, 0);
+    const spend = thisMonth.filter((j) => j.status === "completed").reduce((sum, j) => sum + j.estimatedFare, 0);
     return {
       monthlySpend: spend,
       activeCount: active.length,
