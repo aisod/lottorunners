@@ -1,6 +1,6 @@
+import { usePrompt } from "../ui/feedback/Prompt";
 import { toNamibiaE164 } from "../format";
 
-import { Alert } from "react-native";
 import { router } from "expo-router";
 import { useStore } from "../store";
 import { Button } from "../ui";
@@ -13,6 +13,7 @@ export function AccountActions({
   afterSignOut,
 }: { signOutOnly?: boolean; label?: string; afterSignOut?: () => void } = {}) {
   const { account, user } = useStore();
+  const { prompt, promptView } = usePrompt();
   const phone = toNamibiaE164(user.phone);
   const linkedPhone = account.session?.user.phone?.replace(/^\+/, "");
   const {
@@ -30,6 +31,7 @@ export function AccountActions({
   }, "Account request failed.");
   return (
     <>
+      {promptView}
       {!signOutOnly &&
         account.configured &&
         !!phone &&
@@ -59,7 +61,7 @@ export function AccountActions({
         label={label}
         disabled={busy}
         onPress={() =>
-          Alert.alert(label + "?", "This will end the current session on this device.", [
+          prompt(label + "?", "This will end the current session on this device.", [
             { text: "Keep session", style: "cancel" },
             { text: label, style: "destructive", onPress: () => submit(false) },
           ])

@@ -1,4 +1,4 @@
-import { Alert } from "react-native";
+import { usePrompt } from "../ui/feedback/Prompt";
 import { Map } from "./Map";
 import { useState } from "react";
 import { Page, Field, ErrorText, useAction } from "../ui/Forms";
@@ -7,6 +7,7 @@ import { LoadState } from "../ui/LoadState";
 import { useStore } from "../store";
 import type { SavedPlace } from "../workspace-data";
 export function SavedPlaces() {
+  const { prompt, promptView } = usePrompt();
   const { saved, savePlace, deletePlace, stops, home } = useStore();
   const [form, setForm] = useState<{
     id?: string;
@@ -50,6 +51,7 @@ export function SavedPlaces() {
   }, "Could not update saved places.");
   return (
     <>
+      {promptView}
       <LoadState state={saved} empty={!saved.data.length && "No saved places yet."}>
         {saved.data.map((p) => (
           <ListRow
@@ -104,7 +106,7 @@ export function SavedPlaces() {
               label="Remove place"
               disabled={busy}
               onPress={() =>
-                Alert.alert("Remove saved place?", form.name, [
+                prompt("Remove saved place?", form.name, [
                   { text: "Keep place", style: "cancel" },
                   { text: "Remove", style: "destructive", onPress: () => run(form.id) },
                 ])

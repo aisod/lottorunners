@@ -1,4 +1,4 @@
-import { Alert } from "react-native";
+import { usePrompt } from "../ui/feedback/Prompt";
 import { deletionStatusMessage } from "../deletion-status";
 import { useStore } from "../store";
 import { db } from "../supabase";
@@ -15,6 +15,7 @@ async function loadRequest(client: NonNullable<typeof db>): Promise<Request | nu
 }
 
 export function AccountDeletion() {
+  const { prompt, promptView } = usePrompt();
   const { account } = useStore();
   const request = useResource(account.profile, loadRequest, () => null);
   const submit = useAction(async () => {
@@ -26,6 +27,7 @@ export function AccountDeletion() {
   if (!account.session || !account.profile) return null;
   return (
     <Card>
+      {promptView}
       <Title>Account deletion</Title>
       {request.data ? (
         <>
@@ -44,7 +46,7 @@ export function AccountDeletion() {
           variant="subtle"
           disabled={submit.busy}
           onPress={() =>
-            Alert.alert(
+            prompt(
               "Request account deletion?",
               "This starts a request to remove your account and personal data. Open trips or payments may need review first.",
               [

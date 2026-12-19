@@ -1,9 +1,10 @@
-import { Alert } from "react-native";
+import { usePrompt } from "../ui/feedback/Prompt";
 import { useStore } from "../store";
 import { Button } from "../ui";
 import { ErrorText, useAction } from "../ui/Forms";
 
 export function CancelBooking({ id, destination }: { id: string; destination: string }) {
+  const { prompt, promptView } = usePrompt();
   const { cancelJob } = useStore();
   const { run, busy, error } = useAction(async () => {
     if (!(await cancelJob(id)))
@@ -11,12 +12,13 @@ export function CancelBooking({ id, destination }: { id: string; destination: st
   }, "Could not cancel your booking.");
   return (
     <>
+      {promptView}
       <Button
         variant="secondary"
         disabled={busy}
         label={busy ? "Cancelling…" : "Cancel booking"}
         onPress={() =>
-          Alert.alert("Cancel this booking?", destination, [
+          prompt("Cancel this booking?", destination, [
             { text: "Keep booking", style: "cancel" },
             { text: "Cancel booking", style: "destructive", onPress: run },
           ])

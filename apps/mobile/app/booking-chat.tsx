@@ -1,6 +1,7 @@
+import { usePrompt } from "../src/ui/feedback/Prompt";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Image } from "react-native";
+import { Image } from "react-native";
 import * as Location from "expo-location";
 import { pickJpeg } from "../src/private-images";
 import { useStore } from "../src/store";
@@ -52,6 +53,7 @@ export default function BookingChat() {
 }
 
 function Thread({ jobId, userId }: { jobId: string; userId: string }) {
+  const { prompt, promptView } = usePrompt();
   const [thread, setThread] = useState("");
   const currentThread = useRef("");
   const [latest, setLatest] = useState<Message[]>([]);
@@ -172,7 +174,7 @@ function Thread({ jobId, userId }: { jobId: string; userId: string }) {
     } else {
       if (!reason) throw Error("Select a report reason.");
       await rpc("booking_chat_report_reason", { p_thread: thread, p_message: message, p_reason: reason });
-      Alert.alert("Message reported", "Your report was saved with this booking.");
+      prompt("Message reported", "Your report was saved with this booking.");
     }
   }, "Could not save your request.");
   const items = [...new Map([...latest, ...archive].map((row) => [row.id, row])).values()].sort(
@@ -181,6 +183,7 @@ function Thread({ jobId, userId }: { jobId: string; userId: string }) {
   const last = items.at(-1);
   return (
     <Page title="Booking chat">
+      {promptView}
       <ErrorText
         message={loadError || permissionError || action.error || older.error || moderate.error}
       />
@@ -217,7 +220,7 @@ function Thread({ jobId, userId }: { jobId: string; userId: string }) {
                 variant="secondary"
                 disabled={action.busy}
                 onPress={() =>
-                  Alert.alert(
+                  prompt(
                     "Share current location?",
                     "The other person in this booking will see your location.",
                     [
@@ -234,7 +237,7 @@ function Thread({ jobId, userId }: { jobId: string; userId: string }) {
             variant="subtle"
             disabled={moderate.busy}
             onPress={() =>
-              Alert.alert(
+              prompt(
                 "Block contact?",
                 "Neither of you will be able to send messages to each other.",
                 [
@@ -278,9 +281,9 @@ function Thread({ jobId, userId }: { jobId: string; userId: string }) {
               label="Report message"
               variant="subtle"
               disabled={moderate.busy}
-              onPress={() => Alert.alert("Report message", "Why are you reporting this message?", [
+              onPress={() => prompt("Report message", "Why are you reporting this message?", [
                 { text: "Unsafe or harassment", onPress: () => void moderate.run(message.id, "unsafe") },
-                { text: "Spam or other", onPress: () => Alert.alert("Choose a reason", undefined, [
+                { text: "Spam or other", onPress: () => prompt("Choose a reason", undefined, [
                   { text: "Spam", onPress: () => void moderate.run(message.id, "spam") },
                   { text: "Other", onPress: () => void moderate.run(message.id, "other") },
                   { text: "Cancel", style: "cancel" },

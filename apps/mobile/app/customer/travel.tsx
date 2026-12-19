@@ -1,6 +1,6 @@
+import { usePrompt } from "../../src/ui/feedback/Prompt";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert } from "react-native";
 import { ProductCheckout, windhoekTime } from "../../src/components/ProductCheckout";
 import { useStore } from "../../src/store";
 import { db } from "../../src/supabase";
@@ -104,6 +104,7 @@ function Departures() {
 }
 
 function Contracts() {
+  const { prompt, promptView } = usePrompt();
   const { account } = useStore();
   const load = useResource(account.profile, loadContracts, () => ({ routes: [], contracts: [] }));
   const { routes, contracts } = load.data;
@@ -117,6 +118,7 @@ function Contracts() {
   }, "Could not update the contract.");
   return (
     <Page title="Recurring rides">
+      {promptView}
       <Body>Choose a prepaid term and travel days. Times are in Windhoek.</Body>
       <ErrorText message={load.error || change.error} />
       <ProductCheckout kind="contract" onChange={load.retry}>
@@ -203,7 +205,7 @@ function Contracts() {
                       variant="subtle"
                       disabled={change.busy}
                       onPress={() =>
-                        Alert.alert(
+                        prompt(
                           "Cancel recurring rides?",
                           "Rides that have not started will be cancelled and marked eligible for refund review.",
                           [
