@@ -24,7 +24,7 @@ import {
 } from "@/lib/runner-documents";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { mergeRemoteDocuments } from "@/lib/supabase/profiles-remote";
-import { isUploadBucketMissingError, readFileAsDataUrl, uploadUserFile } from "@/lib/supabase/storage";
+import { isUploadBucketMissingError, readFileAsDataUrl, signedUploadUrl, uploadUserFile } from "@/lib/supabase/storage";
 
 export const Route = createFileRoute("/runner/onboarding/documents")({
   component: RunnerOnboardingDocumentsPage,
@@ -44,7 +44,10 @@ function RunnerOnboardingDocumentsPage() {
 
   useEffect(() => {
     if (!session?.email) return;
-    setUrls(readLocalRunnerDocuments(session.email));
+    const docs = readLocalRunnerDocuments(session.email);
+    void Promise.all(Object.entries(docs).map(async ([key, value]) =>
+      [key, await signedUploadUrl(value)] as const,
+    )).then((entries) => setUrls(Object.fromEntries(entries)));
   }, [session?.email]);
 
   const triggerUpload = (key: RunnerDocumentKey) => {
@@ -61,7 +64,7 @@ function RunnerOnboardingDocumentsPage() {
     if (!session?.email) return;
 
     const next = writeLocalRunnerDocuments(session.email, { [key]: publicUrl });
-    setUrls(next);
+    setUrls({ ...next, [key]: await signedUploadUrl(publicUrl) });
 
     const userId = await getSupabaseUserId();
     if (userId) {

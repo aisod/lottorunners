@@ -1,3 +1,4 @@
+import { signedUploadUrl } from "@/lib/supabase/storage";
 import type { AccountRole, PublicRole } from "../auth-session";
 import {
   markSupabaseAuthRateLimited,
@@ -539,7 +540,10 @@ export async function fetchRemoteDocuments(userId: string): Promise<Record<strin
 
   const docs = data.documents;
   if (typeof docs !== "object" || docs === null || Array.isArray(docs)) return {};
-  return docs as Record<string, string>;
+  const entries = await Promise.all(Object.entries(docs).map(async ([key, value]) =>
+    [key, typeof value === "string" ? await signedUploadUrl(value) : value] as const,
+  ));
+  return Object.fromEntries(entries) as Record<string, string>;
 }
 
 export async function mergeRemoteDocuments(

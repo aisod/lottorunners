@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getAuthSession } from "@/lib/auth-session";
 import { getSupabaseUserId } from "@/lib/auth-users";
-import { readLocalRunnerDocuments, writeLocalRunnerDocuments } from "@/lib/runner-documents";
+import { readLocalRunnerDocuments } from "@/lib/runner-documents";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { fetchRemoteDocuments } from "@/lib/supabase/profiles-remote";
 
@@ -38,10 +38,6 @@ export function useRunnerProfilePhoto(): string | null {
       const remotePhoto = remote.profilePhoto?.trim();
       if (!remotePhoto) return;
 
-      const localPhoto = readLocalPhoto(currentEmail);
-      if (remotePhoto !== localPhoto) {
-        writeLocalRunnerDocuments(currentEmail, { profilePhoto: remotePhoto });
-      }
       setPhotoUrl(remotePhoto);
     };
 
