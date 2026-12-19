@@ -22,7 +22,7 @@ it("shows the same base fare and total as the quote on the customer review", asy
   const mobileRequire = createRequire(resolve("apps/mobile/package.json"));
   vi.doMock(mobileRequire.resolve("react-native"), () => ({}));
   const { FareCard } = await import("../../apps/mobile/src/ui/Fare");
-  const quote = { base: 30, distance: 4.664, distanceFee: 46.64, total: 76.64 };
+  const quote = { base: 30, distance: 4.664, distanceFee: 46.64, total: 76.64, minimumApplied: false, extra: 0 };
   const markup = renderToStaticMarkup(createElement(FareCard, quote));
 
   expect(markup).toContain("Base fare: N$ 30.00");

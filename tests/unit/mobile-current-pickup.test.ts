@@ -3,12 +3,16 @@ import { resolve } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 
 const location = vi.hoisted(() => ({
+  getForegroundPermissionsAsync: vi.fn(async () => ({ granted: false, canAskAgain: true })),
   requestForegroundPermissionsAsync: vi.fn(),
   getCurrentPositionAsync: vi.fn(),
   Accuracy: { Balanced: 3 },
 }));
 
 vi.mock("../../apps/mobile/src/supabase", () => ({ db: null }));
+vi.mock("../../apps/mobile/src/ui/feedback/PermissionHost", () => ({
+  explainPermission: () => Promise.resolve(true),
+}));
 
 afterEach(() => {
   vi.useRealTimers();
