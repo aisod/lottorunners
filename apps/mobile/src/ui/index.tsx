@@ -375,3 +375,7 @@ const styles = StyleSheet.create({
   avatar: { backgroundColor: colors.primary },
   avatarInitials: { color: colors.canvas },
 });
+
+export { ToastProvider, useToast } from './feedback/Toast';
+export type { ToastOptions } from './feedback/Toast';
+export { ConfirmSheet, ActionSheet } from './feedback/Sheets';
