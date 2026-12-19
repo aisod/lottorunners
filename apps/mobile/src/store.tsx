@@ -170,6 +170,7 @@ function useWorkspace(account: Account) {
   const [errand, setErrand] = useState<Errand>(ERRANDS[0]);
   const [selectedService, selectService] = useState<ServiceType | null>(null);
   const [jobs, setJobs] = useState<Job[]>(db ? [] : mock.SAMPLE_JOBS);
+  const [offers, setOffers] = useState<Job[]>([]);
 
   const role = profile?.activeRole ?? mockRole;
   const user = profile
@@ -228,7 +229,12 @@ function useWorkspace(account: Account) {
     const ticket = ++revision.current;
     try {
       const email = profile.email.trim().toLowerCase();
-      const owners = jobOwnerFilter(profile.activeRole, email);
+      const owners = profile.activeRole === "runner" ? `payload->>runnerId.eq."${email.replace(/["\\]/g, "\\$&")}"` : jobOwnerFilter(profile.activeRole, email);
+      if (profile.activeRole === "runner") {
+        const offerResult = await db.rpc("pending_job_offers");
+        if (offerResult.error) throw offerResult.error;
+        if (mounted.current && ticket === revision.current) setOffers((offerResult.data ?? []).flatMap((o: { id: string; service_type: string; estimated_pay: number; scheduled_at: number | null }) => Object.prototype.hasOwnProperty.call(SERVICES, o.service_type) ? [{ id: o.id, service: o.service_type as ServiceType, status: "pending" as const, from: "", to: "", fareNad: Number(o.estimated_pay) || 0, scheduledAt: o.scheduled_at ?? undefined }] : []));
+      }
       const query = db.from("marketplace_jobs").select("id,payload,updated_at");
       let result = await (owners ? query.or(owners) : query).order("updated_at", {
         ascending: false,
@@ -462,7 +468,7 @@ function useWorkspace(account: Account) {
       pending.current.delete(id);
     }
   }
-  async function change(job: Job, patch: Partial<Job>, accept = false) {
+  async function change(job: Job, patch: Partial<Job>, accept = false, reason?: string) {
     if (!db) {
       setJobs((list) =>
         list.map((j) => (j.id === job.id && j.status === job.status ? { ...j, ...patch } : j)),
@@ -486,6 +492,7 @@ function useWorkspace(account: Account) {
           throw new Error("Job changed. Refresh and try again.");
         const payload = { ...row.payload };
         if (patch.status) payload.status = patch.status;
+        if (reason) Object.assign(payload, { reason });
         if (patch.arrivedAt) payload.arrivedAt = patch.arrivedAt;
         if (patch.completedAt) payload.completedAt = patch.completedAt;
         if (patch.rating) payload.rating = patch.rating;
@@ -513,6 +520,7 @@ function useWorkspace(account: Account) {
       return true;
     } catch (error) {
       report(error);
+      if (accept) throw error;
       return false;
     } finally {
       if (mounted.current) await loadJobs();
@@ -520,7 +528,8 @@ function useWorkspace(account: Account) {
     }
   }
   async function advanceJob(id: string, expected: Job["status"]) {
-    const job = jobs.find((j) => j.id === id);
+    const job = (expected === "pending" ? (db ? offers : jobs) : jobs).find((j) => j.id === id);
+    if (!networkOnline) throw new Error("network offline");
     if (!job || job.status !== expected || role !== "runner" || approval !== "approved") return;
     if (expected === "pending") {
       if (
@@ -550,14 +559,23 @@ function useWorkspace(account: Account) {
       completedAt: next === "completed" ? Date.now() : undefined,
     });
   }
-  function cancelJob(id: string) {
+  async function releaseJob(id: string, reason: string) {
+    if (!networkOnline) throw new Error("network offline");
+    if (!reason.trim()) throw new Error("invalid_transition");
+    if (!db) return false;
+    const result = await db.rpc("release_marketplace_job", { p_job_id: id, p_reason: reason.trim() });
+    if (result.error) throw result.error;
+    await loadJobs();
+    return true;
+  }
+  function cancelJob(id: string, reason?: string) {
     const job = jobs.find((j) => j.id === id);
     if (
       job?.customer === user.email &&
-      (job.status === "pending" || job.status === "accepted") &&
+      (["pending", "accepted", "en_route", "arrived"].includes(job.status)) &&
       (role === "customer" || role === "business")
     )
-      return change(job, { status: "cancelled" });
+      return change(job, { status: "cancelled" }, false, reason);
   }
   async function rateJob(id: string, stars: number) {
     const job = jobs.find((j) => j.id === id);
@@ -674,16 +692,16 @@ function useWorkspace(account: Account) {
   }, [jobs, scheduleTime]);
   const pendingJobs = useMemo(
     () =>
-      jobs.filter(
+      (db && role === "runner" ? offers : jobs).filter(
         (j) =>
           !j.runner &&
           !passed.includes(j.id) &&
           offered.includes(j.service) &&
           (j.service !== "ride" || !j.variant || rideCategories.includes(j.variant)) &&
           j.status === "pending" &&
-          (!j.scheduledAt || j.scheduledAt <= scheduleTime),
+          (db && role === "runner" || !j.scheduledAt || j.scheduledAt <= scheduleTime),
       ),
-    [jobs, passed, offered, rideCategories, scheduleTime],
+    [jobs, offers, role, passed, offered, rideCategories, scheduleTime],
   );
   const runnerCompleted = useMemo(
     () => jobs.filter((j) => j.runner === user.email && j.status === "completed"),
@@ -739,6 +757,7 @@ function useWorkspace(account: Account) {
       advanceJob,
       passJob: (id: string) => setPassed((list) => [...list, id]),
       cancelJob,
+      releaseJob,
       statusLabels: STATUS_LABEL,
       performance: db ? [] : mock.PERFORMANCE,
       online,
@@ -849,6 +868,7 @@ function useWorkspace(account: Account) {
       offered,
       rideCategories,
       pendingJobs,
+      networkOnline,
       runnerCompleted,
     ],
   );

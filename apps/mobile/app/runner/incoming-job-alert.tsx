@@ -1,4 +1,4 @@
-import { netFare } from "../../src/earnings";
+import { acceptErrorMessage } from "../../src/errors";
 import { BackHandler, View } from "react-native";
 import { ConfirmSheet } from "../../src/ui/feedback/Sheets";
 import { colors } from "../../src/ui/theme";
@@ -51,7 +51,7 @@ export default function IncomingJob() {
   return (
     <Page title="Incoming job alert">
       <ConfirmSheet visible={confirmDecline} title="Decline this job?" body="This offer will be passed." onClose={() => setConfirmDecline(false)} primary={{ label: "Decline", destructive: true, onPress: () => { setConfirmDecline(false); s.passJob(job.id); router.dismissTo("/"); } }} secondary={{ label: "Keep offer", onPress: () => setConfirmDecline(false) }} />
-      <Title>N$ {netFare(job, s.platformFeePercent).toFixed(2)}</Title>
+      <Title>N$ {job.fareNad.toFixed(2)}</Title>
       <Body>Estimated runner pay · {s.services[job.service].label}</Body>
       <Body>Pickup · {job.from}</Body>
       <Body>Destination · {job.dropoffs?.join(" → ") ?? job.to}</Body>
@@ -76,21 +76,6 @@ export default function IncomingJob() {
           <Title>{seconds}s</Title>
         </View>
 
-        <Body>Pickup ETA · {job.etaMin == null ? "Unavailable" : job.etaMin + " min"}</Body>
-
-        <Body>
-          Task summary ·{" "}
-          {(job.service === "errand"
-            ? job.details?.task
-            : job.service === "delivery"
-              ? job.details?.instructions
-              : job.service === "truck"
-                ? job.details?.movingNotes
-                : undefined) ||
-            job.stopNotes?.filter(Boolean).join(" · ") ||
-            job.variant ||
-            s.services[job.service].label}
-        </Body>
       </Card>
       <ErrorText message={error} />
       <Button
@@ -102,16 +87,11 @@ export default function IncomingJob() {
             router.dismissTo("/");
             return;
           }
-          if (
-            s.jobs.some(
-              (j) =>
-                j.runner === s.user.email && j.status !== "completed" && j.status !== "cancelled",
-            )
-          )
-            return setError("Complete your active job first.");
           setAccepting(true);
-          if (!(await s.advanceJob(job.id, "pending"))) {
-            setError("Could not accept this job. Check availability and try again.");
+          try {
+            if (!(await s.advanceJob(job.id, "pending"))) throw new Error("job_not_pending");
+          } catch (e) {
+            setError(acceptErrorMessage(e, job.scheduledAt));
             setAccepting(false);
             return;
           }
