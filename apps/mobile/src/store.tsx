@@ -34,7 +34,8 @@ import {
 } from "./data";
 
 import { TRUCKS, EMPTY_DETAILS, type BookingDetails } from "./data";
-import { Alert, AppState } from "react-native";
+import { AppState } from "react-native";
+import { reportError } from "./report";
 import { useGlobalSearchParams } from "expo-router";
 import { db } from "./supabase";
 import { usePricing } from "./pricing";
@@ -219,13 +220,7 @@ function useWorkspace(account: Account) {
     };
   }, []);
   function report(error: unknown) {
-    if (mounted.current)
-      Alert.alert(
-        "Lotto Runners",
-        error && typeof error === "object" && "message" in error
-          ? String(error.message)
-          : "Could not sync changes.",
-      );
+    reportError(error, "store");
   }
   const loadJobs = useCallback(async () => {
     if (!db || !profile) return;

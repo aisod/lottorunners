@@ -26,7 +26,9 @@ import { StoreProvider, useStore } from "../src/store";
 import { reportError } from "../src/report";
 import { NetworkProvider, useNetwork } from "../src/network";
 import { OfflineBanner } from "../src/ui/OfflineBanner";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { ToastProvider } from "../src/ui/feedback/Toast";
+import { PermissionHost } from "../src/ui/feedback/PermissionHost";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
@@ -187,14 +189,19 @@ export default function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
   return (
-    <NetworkProvider>
+    <SafeAreaProvider>
+      <ToastProvider>
+        <NetworkProvider>
       <StoreProvider>
         <StatusBar style="dark" />
         <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
           <OfflineBanner />
           <Navigator fontsReady={!!(loaded || error)} />
+          <PermissionHost />
         </SafeAreaView>
       </StoreProvider>
-    </NetworkProvider>
+        </NetworkProvider>
+      </ToastProvider>
+    </SafeAreaProvider>
   );
 }
