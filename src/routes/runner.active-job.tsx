@@ -1,3 +1,4 @@
+import { UploadImage } from "@/components/upload-image";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   Camera,
@@ -330,7 +331,7 @@ function RunnerActiveJobPage() {
                   if (!url) return null;
                   return (
                     <div key={slot.id} className="overflow-hidden rounded-lg border border-border/40 bg-card">
-                      <img src={url} alt={slot.label} className="aspect-square w-full object-cover" />
+                      <UploadImage src={url} alt={slot.label} className="aspect-square w-full object-cover" />
                       <p className="truncate px-1.5 py-1 text-center text-[10px] font-medium text-muted-foreground">
                         {slot.label}
                       </p>
@@ -359,7 +360,7 @@ function RunnerActiveJobPage() {
               />
 
               {proofUpload.previewUrl || job.proofPhotoUrl ? (
-                <img
+                <UploadImage
                   src={proofUpload.previewUrl ?? job.proofPhotoUrl}
                   alt="Delivery proof"
                   className="mb-3 max-h-40 w-full rounded-lg object-cover"

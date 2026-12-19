@@ -1,3 +1,4 @@
+import { UploadImage } from "@/components/upload-image";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -170,7 +171,7 @@ function RunnerOnboardingDocumentsPage() {
           </div>
           <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg border bg-secondary/40 md:w-64">
             {urls.profilePhoto ? (
-              <img src={urls.profilePhoto} alt="Profile preview" className="h-full w-full object-cover" />
+              <UploadImage src={urls.profilePhoto} alt="Profile preview" className="h-full w-full object-cover" />
             ) : (
               <BadgeCheck className="h-14 w-14 text-muted-foreground/40" />
             )}
@@ -308,7 +309,7 @@ function DocumentRow({
             <h4 className="font-semibold">{title}</h4>
             <p className="text-xs text-muted-foreground">{subtitle}</p>
             {previewUrl ? (
-              <img src={previewUrl} alt="" className="mt-2 max-h-24 rounded-lg border object-cover" />
+              <UploadImage src={previewUrl} alt="" className="mt-2 max-h-24 rounded-lg border object-cover" />
             ) : null}
           </div>
         </div>
