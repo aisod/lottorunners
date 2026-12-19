@@ -7,6 +7,7 @@ import { ROLES, type Role } from "./data";
 import { db, blocked, storageKey } from "./supabase";
 import { isAccountGone } from "./session-ended";
 import { signupProfile } from "./signup-profile";
+import { readProfileCache, writeProfileCache } from "./profile-cache";
 type AccountProfile = {
   id: string;
   email: string;
@@ -105,6 +106,18 @@ export function useAccount() {
     const timeout = setTimeout(() => controller.abort(), 8000);
     setError((previous) => (previous?.kind === "profile" ? null : previous));
     async function load() {
+      const cached = await readProfileCache(uid!);
+      if (!active) return;
+      if (cached && profileRef.current?.id !== uid) {
+        const restored: AccountProfile = {
+          id: uid!, email: session?.user.email ?? "", display_name: cached.displayName,
+          phone: null, roles: cached.roles, primary_role: cached.activeRole,
+          runner_status: null, ride_categories: null,
+        };
+        profileRef.current = restored;
+        setProfile(restored);
+        setSelection({ userId: uid!, role: cached.activeRole });
+      }
       const { data, error } = await client
         .from("profiles")
         .select(
@@ -127,7 +140,13 @@ export function useAccount() {
           setError({ kind: "profile", message: "Unable to load your account role." });
         return;
       }
-      setProfile({ ...data, id: uid, roles, primary_role: primary } as AccountProfile);
+      const updated = { ...data, id: uid, roles, primary_role: primary } as AccountProfile;
+      profileRef.current = updated;
+      setProfile(updated);
+      const selected = selection && selection.userId === uid && roles.includes(selection.role) ? selection.role :
+        cached && roles.includes(cached.activeRole) ? cached.activeRole : primary;
+      if (cached && roles.includes(selected)) setSelection({ userId: uid!, role: selected });
+      void writeProfileCache({ profileId: uid!, roles, activeRole: selected, displayName: data.display_name }).catch(() => {});
     }
     void load().catch(() => {
       if (active && profileRef.current?.id !== uid)
@@ -210,7 +229,10 @@ export function useAccount() {
           ? [current.primary_role, ...current.roles.filter((role) => role !== current.primary_role)]
           : [],
       chooseRole: (role: Role) => {
-        if (current?.roles.includes(role)) setSelection({ userId: current.id, role });
+        if (current?.roles.includes(role)) {
+          setSelection({ userId: current.id, role });
+          void writeProfileCache({ profileId: current.id, roles: current.roles, activeRole: role, displayName: current.display_name }).catch(() => {});
+        }
       },
       ready: ready && (!uid || !!current || recovering || !!error),
       failure: error?.message ?? "",

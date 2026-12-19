@@ -134,7 +134,7 @@ function Navigator({ fontsReady }: { fontsReady: boolean }) {
             account.retry();
           }}
         />
-        {account.session && <AccountActions signOutOnly />}
+        {account.session && <Button label="Sign out" variant="secondary" onPress={() => { void account.signOut(); }} />}
       </Screen>
     );
   if (!account.ready) return slow ? <LaunchScreen /> : null;
